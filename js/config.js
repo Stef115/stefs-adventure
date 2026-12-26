@@ -1,22 +1,30 @@
 // ---------- Einstellungen: hier kannst du herumspielen ----------
-const VERSION = '0.011';
+const VERSION = '0.02';
 
-const MAP_W = 201, MAP_H = 141;      // Kartengröße in Tiles (ungerade, damit es eine Mitte gibt)
+const MAP_W = 201, MAP_H = 153;      // Kartengröße in Tiles (ungerade, damit es eine Mitte gibt)
 const TILE = 32;                     // Tile-Größe in Pixeln
 const STEP_MS = 110;                 // Dauer eines Schritts (kleiner = schneller)
 const RED_HALF = 4;                  // Red Line: 4 Tiles links und rechts der Mitte
-const GRAND_HALF = 4;                // Grand Line: 4 Tiles über und unter der Mitte
+const GRAND_HALF = 10;               // Grand Line: 10 Tiles über und unter der Mitte
 const CALM = 3;                      // Dicke des Calm Belts
+const EDGE_RED = 5;                  // Red Line am linken und rechten Kartenrand (nur an der Grand Line)
 const ISLANDS_PER_OCEAN = 35;
-const ISLANDS_GRAND_LINE = 24;       // insgesamt, auf beide Hälften verteilt
+const ROUTE_LANES = [-8, -3, 3, 8];  // Routen der Grand Line: Abstand zur Mitte in Tiles
+const ROUTE_NAMES = ['Top route', 'Upper middle route', 'Lower middle route', 'Bottom route'];
+const ROUTE_LENGTH = 6;              // Inseln pro Route und Hälfte
+const OFF_COURSE_START = 3;          // ab so vielen Tiles neben der Route wird es grau ...
+const OFF_COURSE_FULL = 8;           // ... und ab hier ist es ganz grau
 const ISLAND_GAP = 4;                // Mindestabstand zwischen Inseln
 
 const NAMES = {
   nw: 'North Blue', ne: 'East Blue', sw: 'West Blue', se: 'South Blue',
-  grand: 'Grand Line', pass: 'Reverse Mountain',
+  grand: 'Grand Line', newWorld: 'New World', pass: 'Reverse Mountain',
+  gate: 'Bubblegrove Archipelago',      // hier treffen sich alle Routen der ersten Hälfte
+  deep: 'Merrow Deep',                  // Insel im Tunnel unter der Red Line
+  final: 'Last Laugh Island',          // letzte Insel, hier enden alle Routen der New World
 };
-const OCEAN = 0, GRAND = 1, CALM_BELT = 2, RED = 3, PASS = 4;
-const COLORS = ['#2f86d6', '#123f8c', '#c4ecfb', '#b5532f', '#2fb3bd'];
+const OCEAN = 0, GRAND = 1, CALM_BELT = 2, RED = 3, PASS = 4, TUNNEL = 5;
+const COLORS = ['#2f86d6', '#123f8c', '#c4ecfb', '#b5532f', '#2fb3bd', '#0a1f3d'];
 
 // ---------- Bausteine für Inselnamen (im Spiel ist alles Englisch) ----------
 const ISLAND_SINGLE = [

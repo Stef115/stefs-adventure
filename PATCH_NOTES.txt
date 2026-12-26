@@ -2,6 +2,31 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.02
+------------
+
+NEW
+- Reverse Mountain asks before you enter. If you say yes, its current carries
+  you onto the Grand Line on its own.
+- The Grand Line now has four routes. Pick one when you arrive.
+- Log Pose: shows the name and direction of the next island on your route and
+  marks it on the map. Islands on the other routes turn grey.
+- Stray too far from your route and the sea turns grey and foggy, with a
+  warning that you might get lost.
+- Bubblegrove Archipelago: all routes of the first half end here.
+- Merrow Deep: an island in a tunnel under the Red Line.
+- The New World: dive through the tunnel on the right edge of the map and come
+  out on the left edge.
+- Last Laugh Island: the final island, where all New World routes meet.
+
+CHANGED
+- The Grand Line is taller to make room for the routes.
+- Reverse Mountain only runs one way, to the east. There is no way back to the
+  four oceans.
+- Saves from older versions still work. Their Grand Line islands are replaced,
+  and ships already on the Grand Line start again at its entrance.
+
+
 Version 0.011
 -------------
 

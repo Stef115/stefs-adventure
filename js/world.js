@@ -11,6 +11,8 @@ function terrainAt(x, y) {
     const grandGate = dy <= 1;
     return channel || oceanGate || grandGate ? PASS : RED;
   }
+  // Rückseite der Red Line: am linken und rechten Kartenrand, mit Tunnel darunter
+  if (dx > CX - EDGE_RED && dy <= BELT) return dy === 0 ? TUNNEL : RED;
   if (dy <= GRAND_HALF) return GRAND;
   if (dy <= BELT) return CALM_BELT;
   return OCEAN;
@@ -24,42 +26,68 @@ const world = new Uint8Array(MAP_W * MAP_H);
 for (let y = 0; y < MAP_H; y++)
   for (let x = 0; x < MAP_W; x++) world[key(x, y)] = terrainAt(x, y);
 
+// Die zwei Hälften der Grand Line: 0 = rechts der Red Line (zuerst), 1 = New World links davon
+const seaAt = x => (x > CX ? 0 : 1);
+const SEA_START = [CX + RED_HALF + 1, EDGE_RED];     // x, an dem die Routen beginnen
+const DRIFT_END = SEA_START[0] + 2;                  // bis hierhin trägt einen die Strömung
+const GATE_X = MAP_W - EDGE_RED - 1;                  // direkt vor dem Tunnel am rechten Rand
+const FINAL_X = CX - RED_HALF - 1;                   // direkt vor der mittleren Red Line
+
 function regionName(x, y) {
   const t = world[key(x, y)];
-  if (t === GRAND) return NAMES.grand;
+  if (t === GRAND) return seaAt(x) === 0 ? NAMES.grand : NAMES.newWorld;
   if (t === PASS) return NAMES.pass;
+  if (t === TUNNEL) return NAMES.deep;
   return NAMES[(y < CY ? 'n' : 's') + (x < CX ? 'w' : 'e')];
 }
 
 // ---------- Inseln und Startpunkt (für jeden Spielstand neu ausgewürfelt) ----------
-function randomIslandName() {
-  const r = Math.random();
-  if (r < .3) return pick(ISLAND_SINGLE);
-  if (r < .4) return 'Isle of ' + pick(ISLAND_OF);
-  return pick(ISLAND_FRONT) + ' ' + pick(ISLAND_BACK);
+function randomIslandName(usedNames) {
+  let name;
+  do {
+    const r = Math.random();
+    if (r < .3) name = pick(ISLAND_SINGLE);
+    else if (r < .4) name = 'Isle of ' + pick(ISLAND_OF);
+    else name = pick(ISLAND_FRONT) + ' ' + pick(ISLAND_BACK);
+  } while (usedNames.has(name));
+  usedNames.add(name);
+  return name;
 }
 
-// Liefert [{ x, y, name }, ...], jeder Name kommt nur einmal vor
-function generateIslands() {
-  const islands = [], usedNames = new Set();
-  function place(count, x0, x1, y0, y1) {
-    let placed = 0;
-    for (let tries = 0; placed < count && tries < 5000; tries++) {
-      const x = randInt(x0, x1), y = randInt(y0, y1);
-      if (islands.some(i => Math.abs(i.x - x) < ISLAND_GAP && Math.abs(i.y - y) < ISLAND_GAP)) continue;
-      let name;
-      do name = randomIslandName(); while (usedNames.has(name));
-      usedNames.add(name);
-      islands.push({ x, y, name });
-      placed++;
+// Ozeaninseln: [{ x, y, name }, ...]
+function generateOceanIslands(usedNames) {
+  const islands = [];
+  for (const [x0, x1] of [[1, CX - RED_HALF - 2], [CX + RED_HALF + 2, MAP_W - 2]])
+    for (const [y0, y1] of [[1, CY - BELT - 2], [CY + BELT + 2, MAP_H - 2]]) {
+      let placed = 0;
+      for (let tries = 0; placed < ISLANDS_PER_OCEAN && tries < 5000; tries++) {
+        const x = randInt(x0, x1), y = randInt(y0, y1);
+        if (islands.some(i => Math.abs(i.x - x) < ISLAND_GAP && Math.abs(i.y - y) < ISLAND_GAP)) continue;
+        islands.push({ x, y, name: randomIslandName(usedNames) });
+        placed++;
+      }
     }
-  }
-  const west = [1, CX - RED_HALF - 2], east = [CX + RED_HALF + 2, MAP_W - 2];
-  const north = [1, CY - BELT - 2], south = [CY + BELT + 2, MAP_H - 2];
-  for (const xs of [west, east]) {
-    for (const ys of [north, south]) place(ISLANDS_PER_OCEAN, ...xs, ...ys);
-    place(ISLANDS_GRAND_LINE / 2, ...xs, CY - GRAND_HALF, CY + GRAND_HALF);
-  }
+  return islands;
+}
+
+// Inseln der Grand Line liegen auf Routen: { x, y, name, sea, route, step }
+// Dazu feste Inseln mit kind: 'gate' (Ende der ersten Hälfte), 'deep' (im Tunnel), 'final' (Ende der New World)
+function generateGrandLineIslands(usedNames) {
+  const islands = [];
+  for (const sea of [0, 1])
+    ROUTE_LANES.forEach((lane, route) => {
+      for (let step = 0; step < ROUTE_LENGTH; step++)
+        islands.push({
+          x: SEA_START[sea] + 9 + step * 14 + randInt(-2, 2),
+          y: CY + lane + randInt(-1, 1),
+          name: randomIslandName(usedNames), sea, route, step,
+        });
+    });
+  islands.push(
+    { x: GATE_X, y: CY, name: NAMES.gate, kind: 'gate' },
+    { x: MAP_W - 3, y: CY, name: NAMES.deep, kind: 'deep' },
+    { x: FINAL_X, y: CY, name: NAMES.final, kind: 'final' },
+  );
   return islands;
 }
 

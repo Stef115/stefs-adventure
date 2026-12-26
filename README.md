@@ -3,17 +3,22 @@
 A simple 2D open-world sailing game for the browser, inspired by the world of One Piece.
 Name your crew, set sail in one of four oceans and find your way to the Grand Line.
 
-**Current version:** 0.011 ([patch notes](PATCH_NOTES.txt))
+**Current version:** 0.02 ([patch notes](PATCH_NOTES.txt))
 
 ## Features
 
-- **Open world:** a top-down map of 201 × 141 tiles with four oceans: North Blue, East Blue, West Blue and South Blue.
+- **Open world:** a top-down map of 201 × 153 tiles with four oceans: North Blue, East Blue, West Blue and South Blue.
 - **Red Line and Grand Line:** they split the oceans. The Red Line is solid rock, and nobody can cross the Calm Belt next to the Grand Line.
-- **Reverse Mountain:** the turquoise passage in the middle of the map. It is the only way onto the Grand Line.
-- **164 islands:** placed at random with their own names, new in every save.
+- **Reverse Mountain:** the turquoise passage in the middle of the map and the only way onto the Grand Line. Its current carries you east, and there is no way back.
+- **Routes and Log Pose:** pick one of four routes on the Grand Line. Your Log Pose always points to the next island on it, and islands on the other routes turn grey.
+- **Stay on course:** if you sail too far from your route, the sea turns grey and foggy and you get a warning.
+- **Bubblegrove Archipelago:** the island at the eastern end, where all four routes meet, right in front of the Red Line.
+- **Merrow Deep:** an island in a tunnel under the Red Line. The world is round, so the tunnel leaves the map on the right and comes out on the left, in the New World with four more routes.
+- **Last Laugh Island:** the final island, where all routes of the New World meet.
+- **191 islands:** almost all with random names and positions, new in every save.
 - **Your crew:** choose a crew name and create your main character.
 - **Three save slots:** the game saves automatically.
-- **Minimap:** shows your ship, all islands and the passage.
+- **Minimap:** shows your ship, all islands and your route.
 
 ## Controls
 

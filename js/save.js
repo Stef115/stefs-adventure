@@ -1,19 +1,49 @@
 // ---------- Spielstände: 3 Slots im localStorage des Browsers ----------
 // Ein Spielstand ist ein einziges Objekt. Was hier drinsteht, wird automatisch gemerkt:
-//   { version, savedAt, ship: {x, y}, crew: { name, members: [{ name }] }, islands: [{ x, y, name }] }
+//   { version, map, savedAt, ship: {x, y}, crew: { name, members: [{ name }] }, islands: [...], log }
+// log ist der Log Pose: { sea, route, step } = nächste Insel, oder null (siehe js/game.js).
 // members[0] ist der Main Character.
 const SLOTS = 3;
+const MAP_FORMAT = 3;      // hochzählen, wenn sich die Karte ändert, und in upgradeGame() umrechnen
 const slotKey = slot => 'stefs-adventure-slot-' + slot;
 
 function newGame(crewName, characterName) {
-  const islands = generateIslands();
+  const usedNames = new Set();
+  const islands = [...generateOceanIslands(usedNames), ...generateGrandLineIslands(usedNames)];
   return {
     version: VERSION,
+    map: MAP_FORMAT,
     savedAt: Date.now(),
     ship: randomStart(islands),
     crew: { name: crewName, members: [{ name: characterName }] },
     islands,
+    log: null,
   };
+}
+
+// Bringt Spielstände aus älteren Versionen auf den aktuellen Stand
+function upgradeGame(game) {
+  if (!game.map) {
+    // Bis 0.011 war die Grand Line 12 Tiles schmaler: Zeilen 63 bis 77 samt Calm Belt, Süden ab 78
+    const inBelt = y => y >= 63 && y <= 77;
+    const shift = p => { if (p.y > 77) p.y += 12; };
+    game.islands = game.islands.filter(i => !inBelt(i.y));
+    game.islands.forEach(shift);
+    game.islands.push(...generateGrandLineIslands(new Set(game.islands.map(i => i.name))));
+    if (inBelt(game.ship.y)) game.ship = { x: DRIFT_END, y: CY };     // war schon auf der Grand Line
+    else shift(game.ship);
+    // stand in der Einfahrt: davor absetzen, damit die Nachfrage kommt
+    if (world[key(game.ship.x, game.ship.y)] === PASS) game.ship.x = CX - RED_HALF - 1;
+    game.log = null;
+    game.map = 3;
+  }
+  if (game.map === 2) {      // frühe 0.02: Bubblegrove stand weiter weg, die letzte Insel fehlte
+    game.islands.find(i => i.kind === 'gate').x = GATE_X;
+    game.islands.push({ x: FINAL_X, y: CY, name: NAMES.final, kind: 'final' });
+    game.log = null;         // Route neu wählen, der alte Log Pose konnte unbemerkt wechseln
+    game.map = 3;
+  }
+  return game;
 }
 
 function isValidGame(g) {
@@ -29,7 +59,7 @@ function readSlot(slot) {
     const text = localStorage.getItem(slotKey(slot));
     if (text === null) return { status: 'empty' };
     const game = JSON.parse(text);
-    return isValidGame(game) ? { status: 'ok', game } : { status: 'broken' };
+    return isValidGame(game) ? { status: 'ok', game: upgradeGame(game) } : { status: 'broken' };
   } catch {
     return { status: 'broken' };
   }

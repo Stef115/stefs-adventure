@@ -8,10 +8,12 @@
 </head>
 <body>
 <canvas id="game"></canvas>
+<div id="fog"></div>
 
 <div id="hud" class="box">
   <div id="region"></div>
   <div id="pos"></div>
+  <div id="log" hidden><span id="logArrow">➤</span><span id="logTarget"></span></div>
   <button id="toMenu" type="button">Menu</button>
 </div>
 <div id="mini" class="box"><canvas id="minimap"></canvas></div>
@@ -53,6 +55,12 @@
     <div class="row"><button type="button" class="back">Back</button><button>Set sail</button></div>
   </form>
 </main>
+
+<dialog id="dialog">
+  <h2 id="dialogTitle"></h2>
+  <p id="dialogText"></p>
+  <div id="dialogButtons"></div>
+</dialog>
 
 <div id="toast" class="box" role="status" hidden></div>
 <div id="version"></div>

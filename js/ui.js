@@ -17,6 +17,32 @@ function showToast(text) {
   toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3500);
 }
 
+// ---------- Rückfragen ----------
+// buttons: [{ label, action }]. Mit mustChoose lässt sich das Fenster nicht wegdrücken,
+// sonst zählt Escape als Nein.
+let dialogAnswered = true, dialogMustChoose = false;
+function ask({ title, text, buttons, mustChoose = false }) {
+  dialogAnswered = false;
+  dialogMustChoose = mustChoose;
+  $('dialogTitle').textContent = title;
+  $('dialogText').textContent = text;
+  $('dialogButtons').replaceChildren(...buttons.map(({ label, action }) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.onclick = () => {
+      dialogAnswered = true;
+      $('dialog').close();
+      if (action) action();
+    };
+    return button;
+  }));
+  $('dialog').showModal();
+}
+$('dialog').onclose = () => {
+  if (dialogMustChoose && !dialogAnswered) $('dialog').showModal();
+};
+
 // ---------- Info-Fenster ----------
 let shownIsland = null;
 function showIsland(island) {

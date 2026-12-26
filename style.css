@@ -16,10 +16,10 @@ input { width: 100%; padding: 10px; background: #061523; border: 1px solid #4b7b
 #region { font-size: 18px; font-weight: bold; }
 #toMenu { margin-top: 6px; }
 #mini { right: 12px; top: 12px; padding: 6px; }
-#msg { left: 50%; bottom: 40px; transform: translateX(-50%); white-space: nowrap; }
+#msg { left: 50%; bottom: 40px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); text-align: center; }
 
 /* Info-Fenster: Insel links, Crew rechts, gleich groß */
-.panel { top: 178px; width: 270px; height: min(360px, calc(100vh - 220px)); padding: 16px; overflow-y: auto; }
+.panel { top: 190px; width: 270px; height: min(360px, calc(100vh - 232px)); padding: 16px; overflow-y: auto; }
 #islandPanel { left: 12px; }
 #crewPanel { right: 12px; }
 .panel h2 { margin-bottom: 16px; }
@@ -50,4 +50,25 @@ input { width: 100%; padding: 10px; background: #061523; border: 1px solid #4b7b
   z-index: 2; top: 24px; left: 50%; transform: translateX(-50%); max-width: 90vw;
   padding: 12px 20px; text-align: center; border: 1px solid #ffe14d; overflow-wrap: anywhere;
 }
-#version { position: fixed; z-index: 2; right: 12px; bottom: 8px; font-size: 12px; opacity: .8; pointer-events: none; }
+#version { text-shadow: 0 0 3px #000, 0 0 3px #000; position: fixed; z-index: 2; right: 12px; bottom: 8px; font-size: 12px; pointer-events: none; }
+
+/* Log Pose im HUD */
+#log { display: flex; align-items: center; gap: 8px; margin-top: 4px; color: #ffe14d; max-width: 230px; }
+#logArrow { display: inline-block; }
+
+/* Rückfragen */
+dialog {
+  width: min(440px, calc(100vw - 32px)); padding: 24px; color: #fff;
+  background: #0b2239; border: 2px solid #ffe14d;
+}
+dialog::backdrop { background: rgba(4, 12, 22, .6); }
+dialog p { margin: 10px 0 18px; }
+#dialogButtons { display: flex; flex-wrap: wrap; gap: 10px; }
+#dialogButtons button { flex: 1 1 40%; padding: 10px 12px; }
+
+/* Kurs verloren: Nebel zieht vom Rand her auf, dazu wird die Karte grau (js/game.js) */
+#game { transition: filter .4s; }
+#fog {
+  position: fixed; inset: 0; opacity: 0; transition: opacity .4s; pointer-events: none;
+  background: radial-gradient(circle, rgba(150, 160, 172, .35) 20%, rgba(150, 160, 172, .8) 100%);
+}

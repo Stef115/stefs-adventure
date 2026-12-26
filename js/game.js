@@ -3,6 +3,8 @@ let game = null;                 // der geladene Spielstand, null = Hauptmenü
 let currentSlot = null;
 let unsaved = false;             // gibt es Änderungen, die noch nicht gespeichert sind?
 let islandAt = new Map();        // Tile -> Insel, zum schnellen Nachschlagen
+let routeLines = [];             // [{ sea, route, points: [[x, y], ...] }] zum Zeichnen
+let autopilot = [];              // Tiles, die das Schiff von selbst abfährt
 const anim = { fromX: 0, fromY: 0, movedAt: -1e9, flip: false };   // nur Darstellung, wird nicht gespeichert
 const camera = { x: 0, y: 0, shipX: 0, shipY: 0 };
 
@@ -10,10 +12,13 @@ function startGame(slot, saved, isNew = false) {
   game = saved;
   currentSlot = slot;
   islandAt = new Map(game.islands.map(i => [key(i.x, i.y), i]));
+  routeLines = buildRouteLines();
+  autopilot = [];
   anim.fromX = game.ship.x; anim.fromY = game.ship.y; anim.movedAt = -1e9;
-  held.length = 0; queued = null;
+  releaseKeys();
   drawMiniBase();
   updateHud();
+  updateCourse();
   $('menu').hidden = true;
   document.activeElement.blur();
   const here = islandAt.get(key(game.ship.x, game.ship.y));
@@ -22,6 +27,8 @@ function startGame(slot, saved, isNew = false) {
   showToast(isNew ? `Logged in! Safe travels, ${captain}!` : `Logged in! Welcome back, ${captain}!`);
   unsaved = true;
   saveNow();
+  if (tileAt(game.ship) === PASS) driftToGrandLine(game.ship.x, game.ship.y);   // mitten in der Strömung gespeichert
+  askForRoute();
 }
 
 function leaveGame() {
@@ -44,15 +51,16 @@ setInterval(saveNow, 1000);
 addEventListener('pagehide', saveNow);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
 
-// ---------- Steuerung ----------
+// ---------- Tastatur ----------
 const DIRS = {
   KeyW: [0, -1], KeyA: [-1, 0], KeyS: [0, 1], KeyD: [1, 0],
   ArrowUp: [0, -1], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowRight: [1, 0],
 };
 const held = [];       // gedrückte Tasten, die zuletzt gedrückte zählt
 let queued = null;     // kurzer Tastendruck, der noch ausgeführt werden muss
+function releaseKeys() { held.length = 0; queued = null; }
 addEventListener('keydown', e => {
-  if (!game || !DIRS[e.code] || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!game || $('dialog').open || !DIRS[e.code] || e.ctrlKey || e.metaKey || e.altKey) return;
   e.preventDefault();
   if (e.repeat) return;
   if (!held.includes(e.code)) held.push(e.code);
@@ -62,27 +70,182 @@ addEventListener('keyup', e => {
   const i = held.indexOf(e.code);
   if (i >= 0) held.splice(i, 1);
 });
-addEventListener('blur', () => { held.length = 0; queued = null; });
+addEventListener('blur', releaseKeys);
+
+// ---------- Segeln ----------
+const tileAt = ({ x, y }) => world[key(x, y)];
 
 function tryMove([dx, dy], now) {
-  const ship = game.ship;
+  const ship = game.ship, from = tileAt(ship);
   const x = ship.x + dx, y = ship.y + dy;
   if (dx) anim.flip = dx < 0;
-  if (!inMap(x, y)) return showMessage('This is the edge of the map.');
-  const t = world[key(x, y)];
-  if (t === RED) return showMessage('The Red Line blocks your way.');
-  if (t === CALM_BELT) return showMessage('Calm Belt: no wind, no way through.');
-
-  const left = islandAt.get(key(ship.x, ship.y)), reached = islandAt.get(key(x, y));
-  anim.fromX = ship.x; anim.fromY = ship.y; anim.movedAt = now;
-  ship.x = x; ship.y = y;
-  unsaved = true;
-  showMessage('');
-  if (left && shownIsland === left) hideIsland();
-  if (reached) showIsland(reached);
-  updateHud();
+  if (from === TUNNEL) {         // unter der Red Line geht es nur vorwärts
+    if (dx !== 1) return showMessage('There is no turning back. The only way is forward.');
+    return moveTo(x, y, now);
+  }
+  if (!inMap(x, y)) return showMessage(dx ? 'The Red Line lies beyond the horizon. You cannot go further.' : 'This is the edge of the map.');
+  switch (world[key(x, y)]) {
+    case RED: return showMessage('The Red Line blocks your way.');
+    case CALM_BELT: return showMessage('Calm Belt: no wind, no way through.');
+    case PASS:
+      return from === OCEAN ? askForGrandLine(x, y) : showMessage('The current is too strong. Reverse Mountain only runs one way.');
+    case TUNNEL:
+      return seaAt(x) === 0 ? askForNewWorld() : showMessage('The current pushes you back. This tunnel only runs one way.');
+  }
+  moveTo(x, y, now);
 }
 
+function moveTo(x, y, now) {
+  const ship = game.ship;
+  const left = islandAt.get(key(ship.x, ship.y));
+  anim.fromX = ship.x; anim.fromY = ship.y; anim.movedAt = now;
+  if (x === MAP_W) { x = 0; anim.fromX = -1; }       // die Welt ist rund: rechts raus, links rein
+  if (x !== anim.fromX) anim.flip = x < anim.fromX;
+  ship.x = x; ship.y = y;
+  unsaved = true;
+  if (left && shownIsland === left) hideIsland();
+  const reached = islandAt.get(key(x, y));
+  if (reached) { showIsland(reached); setLogPose(reached); }
+  updateHud();
+  updateCourse();
+  if (!autopilot.length) askForRoute();
+}
+
+// ---------- Übergänge: Reverse Mountain und der Tunnel zur New World ----------
+function askForGrandLine(x, y) {
+  releaseKeys();
+  ask({
+    title: 'Sail to the Grand Line?',
+    text: 'The current of Reverse Mountain will carry you onto the Grand Line. There is no way back to the four oceans.',
+    buttons: [{ label: 'Yes, set sail', action: () => driftToGrandLine(x, y, true) }, { label: 'No, turn around' }],
+  });
+}
+
+// Strömung: zur Mitte der Durchfahrt, zur Grand Line und dann immer nach rechts hinaus
+function driftToGrandLine(x, y, includeFirst = false) {
+  autopilot = includeFirst ? [[x, y]] : [];
+  const go = (tx, ty) => {
+    while (x !== tx || y !== ty) {
+      x += Math.sign(tx - x); y += Math.sign(ty - y);
+      autopilot.push([x, y]);
+    }
+  };
+  if (Math.abs(y - CY) > 1) { go(CX, y); go(CX, CY); }
+  else go(x, CY);
+  go(DRIFT_END, CY);
+}
+
+function askForNewWorld() {
+  releaseKeys();
+  ask({
+    title: 'Sail to the New World?',
+    text: `You will dive under the Red Line to ${NAMES.deep}. From there, the only way is forward.`,
+    buttons: [{ label: 'Yes, dive', action: diveToDeep }, { label: 'Not yet' }],
+  });
+}
+function diveToDeep() {
+  const deep = islandOfKind('deep');
+  for (let x = game.ship.x + 1; x <= deep.x; x++) autopilot.push([x, deep.y]);
+}
+
+// ---------- Log Pose: zeigt immer zur nächsten Insel der gewählten Route ----------
+// game.log = { sea, route, step }. Die Route bleibt fest, bis die Hälfte der Grand Line geschafft ist.
+// Nach den Routeninseln kommen in der ersten Hälfte noch 'gate' und 'deep', in der New World 'final'.
+const SEA_END = [['gate', 'deep'], ['final']];
+const islandOfKind = kind => game.islands.find(i => i.kind === kind);
+const routeIsland = (sea, route, step) => game.islands.find(i => i.sea === sea && i.route === route && i.step === step);
+function logTarget(log = game.log) {
+  if (!log) return undefined;
+  if (log.step < ROUTE_LENGTH) return routeIsland(log.sea, log.route, log.step);
+  const kind = SEA_END[log.sea][log.step - ROUTE_LENGTH];
+  return kind && islandOfKind(kind);      // undefined nach der letzten Insel
+}
+
+// Beim Anlegen springt der Log Pose zur nächsten Insel, aber nur auf der eigenen Route und nie zurück
+function setLogPose(island) {
+  const log = game.log;
+  if (!log) return;
+  if (island.kind === 'deep') { game.log = null; drawMiniBase(); return; }
+  let step = -1;
+  if (island.kind) step = ROUTE_LENGTH + SEA_END[log.sea].indexOf(island.kind);
+  else if (island.sea === log.sea && island.route === log.route) step = island.step;
+  log.step = Math.max(log.step, step + 1);
+}
+
+// Wer eine Hälfte der Grand Line neu betritt, muss eine Route wählen
+function askForRoute() {
+  if (tileAt(game.ship) !== GRAND) return;
+  const sea = seaAt(game.ship.x);
+  if (game.log && game.log.sea === sea) return;
+  releaseKeys();
+  const options = ROUTE_NAMES.map((_, route) => {
+    let step = 0;            // erste Insel der Route, die noch vor dem Schiff liegt
+    while (step < ROUTE_LENGTH && routeIsland(sea, route, step).x < game.ship.x) step++;
+    return { sea, route, step };
+  });
+  ask({
+    title: sea === 0 ? 'Welcome to the Grand Line!' : 'Welcome to the New World!',
+    text: 'Your Log Pose picks up four signals. Which route do you follow?',
+    mustChoose: true,
+    buttons: options.map(log => ({
+      label: `${ROUTE_NAMES[log.route]}: ${logTarget(log).name}`,
+      action: () => {
+        game.log = log;
+        const here = islandAt.get(key(game.ship.x, game.ship.y));
+        if (here) setLogPose(here);
+        unsaved = true;
+        drawMiniBase();
+        updateHud();
+        updateCourse();
+      },
+    })),
+  });
+}
+
+function buildRouteLines() {
+  const lines = [];
+  for (const sea of [0, 1])
+    ROUTE_LANES.forEach((_, route) => {
+      const points = [[sea === 0 ? DRIFT_END : SEA_START[1], CY]];
+      for (let step = 0; step < ROUTE_LENGTH; step++) {
+        const i = routeIsland(sea, route, step);
+        points.push([i.x, i.y]);
+      }
+      for (const kind of SEA_END[sea]) { const i = islandOfKind(kind); points.push([i.x, i.y]); }
+      lines.push({ sea, route, points });
+    });
+  return lines;
+}
+const isChosen = line => !!game.log && game.log.sea === line.sea && game.log.route === line.route;
+// Inseln der Routen, die man in dieser Hälfte nicht gewählt hat
+const isOffRoute = i => !!game.log && i.sea === game.log.sea && i.route !== game.log.route;
+
+// ---------- Kurs: je weiter weg von der Route, desto grauer ----------
+// Abstand des Schiffs zur gewählten Route in Tiles, 0 ohne aktives Ziel
+function distanceToRoute() {
+  const line = routeLines.find(isChosen);
+  if (!line || !logTarget()) return 0;
+  const { x, y } = game.ship;
+  let best = Infinity;
+  for (let n = 1; n < line.points.length; n++) {
+    const [ax, ay] = line.points[n - 1], [bx, by] = line.points[n];
+    const dx = bx - ax, dy = by - ay;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+    best = Math.min(best, Math.hypot(ax + t * dx - x, ay + t * dy - y));
+  }
+  return best;
+}
+
+function updateCourse() {
+  const lost = Math.max(0, Math.min(1, (distanceToRoute() - OFF_COURSE_START) / (OFF_COURSE_FULL - OFF_COURSE_START)));
+  canvas.style.filter = lost ? `grayscale(${lost})` : '';
+  $('fog').style.opacity = lost;
+  if (lost >= .6) showMessage(`You are far off your route. Turn back to ${logTarget().name} before you get lost at sea!`);
+  else if (lost > 0) showMessage('You are drifting off your route. You might get lost at sea!');
+  else showMessage('');
+}
+
+// ---------- Maus ----------
 // Klick auf Schiff oder Insel. Liegt das Schiff auf einer Insel, gehen beide Fenster auf.
 function hitTest(e) {
   const x = e.clientX + camera.x, y = e.clientY + camera.y;
@@ -111,6 +274,12 @@ function updateHud() {
   const { x, y } = game.ship;
   $('region').textContent = regionName(x, y);
   $('pos').textContent = `X ${x}  Y ${y}`;
+  const target = logTarget();
+  $('log').hidden = !target;
+  if (target) {
+    $('logTarget').textContent = 'Next: ' + target.name;
+    $('logArrow').style.transform = `rotate(${Math.atan2(target.y - y, target.x - x)}rad)`;
+  }
 }
 
 // Sprites auf einem 16x16-Raster
@@ -132,15 +301,43 @@ const shipSprite = sprite(p => {
   p('#6b3e1d', 2, 13, 12, 1);
   p('#4a2c17', 3, 14, 10, 1);
 });
-const islandSprite = sprite(p => {
+const roundIsland = (beach, grass, forest) => sprite(p => {
   for (let y = 0; y < 16; y++)
     for (let x = 0; x < 16; x++) {
       const d = Math.hypot(x - 7.5, y - 7.5);
-      if (d < 7.6) p('#efd58f', x, y);
-      if (d < 5.4) p('#4fa64a', x, y);
-      if (d < 2.6) p('#2f7d3a', x, y);
+      if (d < 7.6) p(beach, x, y);
+      if (d < 5.4) p(grass, x, y);
+      if (d < 2.6) p(forest, x, y);
     }
 });
+const islandSprite = roundIsland('#efd58f', '#4fa64a', '#2f7d3a');
+const greyIslandSprite = roundIsland('#8d94a0', '#6c7482', '#565e6c');     // nicht gewählte Route
+const finalSprite = roundIsland('#fff0b8', '#f2b632', '#d8322a');
+// Bubblegrove: mehrere kleine Inseln mit Blasen
+const gateSprite = sprite(p => {
+  for (const [cx, cy, r] of [[4, 5, 3.6], [11, 4, 3.2], [8, 11, 4.4]])
+    for (let y = 0; y < 16; y++)
+      for (let x = 0; x < 16; x++) {
+        const d = Math.hypot(x - cx, y - cy);
+        if (d < r) p('#efd58f', x, y);
+        if (d < r - 1.2) p('#4fa64a', x, y);
+      }
+  for (const [x, y] of [[1, 11], [14, 9], [7, 1], [2, 0], [14, 14]]) p('#f3c6ff', x, y, 2, 2);
+});
+// Merrow Deep: Koralleninsel in einer Luftblase
+const deepSprite = sprite(p => {
+  for (let y = 0; y < 16; y++)
+    for (let x = 0; x < 16; x++) {
+      const d = Math.hypot(x - 7.5, y - 7.5);
+      if (d < 7.9) p('#9be7ff', x, y);
+      if (d < 6.8) p('#1f5f8f', x, y);
+      if (d < 5.2 && y > 7) p('#efd58f', x, y);
+    }
+  p('#ff7ba9', 4, 5, 2, 5); p('#ff7ba9', 3, 6, 1, 2);
+  p('#c08bff', 9, 4, 2, 6); p('#c08bff', 11, 6, 1, 2);
+});
+const KIND_SPRITES = { gate: gateSprite, deep: deepSprite, final: finalSprite };
+const islandImage = i => KIND_SPRITES[i.kind] || (isOffRoute(i) ? greyIslandSprite : islandSprite);
 const rockSprite = sprite(p => {
   p(COLORS[RED], 0, 0, 16, 16);
   p('#cf6c3c', 1, 2, 6, 3); p('#cf6c3c', 9, 9, 5, 3);
@@ -163,8 +360,20 @@ function drawMiniBase() {
       g.fillStyle = COLORS[world[key(x, y)]];
       g.fillRect(x, y, 1, 1);
     }
-  g.fillStyle = '#ffe14d';
-  for (const i of game.islands) g.fillRect(i.x, i.y, 2, 2);
+  for (const line of routeLines) strokeRoute(g, line.points, 1, 0, 0, 'rgba(255, 255, 255, .25)', 1);
+  for (const i of game.islands) {
+    g.fillStyle = isOffRoute(i) ? '#7d8594' : '#ffe14d';
+    g.fillRect(i.x, i.y, 2, 2);
+  }
+}
+
+// Zeichnet eine Route von Insel zu Insel; scale = Pixel pro Tile
+function strokeRoute(g, points, scale, offsetX, offsetY, color, width) {
+  g.strokeStyle = color;
+  g.lineWidth = width;
+  g.beginPath();
+  for (const [x, y] of points) g.lineTo((x + .5) * scale - offsetX, (y + .5) * scale - offsetY);
+  g.stroke();
 }
 
 // Kamera folgt dem Schiff, bleibt aber innerhalb der Karte
@@ -191,14 +400,41 @@ function render(now) {
   for (let y = y0; y <= y1; y++)
     for (let x = x0; x <= x1; x++) {
       const px = x * TILE - camX, py = y * TILE - camY, k = key(x, y);
-      if (world[k] === RED) { ctx.drawImage(rockSprite, px, py, TILE, TILE); continue; }
+      if (world[k] === RED || world[k] === TUNNEL) {
+        ctx.drawImage(rockSprite, px, py, TILE, TILE);
+        if (world[k] === TUNNEL) {      // Wasser, das unter dem Fels durchschimmert
+          ctx.fillStyle = 'rgba(8, 28, 66, .82)';
+          ctx.fillRect(px, py, TILE, TILE);
+        }
+        continue;
+      }
       ctx.fillStyle = COLORS[world[k]];
       ctx.fillRect(px, py, TILE, TILE);
       ctx.fillStyle = 'rgba(0, 20, 60, .10)';   // feines Raster
       ctx.fillRect(px, py, TILE, 1);
       ctx.fillRect(px, py, 1, TILE);
-      if (islandAt.has(k)) ctx.drawImage(islandSprite, px, py, TILE, TILE);
     }
+
+  // Routen der Grand Line, die gewählte hervorgehoben, darüber die Inseln
+  ctx.setLineDash([6, 10]);
+  for (const line of routeLines)
+    if (!isChosen(line)) strokeRoute(ctx, line.points, TILE, camX, camY, 'rgba(255, 255, 255, .22)', 2);
+  for (const line of routeLines)
+    if (isChosen(line)) strokeRoute(ctx, line.points, TILE, camX, camY, 'rgba(255, 225, 77, .9)', 3);
+  ctx.setLineDash([]);
+  for (const i of game.islands)
+    if (i.x >= x0 && i.x <= x1 && i.y >= y0 && i.y <= y1)
+      ctx.drawImage(islandImage(i), i.x * TILE - camX, i.y * TILE - camY, TILE, TILE);
+
+  // Ziel des Log Pose: pulsierender Ring
+  const target = logTarget();
+  if (target) {
+    ctx.strokeStyle = '#ffe14d';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc((target.x + .5) * TILE - camX, (target.y + .5) * TILE - camY, TILE * (.8 + .1 * Math.sin(now / 250)), 0, Math.PI * 2);
+    ctx.stroke();
+  }
 
   // Schiff mit markiertem Tile
   const px = Math.round(sx * TILE - camX), py = Math.round(sy * TILE - camY);
@@ -210,8 +446,20 @@ function render(now) {
   if (anim.flip) ctx.scale(-1, 1);
   ctx.drawImage(shipSprite, -TILE / 2, 0, TILE, TILE);
   ctx.restore();
+  if (tileAt(ship) === TUNNEL) {        // Luftblase um das Schiff
+    ctx.strokeStyle = '#9be7ff';
+    ctx.beginPath();
+    ctx.arc(px + TILE / 2, py + TILE / 2, TILE * .7, 0, Math.PI * 2);
+    ctx.stroke();
+  }
 
   miniCtx.drawImage(miniBase, 0, 0);
+  const chosen = routeLines.find(isChosen);
+  if (chosen) strokeRoute(miniCtx, chosen.points, 1, 0, 0, '#ffe14d', 1);
+  if (target) {
+    miniCtx.fillStyle = '#ff4d3d';
+    miniCtx.fillRect(target.x - 1, target.y - 1, 4, 4);
+  }
   miniCtx.fillStyle = '#000';
   miniCtx.fillRect(ship.x - 3, ship.y - 3, 7, 7);
   miniCtx.fillStyle = '#fff';
@@ -220,7 +468,11 @@ function render(now) {
 
 function loop(now) {
   if (game) {
-    if (now - anim.movedAt >= STEP_MS) {
+    if (now - anim.movedAt >= STEP_MS && !$('dialog').open) {
+      if (autopilot.length) {
+        releaseKeys();
+        moveTo(...autopilot.shift(), now);
+      }
       const code = queued || held[held.length - 1];
       queued = null;
       if (code) tryMove(DIRS[code], now);
