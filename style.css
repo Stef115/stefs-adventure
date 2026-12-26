@@ -1,0 +1,53 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b2239; }
+body, button, input { font: 15px/1.4 Consolas, monospace; color: #fff; }
+canvas { display: block; image-rendering: pixelated; }
+h1, h2 { margin: 0; overflow-wrap: anywhere; }
+h2 { font-size: 20px; }
+
+button { background: #1d5c99; border: 0; padding: 6px 12px; cursor: pointer; }
+button:hover { background: #2874bd; }
+button:focus-visible, input:focus-visible { outline: 2px solid #ffe14d; outline-offset: 1px; }
+input { width: 100%; padding: 10px; background: #061523; border: 1px solid #4b7ba8; font-size: 18px; }
+
+.box { position: fixed; background: rgba(8, 24, 42, .88); padding: 8px 12px; }
+#hud { left: 12px; top: 12px; }
+#region { font-size: 18px; font-weight: bold; }
+#toMenu { margin-top: 6px; }
+#mini { right: 12px; top: 12px; padding: 6px; }
+#msg { left: 50%; bottom: 40px; transform: translateX(-50%); white-space: nowrap; }
+
+/* Info-Fenster: Insel links, Crew rechts, gleich groß */
+.panel { top: 178px; width: 270px; height: min(360px, calc(100vh - 220px)); padding: 16px; overflow-y: auto; }
+#islandPanel { left: 12px; }
+#crewPanel { right: 12px; }
+.panel h2 { margin-bottom: 16px; }
+.label { color: #9cc3e6; font-size: 13px; }
+.close { float: right; padding: 2px 9px; }
+#crewMembers { list-style: none; margin: 6px 0 0; padding: 0; }
+#crewMembers li { display: flex; align-items: center; gap: 10px; padding: 4px 0; overflow-wrap: anywhere; }
+#crewMembers svg { flex: none; }
+
+/* Hauptmenü */
+#menu {
+  position: fixed; inset: 0; z-index: 1; overflow-y: auto; background: #0b2239; padding: 24px 16px 48px;
+  display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 28px;
+}
+#menu h1 { font-size: 36px; text-align: center; }
+.screen { width: min(440px, 100%); }
+.screen h2 { margin-bottom: 14px; }
+.slot { display: flex; gap: 8px; margin-bottom: 10px; }
+.slot .open { flex: 1; min-width: 0; text-align: left; padding: 12px 14px; overflow-wrap: anywhere; }
+.slot .open:disabled { background: #4a2b2b; cursor: default; }
+.slot .open b { display: block; font-size: 17px; }
+.slot .delete { background: #203a53; }
+.slot .delete:hover, .slot .delete.sure { background: #a83232; }
+.row { display: flex; justify-content: space-between; margin-top: 14px; }
+.back { background: #203a53; }
+
+#toast {
+  z-index: 2; top: 24px; left: 50%; transform: translateX(-50%); max-width: 90vw;
+  padding: 12px 20px; text-align: center; border: 1px solid #ffe14d; overflow-wrap: anywhere;
+}
+#version { position: fixed; z-index: 2; right: 12px; bottom: 8px; font-size: 12px; opacity: .8; pointer-events: none; }

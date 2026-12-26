@@ -1,0 +1,31 @@
+STEFS ADVENTURE - PATCH NOTES
+=============================
+
+
+Version 0.011
+-------------
+
+NEW
+- Save slots: choose between three saves. The game saves automatically.
+- New game: name your crew and create your main character.
+- Login message when you enter the game.
+- Every island now has its own name.
+- Island window: opens on the left when you reach or click an island.
+- Crew window: click your ship to see your crew and its members.
+- Menu button to switch between saves. Saves can be deleted there.
+- The version number is shown in the bottom right corner.
+
+CHANGED
+- The whole game is now in English.
+
+
+Version 0.01
+------------
+
+NEW
+- First playable version.
+- Open world with four oceans, the Red Line, the Grand Line and the Calm Belt.
+- Reverse Mountain: the only passage onto the Grand Line.
+- Randomly placed islands in every ocean and on the Grand Line.
+- Sail your ship tile by tile with WASD or the arrow keys.
+- Minimap with your position.
