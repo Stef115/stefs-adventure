@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stefs Adventure</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b2239; }
+  canvas { display: block; image-rendering: pixelated; }
+  .box {
+    position: fixed; color: #fff; background: rgba(8, 24, 42, .82);
+    font: 15px/1.4 Consolas, monospace; padding: 8px 12px;
+  }
+  #hud { left: 12px; top: 12px; }
+  #region { font-size: 18px; font-weight: bold; }
+  #mini { right: 12px; top: 12px; padding: 6px; }
+  #msg { left: 50%; bottom: 32px; transform: translateX(-50%); visibility: hidden; white-space: nowrap; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud" class="box"><div id="region"></div><div id="pos"></div><div>WASD: segeln</div></div>
+<div id="mini" class="box"><canvas id="minimap"></canvas></div>
+<div id="msg" class="box"></div>
+
+<script>
+// ---------- Einstellungen: hier kannst du gefahrlos herumspielen ----------
+const MAP_W = 201, MAP_H = 141;      // Kartengröße in Tiles (ungerade, damit es eine Mitte gibt)
+const TILE = 32;                     // Tile-Größe in Pixeln
+const STEP_MS = 110;                 // Dauer eines Schritts (kleiner = schneller)
+const RED_HALF = 4;                  // Red Line: 4 Tiles links und rechts der Mitte
+const GRAND_HALF = 4;                // Grand Line: 4 Tiles über und unter der Mitte
+const CALM = 3;                      // Dicke des Calm Belts
+const ISLANDS_PER_OCEAN = 35;
+const ISLANDS_GRAND_LINE = 24;       // insgesamt, auf beide Hälften verteilt
+const ISLAND_GAP = 4;                // Mindestabstand zwischen Inseln
+
+const NAMES = {
+  nw: 'North Blue', ne: 'East Blue', sw: 'West Blue', se: 'South Blue',
+  grand: 'Grand Line', pass: 'Reverse Mountain',
+};
+const OCEAN = 0, GRAND = 1, CALM_BELT = 2, RED = 3, PASS = 4;
+const COLORS = ['#2f86d6', '#123f8c', '#c4ecfb', '#b5532f', '#2fb3bd'];
+
+// ---------- Welt ----------
+const CX = (MAP_W - 1) / 2, CY = (MAP_H - 1) / 2;
+const BELT = GRAND_HALF + CALM;      // Abstand Mitte -> äußerer Rand des Calm Belts
+
+function terrainAt(x, y) {
+  const dx = Math.abs(x - CX), dy = Math.abs(y - CY);
+  if (dx <= RED_HALF) {
+    // Durchfahrt: senkrechter Kanal, Zufahrten von allen 4 Ozeanen, Ausfahrten zur Grand Line
+    const channel = dx <= 1 && dy <= BELT + 3;
+    const oceanGate = dy > BELT && dy <= BELT + 3;
+    const grandGate = dy <= 1;
+    return channel || oceanGate || grandGate ? PASS : RED;
+  }
+  if (dy <= GRAND_HALF) return GRAND;
+  if (dy <= BELT) return CALM_BELT;
+  return OCEAN;
+}
+const inMap = (x, y) => x >= 0 && y >= 0 && x < MAP_W && y < MAP_H;
+const key = (x, y) => y * MAP_W + x;
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+
+const world = new Uint8Array(MAP_W * MAP_H);
+for (let y = 0; y < MAP_H; y++)
+  for (let x = 0; x < MAP_W; x++) world[key(x, y)] = terrainAt(x, y);
+
+const islands = new Set();
+function placeIslands(count, x0, x1, y0, y1) {
+  let placed = 0;
+  for (let tries = 0; placed < count && tries < 5000; tries++) {
+    const x = randInt(x0, x1), y = randInt(y0, y1);
+    let free = true;
+    for (let j = -ISLAND_GAP + 1; j < ISLAND_GAP && free; j++)
+      for (let i = -ISLAND_GAP + 1; i < ISLAND_GAP; i++)
+        if (inMap(x + i, y + j) && islands.has(key(x + i, y + j))) { free = false; break; }
+    if (free) { islands.add(key(x, y)); placed++; }
+  }
+}
+const WEST = [1, CX - RED_HALF - 2], EAST = [CX + RED_HALF + 2, MAP_W - 2];
+const NORTH = [1, CY - BELT - 2], SOUTH = [CY + BELT + 2, MAP_H - 2];
+for (const xs of [WEST, EAST]) {
+  for (const ys of [NORTH, SOUTH]) placeIslands(ISLANDS_PER_OCEAN, ...xs, ...ys);
+  placeIslands(ISLANDS_GRAND_LINE / 2, ...xs, CY - GRAND_HALF, CY + GRAND_HALF);
+}
+
+function regionName(x, y) {
+  const t = world[key(x, y)];
+  if (t === GRAND) return NAMES.grand;
+  if (t === PASS) return NAMES.pass;
+  return NAMES[(y < CY ? 'n' : 's') + (x < CX ? 'w' : 'e')];
+}
+
+// ---------- Schiff: Start zufällig in einem der 4 Ozeane ----------
+const ship = { x: 0, y: 0, fromX: 0, fromY: 0, movedAt: -1e9, flip: false };
+do {
+  ship.x = randInt(0, MAP_W - 1);
+  ship.y = randInt(0, MAP_H - 1);
+} while (world[key(ship.x, ship.y)] !== OCEAN || islands.has(key(ship.x, ship.y)));
+ship.fromX = ship.x; ship.fromY = ship.y;
+
+// ---------- Steuerung ----------
+const DIRS = {
+  KeyW: [0, -1], KeyA: [-1, 0], KeyS: [0, 1], KeyD: [1, 0],
+  ArrowUp: [0, -1], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowRight: [1, 0],
+};
+const held = [];       // gedrückte Tasten, die zuletzt gedrückte zählt
+let queued = null;     // kurzer Tastendruck, der noch ausgeführt werden muss
+addEventListener('keydown', e => {
+  if (!DIRS[e.code] || e.ctrlKey || e.metaKey || e.altKey) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  if (!held.includes(e.code)) held.push(e.code);
+  queued = e.code;
+});
+addEventListener('keyup', e => {
+  const i = held.indexOf(e.code);
+  if (i >= 0) held.splice(i, 1);
+});
+addEventListener('blur', () => { held.length = 0; queued = null; });
+
+function tryMove([dx, dy], now) {
+  const x = ship.x + dx, y = ship.y + dy;
+  if (dx) ship.flip = dx < 0;
+  if (!inMap(x, y)) return showMessage('Hier endet die Karte.');
+  const t = world[key(x, y)];
+  if (t === RED) return showMessage('Die Red Line versperrt den Weg.');
+  if (t === CALM_BELT) return showMessage('Calm Belt: kein Wind, kein Durchkommen.');
+  ship.fromX = ship.x; ship.fromY = ship.y;
+  ship.x = x; ship.y = y;
+  ship.movedAt = now;
+  showMessage(islands.has(key(x, y)) ? 'Du hast eine Insel erreicht!' : '');
+  updateHud();
+}
+
+// ---------- Anzeige ----------
+const $ = id => document.getElementById(id);
+function showMessage(text) {
+  $('msg').textContent = text;
+  $('msg').style.visibility = text ? 'visible' : 'hidden';
+}
+function updateHud() {
+  $('region').textContent = regionName(ship.x, ship.y);
+  $('pos').textContent = `X ${ship.x}  Y ${ship.y}`;
+}
+
+// Sprites auf einem 16x16-Raster
+function sprite(draw) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 16;
+  const g = c.getContext('2d');
+  draw((color, x, y, w = 1, h = 1) => { g.fillStyle = color; g.fillRect(x, y, w, h); });
+  return c;
+}
+const shipSprite = sprite(p => {
+  p('#4a2c17', 7, 1, 1, 10);          // Mast
+  p('#d8322a', 8, 1, 4, 2);           // Flagge
+  p('#fdf6e3', 3, 4, 10, 5);          // Segel
+  p('#d9cba8', 3, 8, 10, 1);
+  p('#8a5429', 0, 10, 2, 1);          // Rumpf
+  p('#8a5429', 13, 10, 3, 1);
+  p('#8a5429', 1, 11, 14, 2);
+  p('#6b3e1d', 2, 13, 12, 1);
+  p('#4a2c17', 3, 14, 10, 1);
+});
+const islandSprite = sprite(p => {
+  for (let y = 0; y < 16; y++)
+    for (let x = 0; x < 16; x++) {
+      const d = Math.hypot(x - 7.5, y - 7.5);
+      if (d < 7.6) p('#efd58f', x, y);
+      if (d < 5.4) p('#4fa64a', x, y);
+      if (d < 2.6) p('#2f7d3a', x, y);
+    }
+});
+const rockSprite = sprite(p => {
+  p(COLORS[RED], 0, 0, 16, 16);
+  p('#cf6c3c', 1, 2, 6, 3); p('#cf6c3c', 9, 9, 5, 3);
+  p('#8f3d22', 2, 5, 6, 1); p('#8f3d22', 10, 12, 5, 1);
+  p('#9c4527', 11, 3, 3, 2); p('#9c4527', 3, 11, 3, 2);
+});
+
+const canvas = $('game'), ctx = canvas.getContext('2d');
+function resize() {
+  canvas.width = innerWidth; canvas.height = innerHeight;
+}
+addEventListener('resize', resize);
+
+// Minikarte: 1 Pixel pro Tile, einmal vorgezeichnet
+const mini = $('minimap'), miniCtx = mini.getContext('2d');
+mini.width = MAP_W; mini.height = MAP_H;
+const miniBase = document.createElement('canvas');
+miniBase.width = MAP_W; miniBase.height = MAP_H;
+{
+  const g = miniBase.getContext('2d');
+  for (let y = 0; y < MAP_H; y++)
+    for (let x = 0; x < MAP_W; x++) {
+      g.fillStyle = COLORS[world[key(x, y)]];
+      g.fillRect(x, y, 1, 1);
+    }
+  g.fillStyle = '#ffe14d';
+  for (const k of islands) g.fillRect(k % MAP_W, Math.floor(k / MAP_W), 2, 2);
+}
+
+// Kamera folgt dem Schiff, bleibt aber innerhalb der Karte
+function cameraAxis(shipPos, view, tiles) {
+  const size = tiles * TILE;
+  if (size <= view) return Math.round((size - view) / 2);
+  return Math.round(Math.max(0, Math.min(size - view, (shipPos + .5) * TILE - view / 2)));
+}
+
+function render(now) {
+  const t = Math.min(1, (now - ship.movedAt) / STEP_MS);
+  const sx = ship.fromX + (ship.x - ship.fromX) * t;
+  const sy = ship.fromY + (ship.y - ship.fromY) * t;
+  const camX = cameraAxis(sx, canvas.width, MAP_W);
+  const camY = cameraAxis(sy, canvas.height, MAP_H);
+
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#0b2239';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const x0 = Math.max(0, Math.floor(camX / TILE)), x1 = Math.min(MAP_W - 1, Math.floor((camX + canvas.width) / TILE));
+  const y0 = Math.max(0, Math.floor(camY / TILE)), y1 = Math.min(MAP_H - 1, Math.floor((camY + canvas.height) / TILE));
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++) {
+      const px = x * TILE - camX, py = y * TILE - camY, k = key(x, y);
+      if (world[k] === RED) { ctx.drawImage(rockSprite, px, py, TILE, TILE); continue; }
+      ctx.fillStyle = COLORS[world[k]];
+      ctx.fillRect(px, py, TILE, TILE);
+      ctx.fillStyle = 'rgba(0, 20, 60, .10)';   // feines Raster
+      ctx.fillRect(px, py, TILE, 1);
+      ctx.fillRect(px, py, 1, TILE);
+      if (islands.has(k)) ctx.drawImage(islandSprite, px, py, TILE, TILE);
+    }
+
+  // Schiff mit markiertem Tile
+  const px = Math.round(sx * TILE - camX), py = Math.round(sy * TILE - camY);
+  ctx.strokeStyle = '#ffe14d';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(px + 1, py + 1, TILE - 2, TILE - 2);
+  ctx.save();
+  ctx.translate(px + TILE / 2, py);
+  if (ship.flip) ctx.scale(-1, 1);
+  ctx.drawImage(shipSprite, -TILE / 2, 0, TILE, TILE);
+  ctx.restore();
+
+  miniCtx.drawImage(miniBase, 0, 0);
+  miniCtx.fillStyle = '#000';
+  miniCtx.fillRect(ship.x - 3, ship.y - 3, 7, 7);
+  miniCtx.fillStyle = '#fff';
+  miniCtx.fillRect(ship.x - 2, ship.y - 2, 5, 5);
+}
+
+function loop(now) {
+  if (now - ship.movedAt >= STEP_MS) {
+    const code = queued || held[held.length - 1];
+    queued = null;
+    if (code) tryMove(DIRS[code], now);
+  }
+  render(now);
+  requestAnimationFrame(loop);
+}
+resize();
+updateHud();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
