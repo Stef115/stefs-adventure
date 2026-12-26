@@ -10,11 +10,18 @@
 <canvas id="game"></canvas>
 <div id="fog"></div>
 
+<div id="top">
 <div id="hud" class="box">
   <div id="region"></div>
   <div id="pos"></div>
   <div id="log" hidden><span id="logArrow">➤</span><span id="logTarget"></span></div>
   <button id="toMenu" type="button">Menu</button>
+</div>
+<div id="crewHud" class="box">
+  <div id="hudCrew"></div>
+  <div id="hudCaptain"></div>
+  <div id="hudBerry" class="berry"></div>
+</div>
 </div>
 <div id="mini" class="box"><canvas id="minimap"></canvas></div>
 <div id="msg" class="box" hidden></div>
@@ -31,6 +38,8 @@
   <button class="close" type="button" aria-label="Close">X</button>
   <div class="label">Crew</div>
   <h2 id="crewTitle"></h2>
+  <div class="label">Money</div>
+  <div id="crewBerry" class="berry"></div>
   <div class="label">Members</div>
   <ul id="crewMembers"></ul>
 </section>

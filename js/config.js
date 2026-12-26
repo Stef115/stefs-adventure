@@ -1,9 +1,11 @@
 // ---------- Einstellungen: hier kannst du herumspielen ----------
-const VERSION = '0.02';
+const VERSION = '0.021';
 
 const MAP_W = 201, MAP_H = 153;      // Kartengröße in Tiles (ungerade, damit es eine Mitte gibt)
 const TILE = 32;                     // Tile-Größe in Pixeln
 const STEP_MS = 110;                 // Dauer eines Schritts (kleiner = schneller)
+const ISLAND_STOP_MS = 500;          // so lange bleibt man beim Anlegen an einer Insel stehen
+const START_BERRY_MAX = 1000000;     // Startgeld: zufällig zwischen 0 und diesem Wert
 const RED_HALF = 4;                  // Red Line: 4 Tiles links und rechts der Mitte
 const GRAND_HALF = 10;               // Grand Line: 10 Tiles über und unter der Mitte
 const CALM = 3;                      // Dicke des Calm Belts
@@ -15,6 +17,7 @@ const ROUTE_LENGTH = 6;              // Inseln pro Route und Hälfte
 const OFF_COURSE_START = 3;          // ab so vielen Tiles neben der Route wird es grau ...
 const OFF_COURSE_FULL = 8;           // ... und ab hier ist es ganz grau
 const ISLAND_GAP = 4;                // Mindestabstand zwischen Inseln
+const ISLAND_SIZES = [1, 1, 1, 1, 1, 2, 2, 2, 3, 4];     // Größe in Tiles, wird zufällig gezogen
 
 const NAMES = {
   nw: 'North Blue', ne: 'East Blue', sw: 'West Blue', se: 'South Blue',

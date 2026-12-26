@@ -41,6 +41,30 @@ function regionName(x, y) {
   return NAMES[(y < CY ? 'n' : 's') + (x < CX ? 'w' : 'e')];
 }
 
+// ---------- Inselform: 1 bis 4 zusammenhängende Tiles in einem 2x2-Feld ----------
+// Gespeichert als Abstände zum Haupt-Tile (x, y) der Insel, z. B. [[0, 0], [1, 0]]
+function randomShape() {
+  const ring = [[0, 0], [1, 0], [1, 1], [0, 1]];       // im Kreis, Nachbarn hängen also zusammen
+  const start = randInt(0, 3), size = pick(ISLAND_SIZES);
+  const tiles = Array.from({ length: size }, (_, n) => ring[(start + n) % 4]);
+  const [ox, oy] = tiles[0];
+  return tiles.map(([x, y]) => [x - ox, y - oy]);
+}
+const islandShape = i => i.tiles || [[0, 0]];
+const islandTiles = i => islandShape(i).map(([dx, dy]) => [i.x + dx, i.y + dy]);
+// Umriss in Tiles: linke obere Ecke und Größe
+function islandBox(i) {
+  const xs = islandTiles(i).map(t => t[0]), ys = islandTiles(i).map(t => t[1]);
+  const x = Math.min(...xs), y = Math.min(...ys);
+  return { x, y, w: Math.max(...xs) - x + 1, h: Math.max(...ys) - y + 1 };
+}
+// Mitte der Insel in Tile-Koordinaten (bei einem Tile genau x, y)
+function islandCenter(i) {
+  const { x, y, w, h } = islandBox(i);
+  return [x + (w - 1) / 2, y + (h - 1) / 2];
+}
+const isCrowded = (islands, x, y) => islands.some(i => Math.abs(i.x - x) < ISLAND_GAP && Math.abs(i.y - y) < ISLAND_GAP);
+
 // ---------- Inseln und Startpunkt (für jeden Spielstand neu ausgewürfelt) ----------
 function randomIslandName(usedNames) {
   let name;
@@ -54,7 +78,7 @@ function randomIslandName(usedNames) {
   return name;
 }
 
-// Ozeaninseln: [{ x, y, name }, ...]
+// Ozeaninseln: [{ x, y, tiles, name }, ...]
 function generateOceanIslands(usedNames) {
   const islands = [];
   for (const [x0, x1] of [[1, CX - RED_HALF - 2], [CX + RED_HALF + 2, MAP_W - 2]])
@@ -62,26 +86,28 @@ function generateOceanIslands(usedNames) {
       let placed = 0;
       for (let tries = 0; placed < ISLANDS_PER_OCEAN && tries < 5000; tries++) {
         const x = randInt(x0, x1), y = randInt(y0, y1);
-        if (islands.some(i => Math.abs(i.x - x) < ISLAND_GAP && Math.abs(i.y - y) < ISLAND_GAP)) continue;
-        islands.push({ x, y, name: randomIslandName(usedNames) });
+        if (isCrowded(islands, x, y)) continue;
+        islands.push({ x, y, tiles: randomShape(), name: randomIslandName(usedNames) });
         placed++;
       }
     }
   return islands;
 }
 
-// Inseln der Grand Line liegen auf Routen: { x, y, name, sea, route, step }
+// Inseln der Grand Line liegen auf Routen: { x, y, tiles, name, sea, route, step }
 // Dazu feste Inseln mit kind: 'gate' (Ende der ersten Hälfte), 'deep' (im Tunnel), 'final' (Ende der New World)
 function generateGrandLineIslands(usedNames) {
   const islands = [];
   for (const sea of [0, 1])
     ROUTE_LANES.forEach((lane, route) => {
-      for (let step = 0; step < ROUTE_LENGTH; step++)
-        islands.push({
-          x: SEA_START[sea] + 9 + step * 14 + randInt(-2, 2),
-          y: CY + lane + randInt(-1, 1),
-          name: randomIslandName(usedNames), sea, route, step,
-        });
+      for (let step = 0; step < ROUTE_LENGTH; step++) {
+        let x, y;
+        do {
+          x = SEA_START[sea] + 9 + step * 14 + randInt(-2, 2);
+          y = CY + lane + randInt(-1, 1);
+        } while (isCrowded(islands, x, y));
+        islands.push({ x, y, tiles: randomShape(), name: randomIslandName(usedNames), sea, route, step });
+      }
     });
   islands.push(
     { x: GATE_X, y: CY, name: NAMES.gate, kind: 'gate' },
@@ -96,6 +122,6 @@ function randomStart(islands) {
   do {
     x = randInt(0, MAP_W - 1);
     y = randInt(0, MAP_H - 1);
-  } while (world[key(x, y)] !== OCEAN || islands.some(i => i.x === x && i.y === y));
+  } while (world[key(x, y)] !== OCEAN || islands.some(i => islandTiles(i).some(([a, b]) => a === x && b === y)));
   return { x, y };
 }

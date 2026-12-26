@@ -5,15 +5,17 @@ let unsaved = false;             // gibt es Änderungen, die noch nicht gespeich
 let islandAt = new Map();        // Tile -> Insel, zum schnellen Nachschlagen
 let routeLines = [];             // [{ sea, route, points: [[x, y], ...] }] zum Zeichnen
 let autopilot = [];              // Tiles, die das Schiff von selbst abfährt
+let dockedUntil = 0;              // bis dahin steht das Schiff nach dem Anlegen still
 const anim = { fromX: 0, fromY: 0, movedAt: -1e9, flip: false };   // nur Darstellung, wird nicht gespeichert
 const camera = { x: 0, y: 0, shipX: 0, shipY: 0 };
 
 function startGame(slot, saved, isNew = false) {
   game = saved;
   currentSlot = slot;
-  islandAt = new Map(game.islands.map(i => [key(i.x, i.y), i]));
+  islandAt = new Map(game.islands.flatMap(i => islandTiles(i).map(([x, y]) => [key(x, y), i])));
   routeLines = buildRouteLines();
   autopilot = [];
+  dockedUntil = 0;
   anim.fromX = game.ship.x; anim.fromY = game.ship.y; anim.movedAt = -1e9;
   releaseKeys();
   drawMiniBase();
@@ -103,9 +105,11 @@ function moveTo(x, y, now) {
   if (x !== anim.fromX) anim.flip = x < anim.fromX;
   ship.x = x; ship.y = y;
   unsaved = true;
-  if (left && shownIsland === left) hideIsland();
   const reached = islandAt.get(key(x, y));
-  if (reached) { showIsland(reached); setLogPose(reached); }
+  if (left !== reached) {        // auf derselben großen Insel weiterfahren zählt nicht als Anlegen
+    if (left && shownIsland === left) hideIsland();
+    if (reached) { showIsland(reached); setLogPose(reached); dockedUntil = now + STEP_MS + ISLAND_STOP_MS; }
+  }
   updateHud();
   updateCourse();
   if (!autopilot.length) askForRoute();
@@ -209,7 +213,7 @@ function buildRouteLines() {
       const points = [[sea === 0 ? DRIFT_END : SEA_START[1], CY]];
       for (let step = 0; step < ROUTE_LENGTH; step++) {
         const i = routeIsland(sea, route, step);
-        points.push([i.x, i.y]);
+        points.push(islandCenter(i));
       }
       for (const kind of SEA_END[sea]) { const i = islandOfKind(kind); points.push([i.x, i.y]); }
       lines.push({ sea, route, points });
@@ -260,7 +264,7 @@ const canvas = $('game'), ctx = canvas.getContext('2d');
 canvas.addEventListener('pointerdown', e => {
   if (!game || e.button !== 0) return;
   const hit = hitTest(e);
-  if (hit.ship) showCrew(game.crew);
+  if (hit.ship) showCrew(game);
   if (hit.island) showIsland(hit.island);
 });
 canvas.addEventListener('pointermove', e => {
@@ -274,18 +278,22 @@ function updateHud() {
   const { x, y } = game.ship;
   $('region').textContent = regionName(x, y);
   $('pos').textContent = `X ${x}  Y ${y}`;
+  $('hudCrew').textContent = game.crew.name;
+  $('hudCaptain').textContent = 'Captain ' + game.crew.members[0].name;
+  $('hudBerry').textContent = formatBerry(game.berry);
   const target = logTarget();
   $('log').hidden = !target;
   if (target) {
+    const [tx, ty] = islandCenter(target);
     $('logTarget').textContent = 'Next: ' + target.name;
-    $('logArrow').style.transform = `rotate(${Math.atan2(target.y - y, target.x - x)}rad)`;
+    $('logArrow').style.transform = `rotate(${Math.atan2(ty - y, tx - x)}rad)`;
   }
 }
 
-// Sprites auf einem 16x16-Raster
-function sprite(draw) {
+// Sprites auf einem 16x16-Raster (große Inseln: 16 Pixel pro Tile)
+function sprite(draw, w = 16, h = 16) {
   const c = document.createElement('canvas');
-  c.width = c.height = 16;
+  c.width = w; c.height = h;
   const g = c.getContext('2d');
   draw((color, x, y, w = 1, h = 1) => { g.fillStyle = color; g.fillRect(x, y, w, h); });
   return c;
@@ -301,18 +309,27 @@ const shipSprite = sprite(p => {
   p('#6b3e1d', 2, 13, 12, 1);
   p('#4a2c17', 3, 14, 10, 1);
 });
-const roundIsland = (beach, grass, forest) => sprite(p => {
-  for (let y = 0; y < 16; y++)
-    for (let x = 0; x < 16; x++) {
-      const d = Math.hypot(x - 7.5, y - 7.5);
-      if (d < 7.6) p(beach, x, y);
-      if (d < 5.4) p(grass, x, y);
-      if (d < 2.6) p(forest, x, y);
-    }
-});
-const islandSprite = roundIsland('#efd58f', '#4fa64a', '#2f7d3a');
-const greyIslandSprite = roundIsland('#8d94a0', '#6c7482', '#565e6c');     // nicht gewählte Route
-const finalSprite = roundIsland('#fff0b8', '#f2b632', '#d8322a');
+// Rundliche Insel über alle Tiles der Form; benachbarte Tiles wachsen zusammen
+function drawIsland(shape, [beach, grass, forest]) {
+  const minX = Math.min(...shape.map(t => t[0])), minY = Math.min(...shape.map(t => t[1]));
+  const centers = shape.map(([x, y]) => [(x - minX) * 16 + 7.5, (y - minY) * 16 + 7.5]);
+  const lines = centers.flatMap(a => centers.filter(b => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) <= 16).map(b => [a, b]));
+  const clamp = (v, a, b) => Math.max(Math.min(a, b), Math.min(Math.max(a, b), v));
+  const w = Math.max(...centers.map(c => c[0])) + 8.5, h = Math.max(...centers.map(c => c[1])) + 8.5;
+  return sprite(p => {
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        let d = Math.min(...lines.map(([a, b]) => Math.hypot(x - clamp(x, a[0], b[0]), y - clamp(y, a[1], b[1]))));
+        if (shape.length === 4 && x > 7 && x < 24 && y > 7 && y < 24) d = 0;     // Mitte der 2x2-Insel füllen
+        if (d < 7.6) p(beach, x, y);
+        if (d < 5.4) p(grass, x, y);
+        if (d < 2.6) p(forest, x, y);
+      }
+  }, w, h);
+}
+const ISLAND_COLORS = ['#efd58f', '#4fa64a', '#2f7d3a'];
+const GREY_COLORS = ['#8d94a0', '#6c7482', '#565e6c'];                   // nicht gewählte Route
+const finalSprite = drawIsland([[0, 0]], ['#fff0b8', '#f2b632', '#d8322a']);
 // Bubblegrove: mehrere kleine Inseln mit Blasen
 const gateSprite = sprite(p => {
   for (const [cx, cy, r] of [[4, 5, 3.6], [11, 4, 3.2], [8, 11, 4.4]])
@@ -337,7 +354,13 @@ const deepSprite = sprite(p => {
   p('#c08bff', 9, 4, 2, 6); p('#c08bff', 11, 6, 1, 2);
 });
 const KIND_SPRITES = { gate: gateSprite, deep: deepSprite, final: finalSprite };
-const islandImage = i => KIND_SPRITES[i.kind] || (isOffRoute(i) ? greyIslandSprite : islandSprite);
+const islandSprites = new Map();       // jede Form und Farbe wird nur einmal gezeichnet
+function islandImage(i) {
+  if (i.kind) return KIND_SPRITES[i.kind];
+  const grey = isOffRoute(i), id = grey + JSON.stringify(islandShape(i));
+  if (!islandSprites.has(id)) islandSprites.set(id, drawIsland(islandShape(i), grey ? GREY_COLORS : ISLAND_COLORS));
+  return islandSprites.get(id);
+}
 const rockSprite = sprite(p => {
   p(COLORS[RED], 0, 0, 16, 16);
   p('#cf6c3c', 1, 2, 6, 3); p('#cf6c3c', 9, 9, 5, 3);
@@ -363,7 +386,8 @@ function drawMiniBase() {
   for (const line of routeLines) strokeRoute(g, line.points, 1, 0, 0, 'rgba(255, 255, 255, .25)', 1);
   for (const i of game.islands) {
     g.fillStyle = isOffRoute(i) ? '#7d8594' : '#ffe14d';
-    g.fillRect(i.x, i.y, 2, 2);
+    const { x, y, w, h } = islandBox(i);
+    g.fillRect(x, y, w + 1, h + 1);
   }
 }
 
@@ -422,9 +446,11 @@ function render(now) {
   for (const line of routeLines)
     if (isChosen(line)) strokeRoute(ctx, line.points, TILE, camX, camY, 'rgba(255, 225, 77, .9)', 3);
   ctx.setLineDash([]);
-  for (const i of game.islands)
-    if (i.x >= x0 && i.x <= x1 && i.y >= y0 && i.y <= y1)
-      ctx.drawImage(islandImage(i), i.x * TILE - camX, i.y * TILE - camY, TILE, TILE);
+  for (const i of game.islands) {
+    const { x, y, w, h } = islandBox(i);
+    if (x + w > x0 && x <= x1 && y + h > y0 && y <= y1)
+      ctx.drawImage(islandImage(i), x * TILE - camX, y * TILE - camY, w * TILE, h * TILE);
+  }
 
   // Ziel des Log Pose: pulsierender Ring
   const target = logTarget();
@@ -432,7 +458,9 @@ function render(now) {
     ctx.strokeStyle = '#ffe14d';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc((target.x + .5) * TILE - camX, (target.y + .5) * TILE - camY, TILE * (.8 + .1 * Math.sin(now / 250)), 0, Math.PI * 2);
+    const [tx, ty] = islandCenter(target), { w, h } = islandBox(target);
+    const radius = TILE * (Math.hypot(w, h) * .5 + .15 + .1 * Math.sin(now / 250));
+    ctx.arc((tx + .5) * TILE - camX, (ty + .5) * TILE - camY, radius, 0, Math.PI * 2);
     ctx.stroke();
   }
 
@@ -468,7 +496,7 @@ function render(now) {
 
 function loop(now) {
   if (game) {
-    if (now - anim.movedAt >= STEP_MS && !$('dialog').open) {
+    if (now - anim.movedAt >= STEP_MS && now >= dockedUntil && !$('dialog').open) {
       if (autopilot.length) {
         releaseKeys();
         moveTo(...autopilot.shift(), now);

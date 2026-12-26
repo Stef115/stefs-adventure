@@ -2,6 +2,20 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.021
+-------------
+
+NEW
+- Berry: every new game starts with a random amount between 0 and 1,000,000.
+- Your crew, captain and Berry are now always shown at the top of the screen.
+- The crew window shows your Berry and marks the captain.
+- Some islands are now bigger, up to four tiles.
+
+CHANGED
+- Your ship stops for a moment when it lands on an island.
+- Older saves get bigger islands and a random amount of Berry, too.
+
+
 Version 0.02
 ------------
 

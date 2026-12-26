@@ -1,11 +1,13 @@
 // ---------- Spielstände: 3 Slots im localStorage des Browsers ----------
 // Ein Spielstand ist ein einziges Objekt. Was hier drinsteht, wird automatisch gemerkt:
-//   { version, map, savedAt, ship: {x, y}, crew: { name, members: [{ name }] }, islands: [...], log }
+//   { version, map, savedAt, ship: {x, y}, crew: { name, members: [{ name }] }, islands: [...], log, berry }
 // log ist der Log Pose: { sea, route, step } = nächste Insel, oder null (siehe js/game.js).
 // members[0] ist der Main Character.
 const SLOTS = 3;
-const MAP_FORMAT = 3;      // hochzählen, wenn sich die Karte ändert, und in upgradeGame() umrechnen
+const MAP_FORMAT = 4;      // hochzählen, wenn sich die Karte ändert, und in upgradeGame() umrechnen
 const slotKey = slot => 'stefs-adventure-slot-' + slot;
+
+const randomBerry = () => randInt(0, START_BERRY_MAX);
 
 function newGame(crewName, characterName) {
   const usedNames = new Set();
@@ -18,6 +20,7 @@ function newGame(crewName, characterName) {
     crew: { name: crewName, members: [{ name: characterName }] },
     islands,
     log: null,
+    berry: randomBerry(),
   };
 }
 
@@ -42,6 +45,12 @@ function upgradeGame(game) {
     game.islands.push({ x: FINAL_X, y: CY, name: NAMES.final, kind: 'final' });
     game.log = null;         // Route neu wählen, der alte Log Pose konnte unbemerkt wechseln
     game.map = 3;
+  }
+  if (game.map === 3) {      // bis 0.02 waren alle Inseln ein Tile groß und es gab kein Geld
+    for (const i of game.islands)
+      if (!i.kind && !i.tiles && !isCrowded(game.islands.filter(other => other !== i), i.x, i.y)) i.tiles = randomShape();
+    game.berry = randomBerry();
+    game.map = 4;
   }
   return game;
 }

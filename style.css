@@ -12,7 +12,13 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffe14d; outline-
 input { width: 100%; padding: 10px; background: #061523; border: 1px solid #4b7ba8; font-size: 18px; }
 
 .box { position: fixed; background: rgba(8, 24, 42, .88); padding: 8px 12px; }
-#hud { left: 12px; top: 12px; }
+#top { position: fixed; left: 12px; top: 12px; display: flex; align-items: flex-start; gap: 8px; pointer-events: none; }
+#top .box { position: static; pointer-events: auto; }
+#crewHud { max-width: 270px; overflow-wrap: anywhere; }
+#hudCrew { font-size: 18px; font-weight: bold; }
+.berry { color: #ffe14d; }
+#crewBerry { margin-bottom: 16px; }
+.role { color: #9cc3e6; }
 #region { font-size: 18px; font-weight: bold; }
 #toMenu { margin-top: 6px; }
 #mini { right: 12px; top: 12px; padding: 6px; }
@@ -47,7 +53,7 @@ input { width: 100%; padding: 10px; background: #061523; border: 1px solid #4b7b
 .back { background: #203a53; }
 
 #toast {
-  z-index: 2; top: 24px; left: 50%; transform: translateX(-50%); max-width: 90vw;
+  z-index: 2; top: 142px; left: 50%; transform: translateX(-50%); max-width: 90vw;
   padding: 12px 20px; text-align: center; border: 1px solid #ffe14d; overflow-wrap: anywhere;
 }
 #version { text-shadow: 0 0 3px #000, 0 0 3px #000; position: fixed; z-index: 2; right: 12px; bottom: 8px; font-size: 12px; pointer-events: none; }

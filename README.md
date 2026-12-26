@@ -3,7 +3,7 @@
 A simple 2D open-world sailing game for the browser, inspired by the world of One Piece.
 Name your crew, set sail in one of four oceans and find your way to the Grand Line.
 
-**Current version:** 0.02 ([patch notes](PATCH_NOTES.txt))
+**Current version:** 0.021 ([patch notes](PATCH_NOTES.txt))
 
 ## Features
 
@@ -15,8 +15,9 @@ Name your crew, set sail in one of four oceans and find your way to the Grand Li
 - **Bubblegrove Archipelago:** the island at the eastern end, where all four routes meet, right in front of the Red Line.
 - **Merrow Deep:** an island in a tunnel under the Red Line. The world is round, so the tunnel leaves the map on the right and comes out on the left, in the New World with four more routes.
 - **Last Laugh Island:** the final island, where all routes of the New World meet.
-- **191 islands:** almost all with random names and positions, new in every save.
-- **Your crew:** choose a crew name and create your main character.
+- **191 islands:** almost all with random names and positions, new in every save. Islands are one to four tiles big, and your ship stops for a moment when it lands.
+- **Your crew:** choose a crew name and create your main character, the captain.
+- **Berry:** the currency. You start with a random amount between 0 and 1,000,000.
 - **Three save slots:** the game saves automatically.
 - **Minimap:** shows your ship, all islands and your route.
 

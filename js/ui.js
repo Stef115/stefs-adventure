@@ -57,12 +57,20 @@ function hideIsland() {
 
 const STICKMAN = `<svg width="22" height="30" viewBox="0 0 22 30" fill="none" stroke="#fff" stroke-width="2"
   stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="6" r="4"/><path d="M11 10v10M4 14h14M11 20l-5 8M11 20l5 8"/></svg>`;
-function showCrew(crew) {
+const formatBerry = berry => berry.toLocaleString('en-US') + ' Berry';
+function showCrew({ crew, berry }) {
   $('crewTitle').textContent = crew.name;
-  $('crewMembers').replaceChildren(...crew.members.map(member => {
+  $('crewBerry').textContent = formatBerry(berry);
+  $('crewMembers').replaceChildren(...crew.members.map((member, n) => {
     const li = document.createElement('li');
     li.innerHTML = STICKMAN;
     li.append(member.name);        // als Text, nie als HTML
+    if (n === 0) {                 // members[0] ist der Main Character
+      const role = document.createElement('span');
+      role.className = 'role';
+      role.textContent = 'Captain';
+      li.append(role);
+    }
     return li;
   }));
   $('crewPanel').hidden = false;
