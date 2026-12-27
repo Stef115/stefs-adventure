@@ -164,7 +164,7 @@ const crewAtk = (members = fighters()) => sumAtk(members) + game.crew.deckhands.
 const fullCrewAtk = () => crewAtk(game.crew.members);
 // Steht überall, wo man gegen jemanden verloren hat
 const rematchText = foe => tuned('rematchText', `Come back when your crew has more than ${foe.lostAtk.toLocaleString('en-US')} ATK.`, foe);
-const shipPrice = ship => ship.price * (hasRole('shipwright') ? 1 - SHIPWRIGHT_DISCOUNT : 1);
+const shipPrice = ship => Math.round(tuned('shipPrice', ship.price) * (hasRole('shipwright') ? 1 - SHIPWRIGHT_DISCOUNT : 1));
 const crewIsFull = () => game.crew.members.length >= currentShip().crew;
 
 // Nach einem Sieg: die eigene ATK der Besiegten (ohne Haki und Frucht) kommt gleichmäßig verteilt zur Crew dazu,

@@ -25,7 +25,7 @@ const YARD_DISCOUNT = [.15, .3, .5], FORGE_BONUS = [.1, .2, .3];
 const TOWN = {
   tavern: { name: 'Tavern', good: 'rum', effect: n => `A strong guest for hire every ${GUEST_MS[n - 1] / 60e3} minutes${n > 1 ? `, ${Math.round((GUEST_ATK[n - 1] - 1) * 100)}% stronger` : ''}.` },
   market: { name: 'Black Market', good: 'spices', effect: n => `${n + 1} offers: Devil Fruits and rare weapons, new ones every ${MARKET_MS[n - 1] / 60e3} minutes.` },
-  shipyard: { name: 'Shipyard', good: 'timber', effect: n => `Ship rooms cost ${Math.round(YARD_DISCOUNT[n - 1] * 100)}% less, at every shipyard.` },
+  shipyard: { name: 'Shipyard', good: 'timber', effect: n => `Ship upgrades and rooms cost ${Math.round(YARD_DISCOUNT[n - 1] * 100)}% less, but only here.` },
   forge: { name: 'Forge', good: 'ore', effect: n => `All your weapons give ${Math.round(FORGE_BONUS[n - 1] * 100)}% more ATK.` },
 };
 const GOODS = { rum: 'Rum', spices: 'Spices', timber: 'Timber', ore: 'Ore' };
@@ -176,11 +176,15 @@ tune('weaponTag', (tag, { atk, unforged }) => {
 const forgedAtk = () => allWeapons(game).reduce((sum, { atk, unforged = atk }) => sum + atk - unforged, 0);
 
 // ---------- Werft ----------
-tune('roomPrice', price => workingLevel('shipyard') ? price * (1 - YARD_DISCOUNT[workingLevel('shipyard') - 1]) : price);
-tune('service', (content, service) => {
+// Der Rabatt gilt für alles, was am Schiff gebaut wird, aber nur in der eigenen Stadt
+const yardLevel = () => atHome() ? workingLevel('shipyard') : 0;
+tune('shipPrice', price => yardLevel() ? price * (1 - YARD_DISCOUNT[yardLevel() - 1]) : price);
+tune('service', (content, service, island) => {
   const level = workingLevel('shipyard');
-  if (service === 'shipyard' && level && roomSlots(game)) content.push(element('p', 'fresh', `Thanks to the Shipyard in ${game.home.name}, rooms cost ${Math.round(YARD_DISCOUNT[level - 1] * 100)}% less.`));
-  return content;
+  if (service !== 'shipyard' || !level) return content;
+  const less = `${Math.round(YARD_DISCOUNT[level - 1] * 100)}%`;
+  return [isHome(island) ? element('p', 'fresh', yardLevel() ? `Your own Shipyard: all prices are already ${less} lower.` : `Your own Shipyard: sail here, and all prices are ${less} lower.`)
+    : element('p', 'label', `Your Shipyard in ${game.home.name} is ${less} cheaper.`), ...content];
 });
 
 // ---------- Taverne und Schwarzmarkt ----------

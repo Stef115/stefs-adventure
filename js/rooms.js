@@ -39,7 +39,7 @@ saveChecks.push((g, { list, num }) => {
 
 // ---------- Werft ----------
 // Räume kosten mit der Werft im eigenen Hafen weniger (js/homeport.js)
-const roomPrice = price => Math.round(shipPrice({ price: tuned('roomPrice', price) }));
+const roomPrice = price => shipPrice({ price });
 const canPay = price => game.berry >= roomPrice(price);
 function payShipyard(price) {
   playSound('coin');

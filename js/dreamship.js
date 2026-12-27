@@ -143,7 +143,7 @@ const stagePrice = (stage = dreamStage()) => stage === 0 && game.extraRoom ? 0 :
 const canBuildStage = () => hasGalleon() && dreamStage() < DREAM_STAGES.length && atShipyard() && game.berry >= stagePrice();
 // Die Werft im Heimathafen gilt auch für die Etappen, das soll dort stehen
 const yardEffect = TOWN.shipyard.effect;
-TOWN.shipyard.effect = level => yardEffect(level).replace('Ship rooms cost', 'Ship rooms and your flagship cost');
+TOWN.shipyard.effect = level => yardEffect(level).replace('Ship upgrades and rooms cost', 'Ship upgrades, rooms and your flagship cost');
 const cutDreamName = text => text.trim().slice(0, DREAM_NAME).trim();
 function payStage() {
   const price = stagePrice();
@@ -682,7 +682,7 @@ function openDream() {
 const freeChamber = () => Math.max(0, CHAMBERS.slice(0, roomSlots(game)).findLastIndex((_, n) => !dreamRoom(n)));
 const dreamRoom = spot => game.dream ? game.rooms.find(r => r.spot === spot) : undefined;
 function dreamState() {
-  return JSON.stringify([game.dream, game.rooms, game.lesson, game.extraRoom, yardOpen(), atShipyard(), dreamSpot, readStones(), libraryStone() && stoneAtIsland(libraryStone()), game.crew.members.length, hasRole('shipwright'), workingLevel('shipyard'),
+  return JSON.stringify([game.dream, game.rooms, game.lesson, game.extraRoom, yardOpen(), atShipyard(), dreamSpot, readStones(), libraryStone() && stoneAtIsland(libraryStone()), game.crew.members.length, hasRole('shipwright'), yardLevel(),
     dreamStage() < DREAM_STAGES.length && game.berry >= stagePrice(), Object.values(ROOMS).map(({ price, refit }) => [canPay(price), refit && canPay(refit)])]);
 }
 function refreshDream() { updateDreamButton(); if (!dreamPanel.hidden && dreamState() !== dreamShown) showDream(); }
@@ -785,7 +785,7 @@ function stageOffer() {
     card.append(deal, ...(atShipyard() ? [] : [element('p', 'label', 'Sail to a shipyard to build it.')]));
     return card;
   }));
-  const cheaper = [hasRole('shipwright') && 'your Shipwright', workingLevel('shipyard') && `the Shipyard in ${game.home.name}`].filter(Boolean).join(' and ');
+  const cheaper = [hasRole('shipwright') && 'your Shipwright', yardLevel() && `the Shipyard in ${game.home.name}`].filter(Boolean).join(' and ');
   return [element('p', '', stage ? 'What comes next:' : 'Build the ship of your dreams from your Galleon, in three stages. She gets her own look on the map and in battle, and you choose the rooms inside. Your crew size stays the same.'), list, ...(cheaper ? [element('p', 'fresh', `All prices are lower thanks to ${cheaper}.`)] : [])];
 }
 

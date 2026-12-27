@@ -2,6 +2,15 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.079
+-------------
+
+CHANGED
+- The Shipyard in your home port now also makes ship upgrades cheaper, not only rooms and
+  your flagship. The lower prices only count in your home port, no longer at every shipyard.
+- Shipyards now tell you about this discount.
+
+
 Version 0.078
 -------------
 
