@@ -3,11 +3,11 @@
 A simple 2D open-world sailing game for the browser, inspired by the world of One Piece.
 Name your crew, set sail in one of four oceans and find your way to the Grand Line.
 
-**Current version:** 0.041 ([patch notes](PATCH_NOTES.txt))
+**Current version:** 0.05 ([patch notes](PATCH_NOTES.txt))
 
 ## Features
 
-- **Open world:** a top-down map of 201 × 153 tiles with four oceans: North Blue, East Blue, West Blue and South Blue.
+- **Open world:** a top-down map of 321 × 249 tiles with four oceans: North Blue, East Blue, West Blue and South Blue.
 - **Living pixel world:** every sea has its own animated water, and every island looks different, from palm beaches and deserts to snow and volcanoes. Your ship has its own look sailing sideways, up and down, and everybody has their own face.
 - **Red Line and Grand Line:** they split the oceans. The Red Line is solid rock, and nobody can cross the Calm Belt next to the Grand Line.
 - **Reverse Mountain:** the turquoise passage in the middle of the map and the only way onto the Grand Line. Its current carries you east, and there is no way back.
@@ -17,8 +17,9 @@ Name your crew, set sail in one of four oceans and find your way to the Grand Li
 - **Merrow Deep:** an island in a tunnel under the Red Line. The world is round, so the tunnel leaves the map on the right and comes out on the left, in the New World.
 - **New World:** no routes here. Sail wherever you like and take the islands one by one. They get harder the further east you go.
 - **Last Laugh Island:** the final island at the eastern end of the New World.
-- **191 islands:** almost all with random names and positions, new in every save. Islands are one to four tiles big, and your ship stops for a moment when it lands. Bigger islands have more to offer, and you can open each offer in the island window.
+- **315 islands:** almost all with random names and positions, new in every save. Islands are one to six tiles big, and your ship stops for a moment when it lands. Bigger islands have more to offer, and you can open each offer in the island window.
 - **Your crew:** choose a crew name and create your main character, the captain.
+- **Your flag:** pick a symbol, colors and sails. Your flag flies on your ship and on every island you own, and you can change it in the crew window at any time.
 - **People for hire:** pay them or fight them to make them join. The stronger they are, the more they cost. Fights compare the ATK of your whole crew with theirs, and the button shows your chance to win. If you lose, that person only fights you again once your crew has become stronger.
 - **Lower tier members:** demote anyone except your captain in the crew window to make room for somebody stronger. They stay on board as lower tier members with 1 to 3 ATK each, depending on how strong they were. Lower tier members need no room on your ship, but they do not get stronger and cannot be promoted again. If your crew is full, people you beat on islands become lower tier members right away.
 - **ATK:** your captain starts with 10. People in the four oceans have up to 50, on the Grand Line 40 to 100 and in the New World 80 to 200. They get stronger the further you sail. Win any fight and the ATK of everyone you beat is added to your crew, split evenly between its members. The weaker your opponents are compared to your crew, the less you gain.
@@ -34,10 +35,16 @@ Name your crew, set sail in one of four oceans and find your way to the Grand Li
 - **Shipyard:** upgrade your ship for more crew. The Sloop holds 5, the Caravel 10 (two tiles long, 20,000,000 Berry) and the Galleon 20 (2 × 2 tiles, 100,000,000 Berry). Shipyards in the four oceans only build the Caravel, so the Galleon has to wait until you reach the Grand Line.
 - **Other ships:** pirates with red sails and marines with light blue sails lie at anchor all over the map. Click them to see their crew, total ATK and Berry (only pirates have any).
 - **Ship battles:** sail onto another ship to attack it. You can watch both sides fire their cannons. The total ATK of both crews decides your chance to win: equal crews have a 50% chance, being 1.5 times as strong wins about 88% of the time, and if you are at least twice as strong you cannot lose. The same goes for all other fights. Win and you take their Berry, and some of them may offer to join you, but strong pirates rarely do. Marine ships carry no money and marines never join you, but beating them still makes your crew stronger. If your crew is full, you can demote somebody right there to make room, or take them on as lower tier members. Lose and they take all your Berry, and sometimes one of your crew dies (never the captain). They only fight you again once your crew has become stronger, and beating them gets you everything back.
+- **Fighting round by round:** instead of a quick battle, you can lead the fight yourself. Cannons beat boarding, boarding beats cover, and cover beats cannons. Your lookout guesses what the enemy is up to, and is right more often if somebody in your crew has Observation Haki. Winning a clash gives you spirit for special moves, which depend on your crew: Haki, Devil Fruits, rare weapons and roles each have their own. Strong captains gather strength for a huge attack, so take cover in time, and each Emperor fights in their own way. If things go badly, you can retreat: they hit you one last time, and you lose 20% of your Berry. Win with at least 60 health and your crew learns 25% more.
+- **Things at sea:** every now and then, something floats nearby, and your lookout tells you where. It shows up on the minimap for a while. Sail there to find crates, messages in bottles, wrecks, people on rafts, merchant boats, whirlpools, ghost ships and Sea Kings.
+  - **Treasure maps:** the X lies in open water near an island. Compare the map with your position, sail exactly onto the X and dive for the treasure. You find your maps in the crew window. They are only good for the sea you found them in.
+  - **Wrecks:** the deeper you go, the better the loot, but the wreck may break apart and take everything with it.
+  - **People on rafts:** most of them join you for free, some are thieves. Look closely before you take them aboard.
+  - **Sea Kings:** beating one is the best training there is. They cannot end your adventure.
 - **Wanted posters:** everybody except the marines has a bounty. The more ATK somebody has, the higher it is, give or take a bit of luck. Click a small poster next to a name to see it in full. Your captain gets a poster as soon as a won fight has made them stronger.
 - **Handing people over:** the marines pay 5% of the bounty for everybody you beat, except for other marines. After a fight, choose who joins you and who is handed over.
 - **Marine hunts:** once you are wanted, a marine ship may suddenly attack you while you sail. It is as strong as other ships in the area. You can fight, or escape and lose 10% of your Berry.
-- **Game over:** on the Grand Line and in the New World, your adventure ends if you lose a battle against pirates or marines. The save can no longer be played after that. With a Doctor in your crew, you only lose your Berry and the Doctor instead. Fights against people on islands and wildlife are not deadly.
+- **Game over:** on the Grand Line and in the New World, your adventure ends if you lose a battle against pirates or marines. The save can no longer be played after that. With a Doctor in your crew, you only lose your Berry and the Doctor instead. A retreat in time also saves you. Fights against people on islands and wildlife are not deadly.
 - **Occupied islands:** red islands have been taken by pirates, and blue islands are marine bases. In the New World, every single island is occupied, even Last Laugh Island. Beat the crew there to take the island, then you can use everything on it. They know the place, so they fight there with 25% more ATK.
 - **Poneglyphs:** some islands on the Grand Line and in the New World hide an ancient stone, one on each route. Once an Archaeologist in your crew has read it, it helps you for as long as the island is yours and not under attack. There are three kinds, and the New World has one of each:
   - **Knowledge of the Devil Fruits:** identify an unknown Devil Fruit in your inventory before somebody eats it.
@@ -64,6 +71,8 @@ Name your crew, set sail in one of four oceans and find your way to the Grand Li
 | `W` `A` `S` `D` or arrow keys | Sail (hold to keep moving) |
 | Sail onto an island | Land and open the island window to hire, fight or upgrade |
 | Sail onto another ship or a red island | Choose whether to attack |
+| `1` `2` `3` in a fight | Cannons, board, take cover |
+| Sail onto something floating in the water | Pick it up or meet it |
 | Click an island or another ship | Open its window from a distance, as long as it is in the same sea as you |
 | Click the minimap | Look around: drag the map with the mouse. `Back to ship`, `Escape` or a sailing key takes you back |
 | Click your ship | Open the crew window, where you can also demote members and use your inventory |

@@ -2,6 +2,27 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.05
+------------
+
+NEW
+- Lead your fights round by round: fire your cannons, board or take cover, and use
+  special moves that depend on your crew. Your lookout tells you what the enemy is
+  probably up to. The quick battle is still there.
+- Retreat: if a fight goes badly, you can run. It costs Berry, but nobody dies.
+- Each of the four Emperors now fights in their own way.
+- Design your own flag: choose a symbol, colors and sails for your ship and islands.
+- Things at sea: sail to floating crates, wrecks, people on rafts, merchant boats,
+  ghost ships, whirlpools and Sea Kings before they disappear.
+- Treasure maps: find the X in open water and dive for the treasure.
+
+CHANGED
+- The world is more than twice as big: 315 instead of 191 islands, more than twice as
+  many ships, longer routes on the Grand Line and big islands with up to eight people.
+  Your old saves move to the new map, and new islands appear between the ones you know.
+- The minimap is bigger.
+
+
 Version 0.041
 -------------
 
