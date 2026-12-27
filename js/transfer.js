@@ -1,11 +1,14 @@
 // ---------- Spielstände als Datei sichern und wieder laden ----------
 const MAX_IMPORT_SIZE = 5e6;         // Bytes, ein normaler Spielstand hat weit unter 1 MB
 
+// saved fehlt bei Spielständen, die sich nicht lesen lassen
 function exportSlot(slot, saved) {
   const text = localStorage.getItem(slotKey(slot));
-  if (!text) return;
-  const crew = saved.crew.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'crew';
-  const date = new Date(saved.savedAt || Date.now()), two = n => String(n).padStart(2, '0');
+  if (text) exportText(text, saved);
+}
+function exportText(text, saved) {
+  const crew = (saved?.crew.name || 'unreadable').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'crew';
+  const date = new Date(saved?.savedAt || Date.now()), two = n => String(n).padStart(2, '0');
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   link.download = `stefs-adventure-${crew}-${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}.json`;
@@ -55,7 +58,7 @@ function isCompleteGame(g) {
   const people = l => list(l) && l.every(person);
   const pirates = e => text(e.name) && people(e.crew) && e.crew.length > 0 && num(e.berry);
   const tier = d => !!d && num(d.count) && num(d.atk);
-  const own = o => num(o.rate) && !!o.guards && people(o.guards.members) && tier(o.guards.deckhands);
+  const own = o => num(o.rate);
   return people(g.crew.members) && tier(g.crew.deckhands) && num(g.berry) && !!SHIPS[g.shipLevel]
     && list(g.inventory) && g.inventory.every(i => !!i && (i.weapon ? weapon(i.weapon) : Object.hasOwn(FRUITS, i.fruit)))
     && list(g.ships) && g.ships.every(s => on(s) && !!SHIPS[s.level] && pirates(s))

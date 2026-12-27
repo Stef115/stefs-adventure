@@ -15,7 +15,8 @@ const ROUND_LUCK = [.4, 1.6];
 const HIT_MAX = 55, CHARGE_MAX = 80;      // mehr Schaden macht keine Runde, damit niemand mit dem ersten Treffer untergeht
 const POWER_EXPONENT = .7;           // wie stark das Verhältnis der ATK den Schaden verändert
 const FOE_EDGE = 1.4;                // gleicht aus, dass der Spieler den Ausguck und seine Crew hat
-const SPECIAL_EDGE = .06;            // je mitgenommenem besonderen Zug, denn der schnelle Kampf kennt keine
+const SPECIAL_EDGE = .06;            // je mitgenommenem besonderen Zug, denn der schnelle Kampf kennt keine. Steht in der Auswahl und im Kampf.
+const edgeText = count => `With ${count} special ${count === 1 ? 'move' : 'moves'}, they hit ${Math.round(SPECIAL_EDGE * count * 100)}% harder.`;
 const LOOKOUT = .55, OBSERVATION = .7;      // so oft hat der Ausguck recht, mit Observation Haki öfter
 const SPIRIT_START = 1, SPIRIT_MAX = 4;
 const CHARGE_ROUNDS = [3, 7, 11];    // in diesen Runden holen starke Captains zu einem großen Schlag aus
@@ -122,7 +123,7 @@ function commandBattle(place, picks) {
     return { side, fill, value };
   });
   view.append(scene.canvas, bars, ...(fight.threat ? [threat] : []), notes, report, lookout, moves, specials, foot);
-  report.textContent = `Cannons beat boarding, boarding beats cover, cover beats cannons.${fight.quirk.text ? ` ${captain.name}: ${fight.quirk.text}` : ''}`;
+  report.textContent = `${place.plans ? 'Cannons beat ramming, boarding beats diving, cover beats spitting.' : 'Cannons beat boarding, boarding beats cover, cover beats cannons.'}${fight.quirk.text ? ` ${captain.name}: ${fight.quirk.text}` : ''}`;
   report.setAttribute('role', 'status');
 
   // Szene: läuft durch, solange das Fenster diesen Kampf zeigt
@@ -181,7 +182,6 @@ function commandBattle(place, picks) {
     }, wait);
   }
   function finish(won) {
-    delete game.fighting;
     over = { won, at: clock(), finish: () => {
       const masterful = won && fight.us >= MASTERFUL;
       for (const box of [threat, notes, report, lookout, moves, specials, foot]) box.remove();
@@ -232,12 +232,12 @@ function commandBattle(place, picks) {
     }
     moves.replaceChildren(...MOVE_LIST.map((move, n) => {
       const b = button('', playing, () => act(move));
-      b.append(element('b', '', MOVES[move].name), element('span', '', MOVES[move].text));
+      b.append(element('b', '', MOVES[move].name), element('span', '', place.plans ? `${move === 'cannons' ? 'beat' : 'beats'} ${place.plans[MOVES[move].beats][2]}` : MOVES[move].text));
       b.title = `Key ${n + 1}`;
       return b;
     }));
     const own = Object.keys(SPECIALS).filter(id => picks.includes(id)).map(id => ({ id, who: crew.find(SPECIALS[id].has) })).filter(s => s.who);
-    specials.replaceChildren(...(own.length ? [element('div', 'label', `Spirit ${'●'.repeat(fight.spirit)}${'○'.repeat(SPIRIT_MAX - fight.spirit)}  Win a clash to gain spirit for special moves.`)] : []),
+    specials.replaceChildren(...(own.length ? [element('div', 'label', `Spirit ${'●'.repeat(fight.spirit)}${'○'.repeat(SPIRIT_MAX - fight.spirit)}  Win a clash to gain spirit for special moves. ${edgeText(picks.length)}`)] : []),
       ...own.map(({ id, who }) => {
         const { text, auto } = SPECIALS[id], cost = specialCost(fight, id), used = fight.used.includes(id);
         const b = button(`${specialName(id, who)} ${auto ? '(automatic)' : '●'.repeat(cost)}`, playing && !auto && !used && fight.spirit >= cost, () => act(id));
@@ -272,20 +272,24 @@ on('start', () => {
   piratesAt(place).berry += lost;
   if (!rematchNow(place)) piratesAt(place).lostAtk = fullCrewAtk();
   if (place.hunter) removeShip(place);
+  if (shownPlace) showPlace(shownPlace);      // das Fenster links war schon offen und kennt den Rückzug noch nicht
   updateHud();
   showToast(`You left in the middle of a fight, so it counts as a retreat.${lost ? ` It cost you ${formatBerry(lost)}.` : ''}`, 7000);
 });
 let commandKeys = null;              // Tasten 1 bis 3, auch wenn gerade kein Knopf den Fokus hat
 addEventListener('keydown', e => commandKeys?.(e));
+// Wer Enter gedrückt hält, soll sich nicht durch alle Fenster und einen ganzen Kampf klicken
+$('dialog').addEventListener('keydown', e => { if (e.repeat && e.key === 'Enter') e.preventDefault(); });
 
-// plans: eigene Worte für die Züge von Gegnern, die kein Schiff haben: { zug: ['wird es tun', 'hat es getan'] }
+// plans: eigene Worte für die Züge von Gegnern, die kein Schiff haben: { zug: ['wird es tun', 'hat es getan', 'das Tun'] }
 function describeRound({ result, move, plan, taken, charging }, captain, plans) {
   const theirs = plans ? plans[plan][1] : { cannons: 'fired their cannons', board: 'tried to board you', cover: 'took cover' }[plan];
   if (result === 'special') return `${SPECIALS[move].text}${charging && taken ? ` ${captain.name} strikes back hard!` : ''}`;
   if (result === 'charge') return `${captain.name} lands a crushing blow!`;
   if (result === 'braced') return `You braced yourselves, and ${captain.name}'s huge attack did little harm.`;
-  if (result === 'tie') return `Both of you ${{ cannons: 'fired their cannons', board: 'tried to board', cover: 'took cover' }[move]}. Nobody has the upper hand.`;
-  const won = { cannons: 'Your cannons caught them in the open!', board: 'You stormed their deck!', cover: 'Their shots hit nothing, and you fired back!' }[move];
-  const lost = { cannons: 'your cannons hit nothing but wood.', board: 'they shot at you on your way over!', cover: 'they overran you!' }[move];
+  const ours = { cannons: 'fired your cannons', board: 'tried to board', cover: 'took cover' }[move];
+  if (result === 'tie') return `${plans ? `They ${theirs} while you ${ours}` : `Both of you ${ours}`}. Nobody has the upper hand.`;
+  const won = { cannons: 'Your cannons caught them in the open!', board: plans ? 'You jumped on their back!' : 'You stormed their deck!', cover: 'Their shots hit nothing, and you fired back!' }[move];
+  const lost = { cannons: `your cannons hit nothing but ${plans ? 'water' : 'wood'}.`, board: plans ? 'it swept your boats away!' : 'they shot at you on your way over!', cover: 'they overran you!' }[move];
   return result === 'win' ? `They ${theirs}. ${won}` : `They ${theirs}: ${lost}`;
 }

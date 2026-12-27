@@ -15,14 +15,14 @@
   <div id="region"></div>
   <div id="pos"></div>
   <div id="log" hidden><span id="logArrow">➤</span><span id="logTarget"></span></div>
-  <button id="toMenu" type="button">Menu</button>
+  <div class="hudButtons"><button id="toMenu" type="button">Menu</button><button id="toCrew" type="button" title="Your members, inventory, territories and rooms">Crew</button></div>
 </div>
 <div id="crewHud" class="box">
   <div id="hudCrew"></div>
   <div id="hudCaptain"></div>
   <div id="hudBerry" class="berry"></div>
   <div id="hudAtk"></div>
-  <div id="hudAlert" hidden></div>
+  <button id="hudAlert" type="button" title="Show the island on the map" hidden></button>
 </div>
 </div>
 <div id="mini" class="box"><canvas id="minimap" title="Click to look around the map"></canvas></div>
@@ -41,16 +41,14 @@
   <div class="label">Crew</div>
   <h2 id="crewTitle"></h2>
   <div id="crewStats"></div>
-  <div class="label">Inventory</div>
-  <div id="inventory"></div>
-  <div class="label">Territories</div>
-  <div id="territories"></div>
-  <div id="rooms" hidden></div>
-  <div class="label" id="crewRoom"></div>
-  <ul id="crewMembers" class="members"></ul>
-  <div id="deckhands" hidden></div>
-  <div class="label" id="rolesLabel">Abilities</div>
-  <div id="crewRoles"></div>
+  <details><summary id="inventoryTitle">Inventory</summary><div id="inventory"></div></details>
+  <details><summary id="territoriesTitle">Territories</summary><div id="territories"></div></details>
+  <details id="rooms" hidden></details>
+  <details><summary id="rolesTitle">Abilities</summary><div id="crewRoles"></div></details>
+  <details open><summary id="crewRoom"></summary>
+    <div id="deckhands" hidden></div>
+    <ul id="crewMembers" class="members"></ul>
+  </details>
 </section>
 
 <main id="menu">
@@ -92,7 +90,7 @@
   <div id="dialogButtons"></div>
 </dialog>
 
-<div id="toast" class="box" role="status" hidden></div>
+<div id="toast" class="box" role="status" popover="manual" hidden></div>
 <div id="version"></div>
 
 <div id="gameAudio" class="audio">
@@ -125,7 +123,9 @@
 <script src="js/flag.js"></script>
 <script src="js/sightings.js"></script>
 <script src="js/empires.js"></script>
+<script src="js/divisions.js"></script>
 <script src="js/legacy.js"></script>
+<script src="js/rank.js"></script>
 <script src="js/atmosphere.js"></script>
 <script src="js/game.js"></script>
 </body>

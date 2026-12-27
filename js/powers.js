@@ -15,14 +15,14 @@ const POWERS = {
     awake: { adds: [{ guard: .5, left: 1 }], text: 'Hits much harder against boarding, and you take half damage next round.' } },
   hermit: { name: 'Hermit Crab', type: 'zoan', rarity: 3, omen: 'shell', color: '#c2683e', sign: ['..###..', '.#...#.', '#..#..#', '#.#.#.#', '#..##.#', '.#...##', '#.#.#.#'],
     move: { name: 'Shell Game', deal: .3, take: .1, next: 1.5, text: 'You hide in the shell, and your next attack is stronger.' },
-    awake: { adds: [{ beats: { cover: ['board', 'cover'] }, left: 1 }], text: 'You hide, your next attack is stronger, and cover beats everything next round.' } },
+    awake: { adds: [{ beats: { cover: ['board'] }, left: 1 }], text: 'You hide, your next attack is stronger, and cover also beats boarding next round.' } },
   walrus: { name: 'Walrus', type: 'zoan', rarity: 3, omen: 'crush', color: '#6d5a78', sign: ['.#####.', '#.#.#.#', '#######', '##...##', '.#...#.', '.#...#.', '.#...#.'],
     move: { name: 'Tusk Slam', deal: 1.95, take: .8, pay: 8, text: 'Costs 8 of your own health, but hits very hard.' },
-    awake: { deal: 2.4, take: .5, payStops: 50, text: 'Hits very hard for 8 health. Below 50 health, it heals you by 10 instead.' } },
+    awake: { deal: 2.3, take: .6, payStops: 50, text: 'Hits very hard for 8 health. Below 50 health, it heals you by 10 instead.' } },
   snail: { name: 'Snail', type: 'zoan', rarity: 3, omen: 'shell', color: '#9a8a3a', sign: ['#.#....', '#.#.##.', '.#.#..#', '.#.#.##', '.#.#..#', '.######', '#######'],
     move: { name: 'Slow Comfort', deal: .3, take: .25, heal: 18, text: 'Restores 18 health behind a thick shell.' },
     awake: { heal: 34, take: .1, text: 'Restores 34 health behind a very thick shell.' },
-    world: ['On guard, their island needs 25% less ATK to be safe.', 'On guard, their island and the two nearest ones of yours need 25% less ATK to be safe.'] },
+    world: ['While they guard with a Division, your islands need 15% less ATK to be safe.', 'While they guard with a Division, your islands need 30% less ATK to be safe.'] },
   porcupine: { name: 'Porcupine', type: 'zoan', rarity: 3, omen: 'poison', color: '#7a5a34', sign: ['#..#..#', '.#.#.#.', '..###..', '#######', '..###..', '.#.#.#.', '#..#..#'],
     move: { name: 'Quill Coat', auto: 'quills', back: .6, text: 'The first clash you lose hurts them too: 60% of the damage.' },
     awake: { back: .7, charges: true, text: 'The first clash you lose or huge attack you suffer hurts them too: 70% of the damage.' } },
@@ -76,7 +76,7 @@ const POWERS = {
     awake: { deal: 1, take: .4, lull: true, text: 'Next, they take cover, and even sleep through a huge attack.' } },
   pendulum: { name: 'Pendulum', type: 'paramecia', rarity: 2, omen: 'pierce', color: '#8d7a2c', sign: ['#######', '...#...', '...#...', '....#..', '....#..', '....##.', '....##.'],
     move: { name: 'Steady Swing', deal: .7, take: .6, adds: [{ swing: 0, more: 1.4, less: .6, left: 4 }], text: 'For 4 rounds, you hit 40% harder and take 40% less, in turns.' },
-    awake: { deal: .9, adds: [{ swing: 0, more: 1.5, less: .5, left: Infinity }], text: 'For the whole fight, you hit 50% harder and take 50% less, in turns.' } },
+    awake: { deal: .9, adds: [{ swing: 0, more: 1.3, less: .7, left: Infinity }], text: 'For the whole fight, you hit 30% harder and take 30% less, in turns.' } },
   domino: { name: 'Domino', type: 'paramecia', rarity: 2, omen: 'crush', color: '#54708c', sign: ['#######', '#.....#', '#.#.#.#', '#######', '#...#.#', '#.#...#', '#######'],
     move: { name: 'Chain Reaction', deal: 1, take: .6, adds: [{ chain: .3, won: 0, left: Infinity, lives: 1 }], text: 'Every clash you win makes your hits stronger, until you lose one.' },
     awake: { deal: 1.1, take: .6, adds: [{ chain: .3, won: 1, left: Infinity, lives: 2 }], text: 'Your hits get stronger now and with every clash you win. One loss does not stop it.' } },
@@ -85,19 +85,19 @@ const POWERS = {
     awake: { take: .4, adds: [{ foeBurn: 8, left: 2 }], text: 'Restores 34 health, and they pay it back: 8 in each of the next 2 rounds.' } },
   hinge: { name: 'Hinge', type: 'paramecia', rarity: 1, omen: 'pierce', color: '#6f7f8f', sign: ['##...##', '#.#.#.#', '##.#.##', '...#...', '##.#.##', '#.#.#.#', '##...##'],
     move: { name: 'Turning Point', cost: 2, deal: 1.4, take: .3, adds: [{ turn: 1, left: 4 }], text: 'The next clash you lose within 4 rounds becomes a win.' },
-    awake: { cost: 1, deal: .5, take: .6, adds: [{ turn: 2, ties: true, left: 5 }], text: 'Costs less, and the next two clashes you do not win within 5 rounds become wins.' } },
+    awake: { cost: 1, deal: .3, take: .8, adds: [{ turn: 2, ties: true, left: 4 }], text: 'Costs less, and the next two clashes you do not win within 4 rounds become wins.' } },
 
   fog: { name: 'Fog', type: 'logia', rarity: 3, omen: 'blind', color: '#7f8fa3', sign: ['.......', '.####..', '######.', '.......', '.######', '..####.', '.......'],
     move: { name: 'Grey Veil', deal: .5, take: 0, next: 1.2, text: 'Nothing hits you this round, and your next attack is stronger.' },
-    awake: { deal: .8, next: 1.6, text: 'Nothing hits you this round, and your next attack is much stronger.' },
+    awake: { deal: .7, next: 1.4, text: 'Nothing hits you this round, and your next attack is much stronger.' },
     world: ['Escaping from the marines is free, and a retreat costs only 10% of your Berry.', 'Escaping is free, a retreat costs only 10% of your Berry, and you may attack again right away.'] },
   pollen: { name: 'Pollen', type: 'logia', rarity: 3, omen: 'poison', color: '#c2b02c', sign: ['..#.#..', '.#####.', '#.###.#', '.#####.', '#.###.#', '.#####.', '..#.#..'],
     move: { name: 'Spring Breeze', deal: .6, take: .1, adds: [{ heal: 6, left: 3 }], text: 'Restores 6 health in each of the next 3 rounds.' },
-    awake: { deal: .7, take: 0, adds: [{ heal: 9, left: 3 }], text: 'Restores 9 health in each of the next 3 rounds.' },
+    awake: { deal: .7, take: 0, adds: [{ heal: 8, left: 3 }], text: 'Restores 8 health in each of the next 3 rounds.' },
     world: ['New people arrive on islands 25% faster.', 'New people arrive on islands 50% faster.'] },
   salt: { name: 'Salt', type: 'logia', rarity: 3, omen: 'poison', color: '#8fa9b8', sign: ['..###..', '.#.#.#.', '.#####.', '.#...#.', '#.....#', '#.....#', '#######'],
     move: { name: 'Salted Wounds', deal: .7, take: .2, adds: [{ guard: .75, noHeal: true, left: 3 }], text: 'For 3 rounds, they hit 25% weaker and cannot heal.' },
-    awake: { deal: .8, take: .1, adds: [{ guard: .8, noHeal: true, left: Infinity }], text: 'For the whole fight, they hit 20% weaker and cannot heal.' } },
+    awake: { deal: .8, take: .1, adds: [{ guard: .85, noHeal: true, left: Infinity }], text: 'For the whole fight, they hit 15% weaker and cannot heal.' } },
   ink: { name: 'Ink', type: 'logia', rarity: 3, omen: 'blind', color: '#5a5f8a', sign: ['...#...', '..#.#..', '..#.#..', '.#...#.', '#.....#', '#.....#', '.#####.'],
     move: { name: 'Open Book', deal: .6, take: .3, force: ['love'], text: 'Next, they play their favorite move, and you know which one.' },
     awake: { deal: .5, take: .5, force: ['love', 'love'], text: 'For 2 rounds, they play their favorite move, and you know which one.' } },
@@ -106,10 +106,10 @@ const POWERS = {
     awake: { vs: { cannons: [1.3, 0], cover: [1.8, 0], board: [1.2, .2] }, text: 'Adapts to every move: strong against all of them, and hardly anything hits you.' } },
   ash: { name: 'Ash', type: 'logia', rarity: 1, omen: 'crush', color: '#a8432e', sign: ['...#...', '..##...', '..###..', '.#.##.#', '##.####', '#######', '.#####.'],
     move: { name: 'Last Ember', auto: 'ember', rise: 5, text: 'The first time you would sink, you stay afloat with 5 health.' },
-    awake: { rise: 15, riseNext: 1.5, text: 'The first time you would sink, you rise with 15 health, and your next attack is stronger.' } },
+    awake: { rise: 12, text: 'The first time you would sink, you rise with 12 health.' } },
   aurora: { name: 'Aurora', type: 'logia', rarity: 1, omen: 'steal', color: '#2f9f86', sign: ['#.#.#.#', '#.#.#.#', '#.#.#.#', '.#.#.#.', '.#.#.#.', '..#.#..', '...#...'],
     move: { name: 'Northern Lights', cost: 2, deal: .3, take: 0, sure: 2, text: 'Nothing hits you, and your lookout is right for sure in the next 2 rounds.' },
-    awake: { cost: 1, deal: .3, refresh: true, text: 'Costs less: nothing hits you, your lookout is right for sure in the next 2 rounds, and you may use your last other special move again.' } },
+    awake: { deal: .7, refresh: true, text: 'Nothing hits you, your lookout is right for sure in the next 2 rounds, and you may use your last other special move again.' } },
 };
 // Eigenheiten gegnerischer Captains mit einer eigenen Frucht: sie verändern nur den großen Schlag, zu dem sie ausholen
 const OMENS = {
@@ -139,11 +139,6 @@ PICK_ORDER.splice(1, 0, ...Object.keys(POWERS).map(power => power + 'Awake'));
 PICK_ORDER.splice(PICK_ORDER.indexOf('armament') + 1, 0, ...Object.keys(POWERS));
 
 // ---------- Regeln im Kampf, ohne Anzeige ----------
-// Mehrere eigene Früchte in einem Kampf verstärken sich gegenseitig. Damit sie nicht mehr zählen als die ATK, wiegt jede weitere etwas schwerer (SPECIAL_EDGE)
-const powerWeight = picks => {
-  const powers = picks.filter(id => SPECIALS[id].power), awake = powers.filter(id => id.endsWith('Awake'));
-  return picks.length + Math.max(0, powers.length - 1) * .7 + Math.max(0, awake.length - 1) * 1.3;
-};
 // fight.effects: Wirkungen für die nächsten Runden (left = Runden). Felder: deal (dazu) · guard (mal Schaden an uns) · heal · burn (kostet Health) · foeBurn · noHeal
 //   beats { zug: [schlägt auch] } · master: der erste Zug schlägt alles · turn: so viele verlorene Runden werden gewonnen, mit ties auch unentschiedene
 //   echo/times · store/held · swing/more/less · chain/won/lives · untilLoss, untilWin: endet mit einer verlorenen oder gewonnenen Runde

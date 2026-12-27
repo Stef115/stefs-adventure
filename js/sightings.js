@@ -211,7 +211,7 @@ on('crewWindow', () => {
     b.append(copyCanvas(seaArt.map, 'fruitIcon'), element('span', '', `Treasure map: near ${map.from}`));
     return b;
   });
-  if (!game.inventory.length && !game.potions) $('inventory').replaceChildren();
+  if (!game.inventory.length && !game.potions && !game.newWorldSeen && !redsRead()) $('inventory').replaceChildren();
   $('inventory').append(...list);
 });
 
@@ -332,13 +332,13 @@ function openMerchant() {
 // ---------- Seekönig: ein starker Gegner, der die Crew trainiert. Er versenkt niemanden. ----------
 const SEA_KINGS = ['Longneck Sea King', 'Horned Sea King', 'Striped Sea King', 'Old One-Eye', 'Moss-Backed Sea King'];
 const SEA_KING_PLANS = {
-  cannons: ['spit a wall of water', 'spat a wall of water'], board: ['ram your ship', 'rammed your ship'], cover: ['dive down and wait', 'dived down'],
+  cannons: ['spit a wall of water', 'spat a wall of water', 'spitting'], board: ['ram your ship', 'rammed your ship', 'ramming'], cover: ['dive down and wait', 'dived down', 'diving'],
 };
-// Etwas schwächer als die Crew, aber nie stärker, als es zum Meer passt. Eine starke Crew gewinnt dort also sicher.
-const SEA_KING_ATK = { ocean: [6, 250], grand: [250, 1500], newWorld: [700, 12000] }, SEA_KING_SHARE = [.5, .95];
+// Immer etwas schwächer als die Crew und nie stärker, als es zum Meer passt. Eine starke Crew gewinnt dort also sicher.
+const SEA_KING_ATK = { ocean: 250, grand: 1500, newWorld: 12000 }, SEA_KING_SHARE = [.5, .95];
 function openSeaKing({ x, y }) {
-  const area = hereArea(), [weakest, strongest] = SEA_KING_ATK[area], [low, high] = SEA_KING_SHARE;
-  const atk = Math.round(Math.max(weakest, Math.min(strongest, crewAtk() * (low + (high - low) * Math.random()))));
+  const area = hereArea(), [low, high] = SEA_KING_SHARE;
+  const atk = Math.round(Math.max(1, Math.min(SEA_KING_ATK[area], crewAtk() * (low + (high - low) * Math.random()))));
   const name = pick(SEA_KINGS), reward = lootIn(SEA_LOOT[area].crate) * 2, art = seaArt.seaKing;
   const place = { x, y, level: 1, name, crew: [{ name, atk, role: null, haki: [], fruit: null }], berry: 0, art, plans: SEA_KING_PLANS, noRetreat: true, finish(won, view, share) {
     if (won) {
@@ -359,13 +359,13 @@ function openSeaKing({ x, y }) {
     }
   } };
   playSound('seaKing');
-  ask({
+  (reopenFight = () => ask({
     title: `The ${name} rises!`,
     text: `A Sea King with ${atk} ATK blocks your way. Your crew has ${crewAtk()} ATK. ${chanceText(Math.round(winChance(atk) * 100))} Beating it is the best training there is. If you lose, it only costs some Berry.`,
     content: copyCanvas(art, 'seaPicture'),
     buttons: [...fightButtons(place, 'Fight'), { label: 'Turn around slowly' }],
     mustChoose: true,
-  });
+  }))();
 }
 
 // ---------- Geisterschiff: höher oder tiefer gegen einen toten Captain ----------

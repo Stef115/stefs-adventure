@@ -47,7 +47,7 @@ function buyFruit(island) {
   game.inventory.push(tuned('shopFruit', { fruit: randomFruit() }, island));
   showToast('The Devil Fruit is now in your inventory.');
   afterDeal();
-  showCrew(game);
+  openCrewPart('inventory');
 }
 
 // Inventar im Crew-Fenster: { fruit, power, known? } ist eine Teufelsfrucht, ohne known kennt der Spieler die Art noch nicht.
@@ -56,7 +56,9 @@ function inventoryRows() {
   const reds = redsRead() || game.newWorldSeen ? [element('p', '', `Red Poneglyphs read: ${redsRead()} of ${RED_PONEGLYPHS}`)] : [];
   if (game.potions) reds.push(element('p', '', `Potions for your Doctor: ${game.potions} of ${POTIONS_MAX}`));
   if (!game.inventory.length) return reds.length ? reds : [element('p', '', 'Empty')];
-  return reds.concat(game.inventory.map((item, n) => {
+  // Erst die Früchte, dann die Waffen, die stärksten oben. n bleibt der Platz in game.inventory.
+  const sorted = game.inventory.map((item, n) => [item, n]).sort(([a], [b]) => !!a.weapon - !!b.weapon || (a.weapon ? b.weapon.atk - a.weapon.atk : !!b.known - !!a.known));
+  return reds.concat(sorted.map(([item, n]) => {
     const row = button('', true, () => item.weapon ? askWhoGets(n) : askWhoEats(n));
     row.className = 'item';
     if (item.weapon) {
@@ -73,8 +75,9 @@ function askWhoEats(n) {
   releaseKeys();
   const item = game.inventory[n], fruit = FRUITS[item.fruit], canIdentify = !item.known && hasPoneglyph('fruits');
   const list = element('ul', 'members');
-  list.append(...game.crew.members.map((member, m) => {
-    const row = memberRow(member, m === 0);
+  // Wer schon eine hat, kommt ans Ende
+  list.append(...byStrength(game.crew.members).sort((a, b) => !!a.fruit - !!b.fruit).map(member => {
+    const row = memberRow(member, member === game.crew.members[0]);
     row.append(button('Give', !member.fruit, () => eatFruit(n, member)));
     return row;
   }));

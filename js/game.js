@@ -43,12 +43,35 @@ function startGame(slot, saved, greeting = 'Welcome back') {
 
 function leaveGame() {
   unsaved = true;
-  if (!saveNow()) return;        // sonst ginge der Fortschritt verloren
+  if (saveNow()) closeGame(); else askToLeave();
+}
+// Der Browser konnte nicht speichern: niemand soll festsitzen oder seinen Fortschritt verlieren, ohne es zu wissen
+function askToLeave() {
+  releaseKeys();
+  ask({
+    title: 'Your game is not saved',
+    text: 'Your browser could not store the save, maybe because its storage is full. Export it as a file to keep it. You can import that file later.',
+    mustChoose: !!game.over,
+    buttons: [
+      { label: 'Export the save', action: () => { exportText(JSON.stringify(game), game); askToLeave(); } },
+      ...(game.over ? [{ label: 'Try again', action: leaveGame }] : [{ label: 'Keep playing' }]),
+      { label: 'Leave without saving', action: closeGame },
+    ],
+  });
+}
+function closeGame() {
   game = null;
   closeMap();
-  hidePlace(); hideCrew(); showMessage(''); $('toast').hidden = true;
+  hidePlace(); hideCrew(); hideDivisions(); showMessage(''); $('toast').hidden = true;
   openMenu();
 }
+// Dasselbe Spiel läuft jetzt in einem zweiten Fenster. Dieses hier hört auf, sonst überschreiben sich beide gegenseitig.
+addEventListener('storage', e => {
+  if (!game || e.key !== slotKey(currentSlot)) return;
+  if ($('dialog').open) { dialogAnswered = true; $('dialog').close(); }
+  closeGame();
+  showToast('This save slot was changed in another window, so the game stopped here.', 8000);
+});
 $('toMenu').onclick = leaveGame;
 
 // Nach dem Wechsel ins Menü geht es mit Escape direkt weiter, solange es den Spielstand noch gibt
@@ -63,10 +86,12 @@ function closeMenu() {
 }
 
 // ---------- Automatisch speichern: höchstens einmal pro Sekunde und beim Schließen ----------
+let saveWarnedAt = -1e9;
 function saveNow() {
   if (!game || !unsaved) return true;
   if (writeSlot(currentSlot, game)) { unsaved = false; return true; }
-  showToast('Warning: your browser could not save the game!');
+  if (performance.now() - saveWarnedAt > 30e3) showToast('Warning: your browser could not save the game!', 6000);
+  if (performance.now() - saveWarnedAt > 30e3) saveWarnedAt = performance.now();      // nicht jede Sekunde wieder
   return false;
 }
 setInterval(saveNow, 1000);
@@ -407,6 +432,18 @@ $('minimap').addEventListener('pointerdown', e => {
   e.target.setPointerCapture(e.pointerId);
 });
 $('minimap').addEventListener('pointermove', e => { if (look && e.target.hasPointerCapture(e.pointerId)) lookFromMini(e); });
+// Warnung über Angriffe anklicken: zeigt die Insel auf der Karte, bei mehreren reihum
+let alarmShown = 0;
+$('hudAlert').onclick = () => {
+  const islands = attackedIslands();
+  if (!islands.length || autopilot.length) return;
+  const island = islands[alarmShown++ % islands.length], [x, y] = islandCenter(island);
+  releaseKeys();
+  setLook((x + .5) * TILE - canvas.width / 2, (y + .5) * TILE - canvas.height / 2);
+  document.body.classList.add('looking');
+  $('mapBar').hidden = false;
+  showPlace(island);
+};
 $('mapClose').onclick = e => { closeMap(); e.currentTarget.blur(); };
 
 canvas.addEventListener('pointerdown', e => {
@@ -445,7 +482,7 @@ function updateHud() {
   $('hudCrew').textContent = game.crew.name;
   $('hudCaptain').textContent = 'Captain ' + game.crew.members[0].name;
   $('hudBerry').textContent = formatBerry(game.berry);
-  $('hudAtk').textContent = `Crew ${game.crew.members.length}/${currentShip().crew}${game.crew.deckhands.count ? ` +${game.crew.deckhands.count}` : ''}, ${crewAtk()} ATK`;
+  $('hudAtk').textContent = `Crew ${game.crew.members.length}/${currentShip().crew}${game.crew.deckhands.count ? ` +${game.crew.deckhands.count}` : ''}, ${crewAtk().toLocaleString('en-US')} ATK`;
   const attacked = attackedIslands();
   $('hudAlert').hidden = !attacked.length;
   $('hudAlert').textContent = attacked.length ? `Under attack: ${listNames(attacked)}` : '';
@@ -458,6 +495,9 @@ function updateHud() {
   }
   emit('hud');
 }
+
+// Die Fenster rücken nach unten, wenn die Anzeige oben höher wird
+if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--hud', $('top').offsetHeight + 24 + 'px')).observe($('top'));
 
 function resize() { canvas.width = Math.max(1, innerWidth); canvas.height = Math.max(1, innerHeight); }      // minimiert ist die Größe 0
 addEventListener('resize', resize);

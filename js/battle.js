@@ -3,8 +3,8 @@
 const piratesAt = place => place && (place.crew ? place : place.enemy);
 // ATK der Piraten im Kampf: auf ihrer Insel mit Heimvorteil, auf dem Schiff ohne
 const defenseAtk = place => Math.round(sumAtk(piratesAt(place).crew) * (place.crew || place.own ? 1 : 1 + HOME_ADVANTAGE));
-// Auf der eigenen Insel kämpft die Wache mit
-const attackAtk = place => crewAtk() + (place.own ? guardAtk(place) : 0);
+// Auf der eigenen Insel kämpfen die Divisions mit, die gerade Wache halten
+const attackAtk = place => crewAtk() + (place.own ? guardAtk() : 0);
 // Wer gewonnen hat (Piraten oder Leute auf Inseln), kämpft erst wieder, wenn die eigene Crew stärker ist als damals
 const canRematch = foe => foe.lostAtk === undefined || fullCrewAtk() > foe.lostAtk;
 function canBattle(place) {
@@ -38,13 +38,15 @@ const nobodyDies = () => tuned('nobodyDies', hasRole('doctor'));      // nach ei
 const isDeadly = place => world[key(place.x, place.y)] !== OCEAN;
 
 const chanceText = percent => `Your chance to win ${percent < 100 ? 'a quick battle ' : ''}is ${percent}%.`;
+let reopenFight = null;              // öffnet das Fenster vor dem Kampf noch einmal, für "Back" in der Auswahl der Züge
 function askForBattle(place) {
   releaseKeys();
+  reopenFight = () => askForBattle(place);
   const enemy = piratesAt(place), atk = defenseAtk(place), ours = attackAtk(place), chance = battleChance(place);
   ask({
     title: place.crew ? `Attack the ${enemy.name}?` : place.own ? `Defend ${place.name}?` : isEmperor(place) ? `Challenge ${enemy.crew[0].name}?` : `${isMarine(place) ? 'Capture' : 'Free'} ${place.name}?`,
     text: (place.crew ? '' : place.own ? `The ${enemy.name} are attacking your island. ` : isEmperor(place) ? `${enemy.crew[0].name} is one of the four Emperors and rules this island with the ${enemy.name}. ` : `The ${enemy.name} ${isMarine(place) ? 'run a marine base on' : 'have taken'} this island. `)
-      + `Your crew has ${ours} ATK${ours > crewAtk() ? ' together with your guards' : ''}, theirs has ${atk}${place.crew || place.own ? '' : ' with their home advantage'}. ${chanceText(Math.round(chance * 100))} `
+      + `Your crew has ${ours} ATK${ours > crewAtk() ? ' together with your Division' : ''}, theirs has ${atk}${place.crew || place.own ? '' : ' with their home advantage'}. ${chanceText(Math.round(chance * 100))} `
       + `${lootText(enemy)}${lossWarning(place, chance)}`,
     content: threatBox(place)[0],
     buttons: [...fightButtons(place, 'Yes, attack'), { label: 'No, leave them' }],
@@ -56,7 +58,8 @@ const fightButtons = (place, label) => tuned('fightButtons', [{ label, action: (
 
 function startBattle(place) {
   const enemy = piratesAt(place);
-  const won = Math.random() < battleChance(place);
+  const chance = battleChance(place), won = Math.random() < chance;
+  if (chance < 1 && !place.noRetreat) { game.fighting = enemy.name; unsaved = true; }      // wer jetzt die Seite schließt, hat sich zurückgezogen (js/tactics.js)
   const { view, draw } = battleView(place);
   playSound('battle');
   ask({ title: 'Battle!', content: view, buttons: [], mustChoose: true });
@@ -72,6 +75,7 @@ function startBattle(place) {
 // place.finish: Kämpfe mit eigenem Ausgang, z. B. gegen den Rivalen
 function endBattle(place, won, view, share = 1) {
   const enemy = piratesAt(place);
+  delete game.fighting;
   if (place.finish) place.finish(won, view, share);
   else if (won) winBattle(place, view, share);
   else if (isDeadly(place) && !rescueBy()) gameOver(enemy, view, place);
@@ -292,7 +296,7 @@ function battleView(place) {
   const scene = battleScene(place);
   const sides = element('div', 'battleSides');
   const numbers = [
-    [game.crew.name, attackAtk(place), place.own ? 'ATK with guards' : 'Total ATK'],
+    [game.crew.name, attackAtk(place), place.own && guardAtk() ? 'ATK with your Division' : 'Total ATK'],
     [enemy.name, defenseAtk(place), place.crew ? 'Total ATK' : 'ATK at home'],
   ].map(([name, atk, label]) => {
     const side = element('div'), number = element('div', 'battleAtk', '0');
@@ -380,7 +384,7 @@ function winBattle(place, view, share = 1) {
   playSound('win');
   const enemy = piratesAt(place), marine = isMarine(place), defended = !!place.own, strength = defenseAtk(place) / attackAtk(place);
   game.berry += enemy.berry;
-  const gained = gainAtk(enemy.crew, share);
+  const gained = tuned('battleGain', () => gainAtk(enemy.crew, share), place, share)();
   if (place.crew) {              // besiegtes Schiff verschwindet von der Karte
     removeShip(place);
   } else {                       // befreite Insel lässt sich ab jetzt nutzen
@@ -392,7 +396,7 @@ function winBattle(place, view, share = 1) {
   }
   afterDeal();
   view.prepend(element('div', 'battleResult win', 'Win'));
-  if (!marine) view.append(offerList(enemy.faction === 'emperor' ? [] : enemy.crew.filter(member => Math.random() < tuned('joinChance', joinChance(fullAtk(member)))), enemy.crew));
+  if (!marine) view.append(offerList(tuned('joiners', enemy.faction === 'emperor' ? [] : enemy.crew.filter(member => Math.random() < tuned('joinChance', joinChance(fullAtk(member)))), enemy), enemy.crew));
   emit('win', { place, enemy, gained, view, marine, defended, strength });
   ask({
     title: `You beat the ${enemy.name}`,

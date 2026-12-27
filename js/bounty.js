@@ -2,6 +2,9 @@
 // Das Kopfgeld ergibt sich aus der ATK und einer festen Abweichung je Name, deshalb muss es nicht gespeichert werden.
 function bountyOf(person) {
   if (person === game?.crew.members[0] && !game.wanted) return 0;
+  return tuned('bounty', atkBounty(person), person);
+}
+function atkBounty(person) {
   const [min, max] = BOUNTY_LUCK, luck = min + (max - min) * (hashText(person.name + ' wanted') % 1000) / 999;
   const bounty = BOUNTY_BASE * fullAtk(person) ** BOUNTY_EXPONENT * luck;
   const step = 10 ** Math.max(4, Math.floor(Math.log10(bounty)) - 1);      // glatte Beträge wie auf echten Steckbriefen
@@ -26,11 +29,11 @@ function posterView(person, looks) {
   picture.append(portrait(person, looks));
   poster.append(element('div', 'posterWanted', 'WANTED'), picture, element('div', 'posterAlive', 'DEAD OR ALIVE'),
     element('div', 'posterName', person.name), element('div', 'posterBounty', formatBerry(bountyOf(person))), element('div', 'posterMarine', 'MARINE'));
-  return poster;
+  return tuned('poster', poster, person);
 }
 function showPoster(person, looks) {
   releaseKeys();
-  ask({ title: 'Wanted poster', content: posterView(person, looks), buttons: [{ label: 'Close' }] });
+  ask({ title: 'Wanted poster', content: tuned('posterWindow', posterView(person, looks), person), buttons: [{ label: 'Close' }] });
 }
 // Porträt als kleiner Steckbrief, ein Klick zeigt ihn groß
 function posterButton(person, looks) {
@@ -51,10 +54,11 @@ function announcePoster() {
   unsaved = true;
   releaseKeys();
   playSound('magic');
+  updateHud();
   if (!$('crewPanel').hidden) showCrew(game);
   ask({
     title: 'You are wanted!',
-    text: 'The marines have put a price on your head. From now on, their ships may hunt you while you sail. The stronger you get, the higher your bounty.',
+    text: 'The marines have put a price on your head. From now on, their ships may hunt you while you sail. The stronger you get and the more you dare, the higher your bounty.',
     content: posterView(game.crew.members[0], { captain: true }),
     buttons: [{ label: 'Continue' }],
   });
@@ -81,13 +85,14 @@ function huntPlayer(now) {
   const near = (x, y) => Math.max(Math.abs(x - px), Math.abs(y - py)) <= 7;
   const ship = region && placeShip(region, shipBlocker(game.islands, game.ships, game.ship).blocked, usedCrewNames(), 3000, near, 'marines');
   if (!ship) return;               // gerade kein Platz, beim nächsten Tile wieder
-  game.hunt = randInt(...HUNT_MS);
+  game.hunt = tuned('huntPause', randInt(...HUNT_MS));
   ship.hunter = true;            // nach einem Rückzug verliert es die Spur
-  addShip(ship);
+  addShip(tuned('hunter', ship));
   startEncounter('hunt', () => askForHunt(ship), now);
 }
 function askForHunt(ship) {
   releaseKeys();
+  reopenFight = () => askForHunt(ship);
   const atk = sumAtk(ship.crew), chance = battleChance(ship), toll = Math.floor(game.berry * tuned('escapeCost', ESCAPE_COST));
   const buttons = [
     ...fightButtons(ship, 'Fight'),
@@ -97,7 +102,7 @@ function askForHunt(ship) {
   ask({
     title: `The ${ship.name} are after you!`,
     text: `They want the ${formatBerry(bountyOf(game.crew.members[0]))} on your head. Your crew has ${crewAtk()} ATK, theirs has ${atk}. ${chanceText(Math.round(chance * 100))} `
-      + `${lootText(ship)}${lossWarning(ship, chance)}`,
+      + `${tuned('huntText', '', ship)}${lootText(ship)}${lossWarning(ship, chance)}`,
     content: threatBox(ship)[0],
     buttons,
     mustChoose: true,

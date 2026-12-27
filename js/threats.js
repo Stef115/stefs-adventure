@@ -36,13 +36,14 @@ function threatOf(place) {
   }
   return isMarine(place) && isDeadly(place) ? { ...THREATS.seastone, id: 'seastone', who: '' } : null;
 }
-// Besondere Züge, die jemand auf dem Schiff beherrscht
-const ownSpecials = () => Object.keys(SPECIALS).filter(id => fighters().some(SPECIALS[id].has));
+// Besondere Züge, die jemand auf dem Schiff beherrscht, oder jemand aus people
+const ownSpecials = (people = fighters()) => Object.keys(SPECIALS).filter(id => people.some(SPECIALS[id].has));
 
 // Gewinnchance im schnellen Kampf. Ohne passende Antwort zählt die eigene ATK weniger, und ganz sicher ist der Sieg nie.
-function battleChance(place) {
-  const threat = threatOf(place), theirs = defenseAtk(place), ours = attackAtk(place);
-  return !threat || threat.met(ownSpecials()) ? winChance(theirs, ours) : Math.min(WIN_CHANCE_LIMITS[1], winChance(theirs, ours * threat.quick));
+// ours und own: ATK und besondere Züge, falls nicht die eigene Crew kämpft
+function battleChance(place, ours = attackAtk(place), own = ownSpecials()) {
+  const threat = threatOf(place), theirs = defenseAtk(place);
+  return !threat || threat.met(own) ? winChance(theirs, ours) : Math.min(WIN_CHANCE_LIMITS[1], winChance(theirs, ours * threat.quick));
 }
 
 // ---------- Anzeige ----------
@@ -103,7 +104,7 @@ function chooseMoves(place, start) {
       b.disabled = !on && picks.length >= PICKS;
     }
     const left = PICKS - picks.length;
-    hint.textContent = left ? `Pick ${left} more.` : 'Click a picked move to swap it. ● is the spirit it costs.';
+    hint.textContent = left ? `Pick ${left} more.` : `Click a picked move to swap it. ● is the spirit it costs. ${edgeText(PICKS)}`;
     const go = $('dialogButtons').firstChild;
     if (go && view.isConnected) go.disabled = left > 0;
   }
@@ -111,6 +112,6 @@ function chooseMoves(place, start) {
     game.picks[threat?.id || 'none'] = [...picks];
     unsaved = true;
     start(picks);
-  } }] });
+  } }, { label: 'Back', action: reopenFight }] });
   draw();
 }

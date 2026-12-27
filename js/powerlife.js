@@ -12,7 +12,8 @@ const MASTERY_STRENGTH = .5;         // ... gegen mindestens so starke Gegner im
 // ---------- Wer hat was? ----------
 const masteryGoal = ({ power }) => MASTERY_WINS[POWERS[power].rarity - 1];
 const powerItems = g => (g.inventory || []).filter(item => item.fruit);
-const ownPeople = g => [...g.crew.members, ...g.islands.flatMap(i => i.own?.guards?.members || [])];
+// Bis 0.054 standen Wachen auf den Inseln, js/divisions.js zieht sie erst danach um
+const ownPeople = g => [...g.crew.members, ...divisionPeople(g), ...g.islands.flatMap(i => i.own?.guards?.members || [])];
 const strangers = place => [...(place.crew || []), ...(place.enemy?.crew || []), ...(place.people || [])];
 // Die vier Ozeane liegen nebeneinander, danach geht es nur vorwärts: Grand Line, New World
 const seaLevel = ({ x, y }) => world[key(x, y)] === OCEAN ? 0 : 1 + seaAt(x);
@@ -134,7 +135,7 @@ on('win', ({ enemy, view }) => {
 });
 
 // ---------- Anzeige im Kampf und bei der Auswahl ----------
-tune('fight', (options, place, picks) => ({ ...options, specials: powerWeight(picks), autos: picks.filter(id => SPECIALS[id].auto), omen: POWERS[piratesAt(place).crew[0].power]?.omen }));
+tune('fight', (options, place, picks) => ({ ...options, autos: picks.filter(id => SPECIALS[id].auto), omen: POWERS[piratesAt(place).crew[0].power]?.omen }));
 tune('fightNotes', (texts, fight) => [...texts, ...effectTexts(fight), ...(fight.omen && fight.charging ? [OMENS[fight.omen]] : [])]);
 on('pickRow', (row, id, who) => {
   const { power, auto } = SPECIALS[id];
@@ -164,7 +165,7 @@ on('commanded', ({ place, won, picks, used, view }) => {
   }
 });
 on('idle', () => {
-  const member = game.crew.members.find(m => m.awake === 'new');
+  const member = ownPeople(game).find(m => m.awake === 'new');
   if (!member) return;
   member.awake = true;
   unsaved = true;
@@ -177,20 +178,21 @@ on('idle', () => {
 });
 
 // ---------- Crew-Fenster: alle eigenen Früchte mit Zug, Wirkung und Fortschritt ----------
-const powerBox = element('div', 'powers');
+const powerBox = element('details', 'powers');
 $('rooms').after(powerBox);
 on('crewWindow', () => {
-  const carriers = game.crew.members.filter(m => m.power);
+  const carriers = [...game.crew.members, ...divisionPeople(game)].filter(m => m.power);
   powerBox.hidden = !carriers.length;
-  powerBox.replaceChildren(element('div', 'label', `Unique Devil Fruits: ${carriers.length}`), ...carriers.map(member => {
+  powerBox.replaceChildren(element('summary', '', `Unique Devil Fruits (${carriers.length})`), ...carriers.map(member => {
     const row = element('div', 'power'), text = element('div'), bar = element('div', 'trainingBar'), fill = element('div'), done = member.mastery || 0;
-    text.append(element('b', '', fruitName(member)), ` of ${member.name}`, ...powerLines(member));
+    text.append(element('b', '', fruitName(member)), ` of ${member.name}${game.crew.members.includes(member) ? '' : ' (Division)'}`, ...powerLines(member));
     fill.style.width = done / masteryGoal(member) * 100 + '%';
     bar.append(fill);
     text.append(...(member.awake ? [element('p', 'win', 'Awakened')] : [element('p', 'label', `Awakening ${done} of ${masteryGoal(member)}`), bar]));
     row.append(fruitIcon(member.fruit, 30, member.power), text);
     return row;
-  }), ...(carriers.some(m => !m.awake) ? [element('p', 'label', `To awaken a fruit, win fights round by round in which you use its move, against at least ${MASTERY_STRENGTH * 100}% of your ATK.`)] : []));
+  }), ...(carriers.some(m => !m.awake) ? [element('p', 'label', `To awaken a fruit, win fights round by round in which you use its move, against at least ${MASTERY_STRENGTH * 100}% of your ATK.`)] : []),
+  ...(carriers.some(m => !game.crew.members.includes(m)) ? [element('p', 'label', 'In a Division, only the Snail Fruit works outside of fights.')] : []));
 });
 
 // ---------- Wirkungen außerhalb des Kampfs ----------
@@ -218,13 +220,7 @@ on('win', ({ place, enemy, view }) => {
   view.append(element('p', 'berry', `Your Magpie Fruit finds ${formatBerry(more)} more.`));
   updateHud();
 });
-// Snail wirkt nur als Wache, erwacht auch auf den zwei nächsten eigenen Inseln
-function snailGuards(island) {
-  const home = game?.islands.find(i => i.own?.guards.members.some(m => m.power === 'snail'));
-  if (!home || home === island) return !!home;
-  if (!home.own.guards.members.find(m => m.power === 'snail').awake || !island.own) return false;
-  const far = i => Math.hypot(i.x - home.x, i.y - home.y);
-  return myTerritories().filter(i => i !== home).sort((a, b) => far(a) - far(b)).slice(0, 2).includes(island);
-}
-tune('safeAtk', (atk, island) => snailGuards(island) ? Math.round(atk * .75 / 10) * 10 : atk);
-tune('guardNotes', (notes, island) => snailGuards(island) ? [...notes, element('p', 'label', 'The Snail Fruit makes this island 25% easier to guard.')] : notes);
+// Snail wirkt nur in einer Division, die gerade Wache hält
+const snailShare = () => { const guard = game?.divisions.filter(isOnGuard).flatMap(d => d.members).find(m => m.power === 'snail'); return guard ? guard.awake ? .3 : .15 : 0; };
+tune('safeAtk', atk => Math.round(atk * (1 - snailShare()) / 10) * 10);
+tune('guardNotes', notes => snailShare() ? [...notes, element('p', 'label', `The Snail Fruit makes your islands ${snailShare() * 100}% easier to guard.`)] : notes);

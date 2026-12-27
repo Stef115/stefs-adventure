@@ -1,6 +1,6 @@
 // ---------- Spielstände: 3 Slots im localStorage des Browsers ----------
 // Ein Spielstand ist ein einziges Objekt. Was hier drinsteht, wird automatisch gemerkt:
-//   { version, map, savedAt, ship: {x, y}, crew: { name, members: [{ name, atk, role, haki, fruit, weapon? }], deckhands: { count, atk } }, islands: [...], log, berry, shipLevel, ships, occupied, powersAround, powersLost, newPrices, poneglyphPowers, haki, fruits, inventory, potions, income, emperors, armed, cheapWeapons, goodIncome, cleared, training, newWorldOccupied, roles, redPoneglyphs, marines, respawn, wanted, hunt, empires, newWorldSeen?, treasure?, over?, ancestors, generation }
+//   { version, map, savedAt, ship: {x, y}, crew: { name, members: [{ name, atk, role, haki, fruit, weapon? }], deckhands: { count, atk } }, islands: [...], log, berry, shipLevel, ships, occupied, powersAround, powersLost, newPrices, poneglyphPowers, haki, fruits, inventory, potions, income, emperors, armed, cheapWeapons, goodIncome, cleared, training, newWorldOccupied, roles, redPoneglyphs, marines, respawn, wanted, hunt, empires, newWorldSeen?, treasure?, over?, ancestors, generation, divisions, guardsMoved? }
 // log ist der Log Pose: { sea, route, step } = nächste Insel, oder null (siehe js/game.js).
 // members[0] ist der Main Character.
 // Inseln bekommen services und people erst, wenn man sie zum ersten Mal ansieht (js/island.js).
@@ -68,11 +68,11 @@ function enlargeMap(game) {
   const scale = (v, a0, a1, b0, b1) => Math.round(b0 + (Math.max(a0, Math.min(a1, v)) - a0) / (a1 - a0) * (b1 - b0));
   const spread = ({ x, y }) => {
     const east = x > OLD.cx, dx = Math.abs(x - OLD.cx), dy = Math.abs(y - OLD.cy);
+    if (dx <= OLD.red) return { x: CX, y: CY };                                            // in der Strömung, auch ganz am Anfang der Durchfahrt
     if (dy > OLD.belt) return {
       x: east ? scale(x, OLD.cx + OLD.red + 1, OLD.w - 2, CX + RED_HALF + 2, MAP_W - 4) : scale(x, 1, OLD.cx - OLD.red - 1, 1, CX - RED_HALF - 4),
       y: y > OLD.cy ? scale(y, OLD.cy + OLD.belt + 1, OLD.h - 2, CY + BELT + 2, MAP_H - 4) : scale(y, 1, OLD.cy - OLD.belt - 1, 1, CY - BELT - 4),
     };
-    if (dx <= OLD.red) return { x: CX, y: CY };                                            // in der Strömung
     if (dx > OLD.cx - OLD.edge) return { x: east ? MAP_W - (OLD.w - x) : x, y: CY };       // im Tunnel
     return { x: east ? scale(x, OLD.cx + OLD.red + 1, OLD.w - OLD.edge - 1, SEA_START[0], GATE_X) : scale(x, OLD.edge, OLD.cx - OLD.red - 1, SEA_START[1], FINAL_X),
       y: scale(y, OLD.cy - OLD.grand, OLD.cy + OLD.grand, CY - GRAND_HALF, CY + GRAND_HALF - 1) };
