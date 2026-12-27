@@ -734,3 +734,14 @@ dialog.long.more #dialogButtons::before {
 #dialogContent .tierGuide p { margin: 4px 0 0; font-size: 12px; line-height: 1.35; color: #cfe4f7; }
 #dialogContent .tierGuide .tierPlace { margin-top: auto; padding-top: 6px; color: #7dff9a; }
 #dialogContent .tierGuide .full .tierPlace { color: #ff9a7a; }
+
+/* Die eigene Crew umstellen, während jemand mitkommen will (js/recruit.js) */
+.crewManager { margin: 14px 0; }
+.managePart { margin-top: 6px; }
+.managePart summary { padding: 7px 10px; font-size: 13px; cursor: pointer; border-radius: 3px; background: linear-gradient(#1c4a73, #143654); box-shadow: var(--bevel); }
+.managePart summary:hover { background: linear-gradient(#25598a, #1b456b); }
+.managePart summary:focus-visible { outline: 2px solid #ffe14d; outline-offset: 1px; }
+.managePart .members { margin: 0; padding: 2px 6px; }
+.manageButtons { order: 2; flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+.manageButtons button { flex: 0 1 auto; padding: 4px 10px; font-size: 12px; }
+#dialogContent .managePart .warning { order: 3; flex: 1 0 100%; margin: 2px 0 0; }

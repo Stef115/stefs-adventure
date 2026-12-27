@@ -253,7 +253,7 @@ function meetLegend(id) {
   ask({
     title: first ? `You have met a legend!` : `${LEGENDS[id].name}, ${LEGENDS[id].title}`, content: view, mustChoose: true,
     text: { ship: 'A ship under a golden flag blocks your way.', raft: 'Somebody on a raft waves at you as if you were late.', ghost: 'A pale ship drifts out of the fog. Its captain is very much alive.', prisoner: 'You open the last cell on the marine ship.' }[r.friend || !first ? '' : place] || (ready ? `"I was hoping you would come."` : ''),
-    buttons: [...(ready && !problem ? [join] : []), ...(ready && problem && legendsAboard() < LEGENDS_ABOARD && game.crew.members.length > 1 ? [{ label: 'Make room', action: () => makeRoom(id) }] : []), ...(ready ? tuned('legendButtons', [], id) : []), ...(duel && can ? fightButtons(foe, 'Fight') : []), leave],
+    buttons: [...(ready && !problem ? [join] : []), ...(ready && problem && (legendsAboard() < LEGENDS_ABOARD || game.divisions.some(canPost)) && game.crew.members.length > 1 ? [{ label: 'Make room', action: () => makeRoom(id) }] : []), ...(ready ? tuned('legendButtons', [], id) : []), ...(duel && can ? fightButtons(foe, 'Fight') : []), leave],
   });
 }
 function legendPoster(id) {
@@ -270,18 +270,21 @@ tune('poster', (poster, { name, legend }) => {
   poster.querySelector('.posterMarine').before(element('div', 'posterLine', LEGENDS[legend].line));
   return poster;
 });
-// Platz schaffen: jemanden degradieren, danach geht es mit der Begegnung weiter
+// Platz schaffen, danach geht es mit der Begegnung weiter
 function makeRoom(id) {
-  const list = element('ul', 'members');
-  list.append(...game.crew.members.slice(1).filter(m => !m.legend).map(member => {
-    const row = memberRow(member, false);
-    row.append(button('Demote', true, () => ask({
-      title: `Demote ${member.name}?`, mustChoose: true, text: `They become a lower tier member with ${lowerTierAtk(member)} ATK and cannot be promoted again.${demoteLoss(member)}`,
-      buttons: [{ label: 'Yes, demote', action: () => { demote(member); meetLegend(id); } }, { label: 'No', action: () => makeRoom(id) }],
-    })));
-    return row;
-  }));
-  ask({ title: `Make room for ${LEGENDS[id].name}`, content: list, mustChoose: true, buttons: [{ label: 'Back', action: () => meetLegend(id) }] });
+  const manager = crewManager(() => boardingProblem() ? redrawDialog(show) : meetLegend(id));
+  function show() { ask({ title: `Make room for ${LEGENDS[id].name}`, content: manager(), mustChoose: true, buttons: [{ label: 'Back', action: () => meetLegend(id) }] }); }
+  show();
+}
+// Ohne Platz an Bord direkt in eine Division
+tune('legendButtons', (buttons, id) => [...enlistChoices(meetingPerson(id)).map(({ division }) => ({ label: `Join your ${divisionName(division)}`, action: () => sendLegend(id, division) })), ...buttons]);
+function sendLegend(id, division) {
+  if (!['here', 'away'].includes(game.legends[id].state) || !termsMet(id) || !canEnlist(division)) return;
+  takeAboard(id, person => enlist(division, person));
+  playSound('legendJoin');
+  const view = element('div');
+  view.append(legendPoster(id), giftLine(id));
+  ask({ title: `${LEGENDS[id].name} joins your ${divisionName(division)}!`, content: view, buttons: [{ label: 'Welcome' }] });
 }
 // welcome: wohin sie geht, normalerweise an Bord
 function takeAboard(id, welcome = person => game.crew.members.push(person)) {

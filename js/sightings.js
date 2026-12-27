@@ -268,29 +268,38 @@ function openCastaway() {
   const area = hereArea(), trap = Math.random() < .28, range = area === 'ocean' ? [8, 35] : area === 'grand' ? [35, 85] : [80, 170];
   const person = randomFighter(area, range);
   if (Math.random() < .3) person.role = pick(Object.keys(ROLES));
-  const full = crewIsFull(), toll = roundBerry(game.berry * .12), row = element('ul', 'members');
-  row.append(memberRow(person, false));
-  ask({
-    title: 'Somebody on a raft',
-    text: `${person.name} waves at you from a tiny raft. ${pick(trap ? CASTAWAY_TRAP : CASTAWAY_HONEST)}${full ? ` Your crew is full, so they would become a lower tier member. ${LOWER_TIER_TEXT}` : ''}`,
-    content: row,
-    buttons: [{ label: 'Take them aboard', action: () => {
-      if (trap) {
-        game.berry -= toll;
-        playSound('lose');
-        afterDeal();
-        return ask({ title: 'It was a trick!', text: `At night, ${person.name} takes ${toll ? formatBerry(toll) : 'your last biscuits'} and disappears on the raft.`, buttons: [{ label: 'Lesson learned' }] });
-      }
-      if (full) addDeckhand(person); else addMember(person);
-      playSound('win');
-      showToast(`${person.name} joined your crew${full ? ' as a lower tier member' : ''}, for free!`);
-      emit('rescued');
+  const toll = roundBerry(game.berry * .12), look = pick(trap ? CASTAWAY_TRAP : CASTAWAY_HONEST), manager = crewManager(() => redrawDialog(show));
+  const take = (label, how, add) => ({ label, action: () => {
+    if (trap) {
+      game.berry -= toll;
+      playSound('lose');
       afterDeal();
-    } }, { label: 'Sail on', action: () => {
-      if (trap) { playSound('coin'); showToast('Good eye! Behind you, the "castaway" curses and rows away.'); }
-    } }],
-    mustChoose: true,
-  });
+      return ask({ title: 'It was a trick!', text: `At night, ${person.name} takes ${toll ? formatBerry(toll) : 'your last biscuits'} and disappears on the raft.`, buttons: [{ label: 'Lesson learned' }] });
+    }
+    add(person);
+    playSound('win');
+    showToast(`${person.name} joined your ${how}, for free!`);
+    emit('rescued');
+    afterDeal();
+  } });
+  function show() {
+    const view = element('div'), row = element('ul', 'members');
+    row.append(memberRow(person, false));
+    view.append(row, tierGuide(), manager());
+    ask({
+      title: 'Somebody on a raft',
+      text: `${person.name} waves at you from a tiny raft. ${look}`,
+      content: view,
+      buttons: [...(crewIsFull() ? [] : [take('Take them aboard', 'crew', addMember)]),
+        ...enlistChoices(person).map(({ division, label, add }) => take(label, divisionName(division), add)),
+        take(`Lower tier: +${lowerTierAtk(person)} ATK`, 'crew as a lower tier member', addDeckhand),
+        { label: 'Sail on', action: () => {
+          if (trap) { playSound('coin'); showToast('Good eye! Behind you, the "castaway" curses and rows away.'); }
+        } }],
+      mustChoose: true,
+    });
+  }
+  show();
 }
 
 // ---------- Händlerboot: ein paar Angebote, die es im Shop so nicht gibt ----------

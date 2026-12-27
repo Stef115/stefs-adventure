@@ -2,6 +2,20 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.075
+-------------
+
+NEW
+- Manage your crew while somebody wants to join: after a battle, after beating somebody on an
+  island, when you find a castaway and when you meet a legend. Send members to a Division,
+  bring them back or demote them, without leaving the window.
+- New people can join a Division right away. If it has no commander yet, they lead it. When
+  your ship is full, you can also hire people straight into a Division.
+
+CHANGED
+- Somebody you beat on an island can become a lower tier member even if you still have room.
+
+
 Version 0.074
 -------------
 
