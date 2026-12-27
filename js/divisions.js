@@ -306,7 +306,7 @@ function showDivisions() {
 
 function shipPicture({ ship }) {
   const picture = element('div', 'divisionShip'), name = element('div');
-  picture.append(copyCanvas(shipArts.player[ship].side, ''), name);
+  picture.append(copyCanvas(shipArts.fleet[ship].side, ''), name);
   return { picture, name };
 }
 function foundingOffer() {
@@ -490,7 +490,7 @@ on('drawMap', (g, camX, camY, now) => {
     if (!island) continue;
     const { x, y } = islandBox(island), { w } = SHIPS[ship], far = order.left / ORDERS[order.type].time(island);
     const px = (x - w - far * 3) * TILE - camX, py = y * TILE - camY;
-    drawShip('player', ship, 'side', false, px, py, now, false, 2);
+    drawShip('fleet', ship, 'side', false, px, py, now, false, 2);
     emit('divisionShip', g, n, px, py, w * TILE, now);
   }
 });

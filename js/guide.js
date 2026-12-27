@@ -30,6 +30,10 @@ const TIPS = {
     title: 'Space for a ship room', used: g => g.rooms.length > 0, when: () => roomSlots(game) > 0,
     text: 'Every shipyard can build a room into your ship now. They are expensive, so take your time.',
   },
+  dreamship: {
+    title: 'You can build your own flagship', used: g => !!g.dream, when: () => !dreamButton.hidden,
+    text: 'Your Galleon can become the ship of your dreams in three stages, with a name, a figurehead and space for up to five rooms.', show: () => openDream(),
+  },
 };
 
 on('game', g => { g.told ??= Object.keys(TIPS).filter(id => TIPS[id].used(g)); });
@@ -48,6 +52,7 @@ const GUIDE_SHOWS = {
   ranks: () => !!game.wanted,
   divisions: () => game.divisions.length > 0 || isTold('division') || myTerritories().length > 0 || game.berry >= DIVISION_PRICES[0],
   home: () => !!game.home || !!game.homePack || game.oldHomes.length > 0 || isTold('home') || myTerritories().length > 1,
+  dreamship: () => !!game.dream || isTold('dreamship') || game.extraRoom || !!game.newWorldSeen || game.berry >= DREAM_STAGES[0].price / 4,
   legends: () => Object.values(game.legends).some(r => r.met || r.heard),
 };
 tune('shows', (shown, id) => shown && (isTold(id) || GUIDE_SHOWS[id]()));

@@ -43,7 +43,8 @@ const shipArtOf = (look, level) => ({ side: drawShipSide(look, level), up: drawS
 
 function applyFlag(flag) {
   const look = flagLook(flag);
-  shipArts.player = SHIPS.map((_, level) => shipArtOf(look, level));
+  shipArts.fleet = SHIPS.map((_, level) => shipArtOf(look, level));      // Schiffe der Divisions
+  shipArts.player = tuned('ownShips', shipArts.fleet, look);
   FLAGS.own = flagFrames(flag);
 }
 const validFlag = f => !!f && [[SYMBOLS, 'symbol'], [FLAG_COLORS, 'color'], [FLAG_COLORS, 'ink'], [SAILS, 'sail']].every(([list, part]) => Object.hasOwn(list, f[part]));
@@ -88,7 +89,7 @@ function flagEditor(flag, level = 1) {
       b.classList.toggle('chosen', chosen);
       b.setAttribute('aria-pressed', chosen);
     }
-    const ship = drawShipSide(flagLook(flag), level), [banner] = flagFrames(flag);
+    const ship = tuned('flagShip', drawShipSide(flagLook(flag), level), flagLook(flag), level), [banner] = flagFrames(flag);
     g.imageSmoothingEnabled = false;
     g.clearRect(0, 0, 150, 84);
     g.drawImage(waterTile('ne'), 0, 0);

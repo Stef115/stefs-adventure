@@ -21,15 +21,18 @@ function winChance(theirAtk, ourAtk = crewAtk()) {
 
 // Marineschiffe haben kein Geld, außer sie haben es einem vorher abgenommen
 const lootText = ({ berry }) => berry ? `Win and you take their ${formatBerry(berry)}.` : 'They carry no money, but winning makes your crew stronger.';
+// Was eine Niederlage kostet, die man überlebt: normalerweise alles
+const berryLost = (amount = game.berry) => tuned('berryLost', amount);
+const berryAtRisk = () => tuned('berryAtRisk', 'all your Berry');
 function lossWarning(place, chance) {
   if (chance === 1) return '';      // 100% steht schon da
   const special = tuned('lossWarning', '', place);
   if (special) return special;
-  if (isDeadly(place) && canUsePotions()) return ` Lose and they take all your Berry, and your Doctor needs ${POTIONS_PER_RESCUE} potions to save you.`;
+  if (isDeadly(place) && canUsePotions()) return ` Lose and they take ${berryAtRisk()}, and your Doctor needs ${POTIONS_PER_RESCUE} potions to save you.`;
   if (isDeadly(place)) return hasRole('doctor')
-    ? ' Lose and they take all your Berry, and your Doctor dies to save you. Without a Doctor, the game would be over!'
+    ? ` Lose and they take ${berryAtRisk()}, and your Doctor dies to save you. Without a Doctor, the game would be over!`
     : ' This is not the four oceans anymore: lose and the game is over!';
-  return ` Lose and they take all your Berry${game.crew.members.length > 1 && !nobodyDies() ? ', and one of your crew may die' : ''}.`;
+  return ` Lose and they take ${berryAtRisk()}${game.crew.members.length > 1 && !nobodyDies() ? ', and one of your crew may die' : ''}.`;
 }
 // Was die Crew nach einer tödlichen Niederlage rettet: 'potions', 'doctor', etwas aus einer anderen Datei oder null = Game Over
 const rescueBy = () => tuned('rescue', canUsePotions() ? 'potions' : hasRole('doctor') ? 'doctor' : null);
@@ -353,9 +356,9 @@ function sacrificeDoctor() {
 
 function loseBattle(enemy, view, deadly = false, place = null) {
   playSound('lose');
-  const lost = game.berry, atkBefore = fullCrewAtk(), rescue = deadly ? rescueBy() : null;
+  const lost = berryLost(), atkBefore = fullCrewAtk(), rescue = deadly ? rescueBy() : null;
   enemy.berry += lost;            // wer sie später besiegt, holt sich alles zurück
-  game.berry = 0;
+  game.berry -= lost;
   enemy.lostAtk = fullCrewAtk();
   const healed = rescue === 'potions';
   if (healed) game.potions -= POTIONS_PER_RESCUE;
@@ -368,7 +371,7 @@ function loseBattle(enemy, view, deadly = false, place = null) {
   emit('lose', { place, enemy, view, dead, rescue, over: false });
   ask({
     title: `The ${enemy.name} beat you`,
-    text: lost ? `They took all your money: ${formatBerry(lost)}.` : 'You had no Berry left to lose.',
+    text: lost ? tuned('lossText', `They took all your money: ${formatBerry(lost)}.`, lost) : 'You had no Berry left to lose.',
     content: view,
     mustChoose: true,
     buttons: [{ label: 'Continue' }],

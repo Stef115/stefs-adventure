@@ -244,7 +244,7 @@ function meetLegend(id) {
   const foe = duel ? legendFoe(id) : null, chance = foe && Math.round(battleChance(foe) * 100), who = pronoun(id), facts = element('div', 'legendFacts');
   facts.append(...legendAbout(id));
   if (duel && can) facts.append(element('p', '', `${place === 'ship' ? 'This fight' : 'A duel'}: ${sumAtk(foe.crew).toLocaleString('en-US')} ATK against your ${crewAtk().toLocaleString('en-US')}. ${chanceText(chance)}`),
-    element('p', 'label', `Lose and it costs you ${LEGEND_TOLL * 100}% of your Berry, but nobody dies.`), ...threatBox(foe));
+    element('p', 'label', `Lose and it costs you ${Math.round(berryLost(LEGEND_TOLL * 100))}% of your Berry, but nobody dies.`), ...threatBox(foe));
   if (duel && !can) facts.append(element('p', 'warning', `${LEGENDS[id].name} beat you. ${rematchText(ship || r)}`));
   if (ready && problem) facts.append(element('p', 'warning', problem));
   const view = element('div', 'legendMeet'), join = { label: r.friend ? 'Welcome back!' : 'Welcome aboard!', action: () => joinLegend(id) };
@@ -320,7 +320,7 @@ function endLegendFight(id, foe, won, view, share) {
   const r = game.legends[id], ship = legendShip(id), who = pronoun(id), { name, joins } = LEGENDS[id], area = LEGEND_SEAS[legendArea()] || 'grand';
   view.prepend(element('div', `battleResult ${won ? 'win' : 'loss'}`, won ? 'Win' : 'Loss'));
   if (!won) {
-    const lost = roundBerry(game.berry * LEGEND_TOLL);
+    const lost = roundBerry(berryLost(game.berry * LEGEND_TOLL));
     game.berry -= lost;
     r.lostAtk = fullCrewAtk();
     if (ship) { ship.lostAtk = r.lostAtk; ship.berry += lost; } else if (!r.at) hideLegend(id);
@@ -433,7 +433,7 @@ tune('mayBoard', (may, member) => may && (!member.legend || legendsAboard() < LE
 // Die einzige Ausnahme ist angekündigt: wenn Veshna der einzige Doctor ist und keine 10 Potions da sind
 tune('lossWarning', (text, place) => {
   const doctors = game.crew.members.filter(m => m.role === 'doctor');
-  return !text && isDeadly(place) && rescueBy() === 'doctor' && doctors.every(m => m.legend) ? ` Lose and they take all your Berry, and ${doctors[0].name} dies to save you. A legend never comes back!` : text;
+  return !text && isDeadly(place) && rescueBy() === 'doctor' && doctors.every(m => m.legend) ? ` Lose and they take ${berryAtRisk()}, and ${doctors[0].name} dies to save you. A legend never comes back!` : text;
 });
 on('lose', ({ dead, view }) => {
   if (!dead?.legend) return;

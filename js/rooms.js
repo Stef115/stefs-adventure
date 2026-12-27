@@ -21,7 +21,7 @@ const LESSON_STRENGTH = .15;         // ... gegen Gegner mit mindestens so viel 
 const LESSON_HAKI = ['armament', 'observation'];      // Conqueror's kann man nicht lernen
 
 const hasRoom = type => game.rooms.find(room => room.type === type);
-const roomSlots = g => ROOM_SLOTS[g.shipLevel] + (g.extraRoom ? 1 : 0);
+const roomSlots = g => tuned('roomSlots', ROOM_SLOTS[g.shipLevel] + (g.extraRoom ? 1 : 0), g);
 
 on('game', g => {
   g.rooms ||= [];
@@ -47,7 +47,7 @@ function payShipyard(price) {
 }
 // old: Raum, der dafür weichen muss
 function buildRoom(type, old) {
-  if (hasRoom(type) || !canPay(ROOMS[type].price) || (old ? !game.rooms.includes(old) : game.rooms.length >= roomSlots(game))) return;
+  if (hasRoom(type) || !tuned('roomOpen', true, type) || !canPay(ROOMS[type].price) || (old ? !game.rooms.includes(old) : game.rooms.length >= roomSlots(game))) return;
   payShipyard(ROOMS[type].price);
   if (old) {
     game.rooms[game.rooms.indexOf(old)] = { type };
@@ -88,6 +88,7 @@ function roomOffers() {
   if (!slots) return [title, element('p', '', `Your ship is too small for rooms. A ${SHIPS[ROOM_SLOTS.findIndex(n => n)].name} has space for one.`)];
   const parts = [title, element('p', '', `In use: ${game.rooms.length} of ${slots}${hasRole('shipwright') ? ' (all prices are lower thanks to your Shipwright)' : ''}`)];
   for (const [type, { name, price, refit, text }] of Object.entries(ROOMS)) {
+    if (!tuned('roomOpen', true, type)) continue;
     const room = hasRoom(type), head = element('div', 'personHead'), deal = element('div', 'deal');
     head.append(...pictureOf(type), element('b', 'personName', name), element('div', 'atk', room ? room.used ? 'Used up' : 'On board' : game.rooms.length < slots ? '' : cost(price)));
     if (room?.used) deal.append(button(`Refit: ${cost(refit)}`, canPay(refit), () => refitRoom(room)));
@@ -97,7 +98,7 @@ function roomOffers() {
     box.append(head, element('p', '', text), ...(deal.children.length ? [deal] : []));
     parts.push(box);
   }
-  if (game.shipLevel === SHIPS.length - 1 && !game.extraRoom) {
+  if (game.shipLevel === SHIPS.length - 1 && !game.extraRoom && tuned('extraRoomOffer', true)) {
     const deal = element('div', 'deal');
     deal.append(button(`Space for one more room: ${cost(EXTRA_ROOM_PRICE)}`, canPay(EXTRA_ROOM_PRICE), buyExtraRoom));
     parts.push(deal);
@@ -247,7 +248,7 @@ on('win', ({ view, strength }) => {
 const sickbayReady = () => { const room = hasRoom('sickbay'); return !!room && !room.used; };
 tune('rescue', by => sickbayReady() ? 'sickbay' : by);
 tune('nobodyDies', safe => safe || sickbayReady());      // in den Ozeanen, ohne dabei verbraucht zu werden
-tune('lossWarning', (text, place) => isDeadly(place) && sickbayReady() ? ' Lose and they take all your Berry, but your sick bay saves everybody. After that, it needs a refit.' : text);
+tune('lossWarning', (text, place) => isDeadly(place) && sickbayReady() ? ` Lose and they take ${berryAtRisk()}, but your sick bay saves everybody. After that, it needs a refit.` : text);
 on('lose', ({ rescue, view }) => {
   if (rescue !== 'sickbay') return;
   hasRoom('sickbay').used = true;
