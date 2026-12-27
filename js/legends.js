@@ -358,7 +358,7 @@ on('retreat', ({ place, enemy }) => {
 
 // Wer die Seite im Kampf schließt, hat sich zurückgezogen. Ein Schiff findet js/tactics.js selbst, alle anderen stehen in keiner Liste.
 on('leftFight', name => {
-  const id = LEGEND_IDS.find(id => name === LEGENDS[id].name || name === `Crew of ${LEGENDS[id].name}`), r = game.legends[id], lost = Math.floor(game.berry * RETREAT_COST);
+  const id = LEGEND_IDS.find(id => name === LEGENDS[id].name || name === `Crew of ${LEGENDS[id].name}`), r = game.legends[id], lost = Math.floor(game.berry * retreatCost());
   if (!r) return;
   r.lostAtk = fullCrewAtk();
   if (legendShip(id)) return;

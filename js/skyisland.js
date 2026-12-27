@@ -24,7 +24,7 @@ saveChecks.push((g, { num }) => {
 
 // ---------- Der Weg nach oben ----------
 // Geerbte Steine zählen wie in der Library erst, wenn man bei ihnen war
-const skyStone = () => readStones().length > 0 || redsRead() > 0;
+const skyStone = () => readStones().length > 0 || game.islands.some(i => i.red === 'read' && (!i.inherited || i.visited));
 const upfallNear = () => game.sightings.some(s => s.kind === 'upfall');
 on('tick', passed => {
   const s = game.sky;
