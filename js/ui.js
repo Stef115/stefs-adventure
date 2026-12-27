@@ -9,17 +9,24 @@ function showMessage(text) {
 }
 
 // Kurzes Pop-up oben, verschwindet von selbst. Kommen mehrere Meldungen kurz nacheinander, stehen sie untereinander,
-// damit keine eine andere verdeckt. Geht ein Fenster auf, warten sie, bis es wieder zu ist.
-const TOASTS_MAX = 3;
-let toasts = [];                 // [{ text, ms, line, timer }], die neueste zuletzt
+// damit keine eine andere verdeckt. Was nicht mehr hinpasst, wartet, bis Platz ist. Geht ein Fenster auf, warten sie, bis es wieder zu ist.
+const TOASTS_MAX = 3, TOASTS_WAITING = 5;
+let toasts = [];                 // [{ text, ms, line, timer }], die neueste zuletzt, line.hidden = wartet noch
+const waitingToasts = () => toasts.filter(t => t.line.hidden), toastsFull = () => toasts.length - waitingToasts().length >= TOASTS_MAX;
 function showToast(text, ms = 3500) {
-  for (const old of [...toasts.filter(t => t.text === text), ...toasts.slice(0, Math.max(0, toasts.length - TOASTS_MAX + 1))]) removeToast(old);
-  const line = document.createElement('p'), toast = { text, line, ms: ms + 1500 * toasts.length };      // mehr zu lesen, mehr Zeit
+  for (const old of toasts.filter(t => t.text === text)) removeToast(old);
+  const line = document.createElement('p'), toast = { text, line, ms: ms + 1500 * (toasts.length - waitingToasts().length) };      // mehr zu lesen, mehr Zeit
   line.textContent = text;
+  line.hidden = true;
   $('toast').append(line);
   toasts.push(toast);
-  toast.timer = setTimeout(() => removeToast(toast), toast.ms);
+  if (!toastsFull()) startToast(toast);
+  else if (waitingToasts().length > TOASTS_WAITING) removeToast(waitingToasts()[0]);
   liftToasts();
+}
+function startToast(toast) {
+  toast.line.hidden = false;
+  toast.timer = setTimeout(() => { removeToast(toast); if (!$('dialog').open) releaseToasts(); }, toast.ms);
 }
 function removeToast(toast) {
   clearTimeout(toast.timer);
@@ -40,10 +47,9 @@ function holdToasts() {
   $('toast').hidden = true;
 }
 function releaseToasts() {
-  for (const toast of toasts.filter(t => t.line.hidden)) {
-    toast.line.hidden = false;
-    toast.timer = setTimeout(() => removeToast(toast), toast.ms);
-  }
+  const waiting = waitingToasts();
+  if (!waiting.length || toastsFull()) return;
+  for (const toast of waiting) if (!toastsFull()) startToast(toast);
   liftToasts();
 }
 
@@ -77,7 +83,16 @@ function ask({ title, text = '', content, buttons, mustChoose = false }) {
   const first = $('dialogButtons').querySelector('button');
   if (first) first.focus({ preventScroll: true });
   $('dialog').scrollTop = 0;      // langer Inhalt soll oben anfangen
+  measureDialog();
 }
+// Passt nicht alles ins Fenster, bleiben die Knöpfe unten stehen (long), und ein Hinweis zeigt, dass es weitergeht (more)
+function measureDialog() {
+  const { classList, scrollHeight, clientHeight, scrollTop } = $('dialog'), long = scrollHeight > clientHeight + 1;
+  classList.toggle('long', long);
+  classList.toggle('more', long && scrollTop + clientHeight < scrollHeight - 30);
+}
+$('dialog').addEventListener('scroll', measureDialog, { passive: true });
+if (window.ResizeObserver) { const watch = new ResizeObserver(measureDialog); for (const id of ['dialog', 'dialogContent']) watch.observe($(id)); }
 $('dialog').onclose = () => {
   if (mustAnswer() && !$('dialog').open) $('dialog').showModal();
   if ($('dialog').open) return;
@@ -131,7 +146,7 @@ function crewStats(berry, atk, bounty) {
     cell.append(element('div', 'label', label), element('b', style, value));
     row.append(cell);
   }
-  return bounty ? [row, element('p', 'bounty', `Total bounty: ${formatBerry(bounty)}`)] : [row];
+  return bounty ? [row, element('p', 'bounty', `Total bounty: ${plainNumber(bounty)}`)] : [row];
 }
 // Rolle, z. B. "Cook"; beim Captain steht seine besondere Rolle dahinter, falls er eine hat
 function roleTag(role, isCaptain) {
@@ -164,7 +179,7 @@ function personName(person, isCaptain = false, marine = false) {
 function personAtk(person) {
   const cell = element('div', 'atk', `${fullAtk(person).toLocaleString('en-US')} ATK`);
   const { atk, haki = [], fruit, weapon } = person;
-  const sum = atk + (haki.length ? ` × ${2 ** haki.length}` : '') + (fruit ? ` + ${FRUITS[fruit].atk}` : '') + (weapon ? ` + ${weapon.atk}` : '');
+  const sum = atk.toLocaleString('en-US') + (haki.length ? ` × ${2 ** haki.length}` : '') + (fruit ? ` + ${FRUITS[fruit].atk}` : '') + (weapon ? ` + ${weapon.atk}` : '');
   if (haki.length || fruit || weapon) cell.append(element('div', 'atkSum', sum));
   return cell;
 }
@@ -194,15 +209,16 @@ function trainingBar() {
 }
 function showCrew(shown) { keepFocus($('crewPanel'), () => drawCrew(shown)); }
 // Klappt einen Bereich des Crew-Fensters auf und zeigt ihn
-function openCrewPart(id) {
+function openCrewPart(id) { showCrewPart($(id).closest('details')); }
+function showCrewPart(part) {
   showCrew(game);
-  const part = $(id).closest('details');
+  emit('crewPart', part);
   part.open = true;
   part.scrollIntoView({ block: 'nearest' });
 }
 function drawCrew({ crew, berry, shipLevel }) {
   $('crewTitle').textContent = crew.name;
-  $('crewStats').replaceChildren(...crewStats(berry, crewAtk(), sumBounty(tuned('crewPeople', crew.members))));
+  $('crewStats').replaceChildren(...crewStats(berry, crewAtk()));
   $('inventoryTitle').textContent = `Inventory (${game.inventory.length + game.maps.length})`;
   $('inventory').replaceChildren(...inventoryRows());
   const own = myTerritories().length, attacked = attackedIslands().length;
@@ -210,7 +226,7 @@ function drawCrew({ crew, berry, shipLevel }) {
   $('territories').replaceChildren(...territoryRows());
   const { count, atk } = crew.deckhands;
   $('deckhands').hidden = !count;
-  $('deckhands').replaceChildren(element('span', '', `Lower tier members: ${count}`), element('span', '', `${atk} ATK`));
+  $('deckhands').replaceChildren(element('span', '', `Lower tier members: ${count}`), element('span', '', `${atk.toLocaleString('en-US')} ATK`));
   $('rolesTitle').textContent = `Abilities (${Object.keys(ROLES).filter(hasRole).length} of ${Object.keys(ROLES).length})`;
   const active = Object.keys(ROLES).filter(hasRole);
   $('crewRoles').replaceChildren(...(active.length ? active.map(role =>

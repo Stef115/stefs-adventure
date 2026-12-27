@@ -289,6 +289,8 @@ on('crewWindow', () => {
     const head = element('div', 'personHead');
     head.append(element('b', 'rankName', RANKS[rank].name), element('b', 'rankBounty', plainNumber(bounty)));
     parts.push(head, ...rankBar());
+    const all = sumBounty(tuned('crewPeople', game.crew.members));
+    if (all > bounty) parts.push(element('p', 'label', `Your whole crew together: ${plainNumber(all)}`));
   }
   const more = element('details'), title = element('summary', '', 'What ranks do');
   more.open = rankOpen;

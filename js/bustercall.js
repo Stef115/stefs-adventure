@@ -314,7 +314,7 @@ function helpLines(division, phase, atk) {
 const whyBusy = division => division.repair ? 'needs repairs' : 'is away';
 function openFort(n, focus) {
   chosenFort = n;
-  const { name, chief, share, least, fame, prize } = BUSTER_FORTS[n], f = game.buster.forts[n], here = planOpen(n);
+  const { name, chief, share, least, fame, prize } = BUSTER_FORTS[n], f = game.buster.forts[n], here = planOpen(n), about = share => share < .01 || share > .99 ? '' : 'about ';
   releaseKeys();
   if (f.won) return ask({ title: name, text: `You took this fortress from ${chief}, against ten warships. ${prize}`, content: busterPicture(n, () => ({ there: 0 })), buttons: [{ label: 'Continue' }] });
   busterPlan = busterPlan.map(d => (canFightCall(game.divisions[d]) ? d : null));
@@ -327,19 +327,21 @@ function openFort(n, focus) {
       openFort(n, `${phase}-${d}`);
     };
     crews.append(...[null, ...game.divisions.keys()].map(d => {
-      const division = game.divisions[d], able = d === null || canFightCall(division), b = button(d === null ? 'Alone' : DIVISION_NAMES[d], able, () => choose(d));
+      const division = game.divisions[d], able = d === null || canFightCall(division), b = button(d === null ? 'Alone' : game.divisions.length > 1 ? DIVISION_NAMES[d].split(' ')[0] : DIVISION_NAMES[d], able, () => choose(d));
       b.className = busterPlan[phase] === d ? 'picked' : '';
       b.setAttribute('aria-pressed', busterPlan[phase] === d);
       b.dataset.crew = `${phase}-${d}`;
+      if (d !== null) b.setAttribute('aria-label', `With your ${DIVISION_NAMES[d]}`);
       if (d !== null) b.title = able ? `${divisionAtk(division).toLocaleString('en-US')} ATK, led by ${division.members[0].name}` : `${DIVISION_NAMES[d]} ${whyBusy(division)}.`;
       return b;
     }));
-    card.append(element('div', 'label', `Phase ${phase + 1}`), element('b', '', title), element('div', 'label', phase === 2 ? `1 ship, ${chief}` : `${ships} warships`), ...(game.divisions.length ? [crews] : []), ...helpLines(game.divisions[busterPlan[phase]], phase, atk));
+    card.append(element('div', 'label', `Phase ${phase + 1}`), element('b', '', title), element('div', 'label', `${ships} ${ships === 1 ? 'warship' : 'warships'}`), ...(game.divisions.length ? [crews] : []), ...helpLines(game.divisions[busterPlan[phase]], phase, atk));
     return card;
   }));
   const chance = element('p', 'busterOdds'), sent = busterPlan.some(d => d !== null);
-  chance.append('Your chance to beat all three phases is about ', element('b', odds[2] >= .5 ? 'win' : 'loss', oddsText(odds[2])), `, if you follow your lookout. Phase 1: ${oddsText(odds[0])}, phase 2: ${oddsText(odds[1])}.`);
-  view.append(busterPicture(n, () => ({ helpers: busterPlan.filter(d => d !== null) })), cards, chance,
+  chance.append(`Your chance to beat all three phases is ${about(odds[2])}`, element('b', odds[2] >= .5 ? 'win' : 'loss', oddsText(odds[2])), `, if you follow your lookout. Phase 1: ${oddsText(odds[0])}, phase 2: ${oddsText(odds[1])}.`);
+  view.append(busterPicture(n, () => ({ helpers: busterPlan.filter(d => d !== null) })), chance,
+    ...(game.divisions.length ? [element('p', 'label', 'Choose for each phase: fight it alone, or let a Division help.')] : []), cards,
     element('p', 'label', 'Your health, spirit and used special moves carry over from phase to phase. All marines carry Seastone: Devil Fruit moves cost 1 spirit more.'),
     element('p', 'label', `${game.divisions.length ? `A Division that fights needs repairs afterwards${sent ? '' : ', but nobody dies'}. Until then, it does not guard your islands.` : 'You have no Divisions yet. Found one in the crew window, and it can take care of a phase for you.'}`),
     element('p', '', `Win: up to ${plainNumber(roundFame(fame))} bounty${f.held ? `, your ${formatBerry(f.held)} back` : ''}, and for good: ${prize}`),
@@ -347,7 +349,7 @@ function openFort(n, focus) {
   reopenFight = () => openFort(n);
   ask({
     title: `${name}, a marine fortress`,
-    text: `Attack it, and it answers with a Buster Call: ten warships at once. Together they have ${atk.toLocaleString('en-US')} ATK (${atk > least ? `${share}% of yours` : 'the least they send'}), your crew has ${crewAtk().toLocaleString('en-US')}.${here ? '' : ' Sail there to attack.'}`,
+    text: `Attack it, and ${chief} answers with a Buster Call: ten warships at once. Together they have ${atk.toLocaleString('en-US')} ATK (${atk > least ? `${share}% of yours` : 'the least they send'}), your crew has ${crewAtk().toLocaleString('en-US')}.${here ? '' : ' Sail there to attack.'}`,
     content: view, buttons: here ? [{ label: 'Attack the fortress', action: () => prepareCall(n) }, { label: 'Leave' }] : [{ label: 'Close' }],
   });
   if (focus) view.querySelector(`[data-crew="${focus}"]`)?.focus({ preventScroll: true });
@@ -406,7 +408,7 @@ function showPause() {
     fightPhase();
   };
   state.append(element('b', '', `Health ${carry.us} / 100`), element('b', '', `Spirit ${'●'.repeat(carry.spirit)}${'○'.repeat(SPIRIT_MAX - carry.spirit)}`));
-  box.append(element('div', 'label', `Next: phase ${next + 1} of 3`), element('b', '', name), element('div', 'label', next === 2 ? `1 ship, ${BUSTER_FORTS[fort].chief}` : `${ships} warships`), ...helpLines(game.divisions[plan[next]], next, call.atk));
+  box.append(element('div', 'label', `Next: phase ${next + 1} of 3`), element('b', '', name), element('div', 'label', `${ships} ${ships === 1 ? 'warship' : 'warships'}`), ...helpLines(game.divisions[plan[next]], next, call.atk));
   view.append(busterPicture(fort, () => ({ beaten: shipsBefore(next), helpers: plan.slice(next).filter(d => d !== null) })), state, box, element('p', 'busterOdds', 'The smoke gives you a moment. What do you do with it?'));
   ask({ title: `${['Four', 'Nine'][phase]} warships down!`, content: view, mustChoose: true, buttons: [
     { label: `Patch up: +${BUSTER_PATCH} health`, action: go(c => { c.us = Math.min(100, c.us + BUSTER_PATCH); }) },
@@ -517,7 +519,7 @@ busterTitle.id = 'busterTitle';
 }
 on('crewWindow', () => {
   busterTitle.parentNode.hidden = !shows('buster');
-  busterTitle.textContent = `Marine fortresses (${fortsWon()} of ${BUSTER_FORTS.length} taken)`;
+  busterTitle.textContent = `Marine fortresses (${fortsWon()} of ${BUSTER_FORTS.length})`;
   const grid = element('div', 'albumGrid busterGrid');
   grid.append(...BUSTER_FORTS.map(({ name, prize }, n) => {
     const f = game.buster.forts[n], b = button('', true, () => openFort(n));

@@ -118,5 +118,5 @@ function changeFlag() {
 on('crewWindow', () => {
   const b = button('Change flag', true, changeFlag);
   b.className = 'demote flagButton';
-  $('crewStats').append(b);
+  $('crewTitle').append(b);
 });

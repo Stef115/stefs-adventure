@@ -294,6 +294,7 @@ on('drawOver', (g, camX, camY, now) => {
       ships.push([...lanternSpot(game.shipLevel, anim.view, anim.flip, camera.shipX * TILE - camX, camera.shipY * TILE - camY), 130 + game.shipLevel * 18]);
       ships.forEach(([x, y, r], n) => { const swing = still ? 0 : Math.sin(now / 320 + n * 2) * .05; glow('warm', x, y, r, lamp * (n === ships.length - 1 ? .85 : .6) + swing * lamp); lamps.push([x - 1, y - 1, 3, 3, 'warm', 1]); halos.push([x, y, 34]); });
       for (const s of game.sightings) glow('warm', s.x * TILE - camX + 16, s.y * TILE - camY + 16, 46, lamp * .6);      // Treibgut bleibt auch nachts zu finden
+      emit('signLights', (x, y, r) => glow('warm', x, y, r, lamp * .75), camX, camY);
     }
     g.drawImage(lightMap, 0, 0, w * LIGHT_SCALE, h * LIGHT_SCALE);
     // warmer Schein, denn auf blauem Wasser allein sähe das Licht kalt aus

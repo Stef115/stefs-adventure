@@ -652,3 +652,35 @@ body:has(#skyPanel:not([hidden])):not(:has(dialog[open])) #toast { inset: auto a
 dialog:has(.busterView) { width: min(640px, calc(100vw - 32px)); }
 @media (max-height: 780px) { .busterPicture { height: 118px; object-fit: cover; object-position: 50% 60%; } }
 @media (max-width: 620px) { .busterPhases { grid-template-columns: 1fr; } }
+
+/* Lange Fenster: die Knöpfe bleiben unten stehen, darüber ein Hinweis, solange es weitergeht (measureDialog in js/ui.js) */
+dialog.long #dialogContent { margin-bottom: 14px; }
+dialog.long #dialogButtons {
+  position: sticky; bottom: -24px; z-index: 2; margin: 0 -24px -24px; padding: 12px 24px 18px;
+  background: #0b2239; border-top: 1px solid var(--gold-dark); box-shadow: 0 -8px 14px rgba(4, 12, 22, .55);
+}
+dialog.long.more #dialogButtons::before {
+  content: 'More below \25BC'; position: absolute; left: 50%; bottom: 100%; padding: 2px 12px; transform: translateX(-50%);
+  background: #0b2239; border: 1px solid var(--gold-dark); border-bottom: 0; border-radius: 4px 4px 0 0; font-size: 12px; color: #ffe14d; pointer-events: none;
+}
+
+/* Crew-Fenster in Seiten (js/crewtabs.js) */
+#crewTitle .demote { margin-left: 12px; vertical-align: 3px; text-shadow: none; }
+.crewTabs button { flex: 1 1 auto; font-size: 14px; }
+.crewTabs .warning { color: #ffb0a0; }
+.crewPage > :first-child, #crewPanel .crewPage > details:first-child > summary { margin-top: 0; }
+
+/* Wenig Höhe: Bilder oben und unten beschnitten, damit die Knöpfe ohne Scrollen zu sehen sind */
+@media (max-height: 820px) { #skyPanel .townPicture { width: 100%; height: 150px; object-fit: cover; object-position: 50% 60%; } }
+@media (max-height: 760px) {
+  #skyPanel .townPicture { height: 96px; } #homePanel .townPicture { height: 170px; object-fit: cover; object-position: 50% 80%; }
+  .skyFace { width: 56px; height: 48px; } .skyGains { margin: 4px 0; line-height: 1.3; }
+  .busterPicture { height: 90px; }
+}
+
+/* Schmale Fenster: Minikarte kleiner, Knöpfe in zwei Reihen, Hinweis und Meldung nicht übereinander */
+@media (max-width: 940px) {
+  #minimap { width: 176px; height: 137px; }
+  .hudButtons { flex-wrap: wrap; max-width: 190px; }
+  #toast { max-width: min(460px, calc(100vw - 24px)); padding: 10px 16px; }
+}

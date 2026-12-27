@@ -910,7 +910,7 @@ function buildingCard(type) {
   const stars = element('span', 'levels', '●'.repeat(level) + '○'.repeat(TOWN_LEVELS - level));
   stars.setAttribute('aria-label', `Level ${level} of ${TOWN_LEVELS}`);
   head.append(icon(type), element('b', 'personName', name), stars);
-  card.append(head, element('p', '', level ? effect(level) + (type === 'forge' && forgedAtk() ? ` Now: +${forgedAtk()} ATK.` : '') : effect(1)));
+  card.append(head, element('p', '', level ? effect(level) + (type === 'forge' && forgedAtk() ? ` Now: +${forgedAtk().toLocaleString('en-US')} ATK.` : '') : effect(1)));
   card.append(...tuned('buildingLines', [], type));
   if (home.carried === type) card.append(element('p', 'label', 'Brought along: needs no plot and no goods.'));
   if (level === TOWN_LEVELS) { card.append(element('p', 'win', 'Highest level')); return card; }

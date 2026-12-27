@@ -424,7 +424,7 @@ function divisionDetails(division) {
     ...(locked ? [element('p', 'label', 'Nobody can join or leave until they are back.')] : crewIsFull() ? [element('p', 'label', 'Your own ship is full, so nobody can come back.')]
       : members.some(m => m.legend && !mayBoard(m)) ? [element('p', 'label', 'Your ship has no room for another legend, so the legends here cannot come back.')] : []),
     crewRows,
-    ...(deckhands.count ? [element('p', '', `Lower tier members: ${deckhands.count} (${deckhands.atk} ATK, ${deckhands.atk * GUARD_DECKHAND_FACTOR} on guard)`), tierRow('Send back', deckhands, crew.deckhands)] : []),
+    ...(deckhands.count ? [element('p', '', `Lower tier members: ${deckhands.count} (${deckhands.atk.toLocaleString('en-US')} ATK, ${(deckhands.atk * GUARD_DECKHAND_FACTOR).toLocaleString('en-US')} on guard)`), tierRow('Send back', deckhands, crew.deckhands)] : []),
     element('h3', '', 'On your ship'),
     ...(crew.deckhands.count ? [element('p', '', `Lower tier members: ${crew.deckhands.count}. On guard, they count ${GUARD_DECKHAND_FACTOR} times.`), tierRow('Send', crew.deckhands, deckhands)] : []),
     ...(full ? [element('p', 'warning', 'The Division is full. Lower tier members need no room.')] : []),
@@ -520,16 +520,18 @@ on('hud', () => {
 });
 on('crewWindow', () => {
   hideDivisions();
-  divisionRows.hidden = divisionLabel.hidden = !shows('divisions');
+  divisionBox.hidden = !shows('divisions');
   const deal = element('div', 'deal'), { length } = game.divisions;
+  divisionLabel.textContent = `Divisions (${length})`;
   deal.append(button(length ? `Command ${yourDivisions()}` : 'Found a Division', true, () => openDivisions()));
   divisionRows.replaceChildren(...(length ? game.divisions.map(division => element('p', '', `${DIVISION_NAMES[game.divisions.indexOf(division)]}: ${division.members.length
     ? `${plural(division.members.length, 'member')}${division.deckhands.count ? ` and ${division.deckhands.count} lower tier` : ''}, ${divisionAtk(division).toLocaleString('en-US')} ATK` : 'no commander yet'}`))
     : [element('p', '', 'None yet. A Division guards all your islands and conquers new ones.')]), deal);
 });
-const divisionRows = element('div'), divisionLabel = element('div', 'label', 'Divisions');
+const divisionBox = element('details'), divisionRows = element('div'), divisionLabel = element('summary');
 divisionRows.id = 'divisionRows';
-$('territories').after(divisionLabel, divisionRows);
+divisionBox.append(divisionLabel, divisionRows);
+$('territories').closest('details').before(divisionBox);
 tune('crewPeople', people => [...people, ...divisionPeople(game)]);      // für das Kopfgeld der ganzen Crew
 
 // Direkt vom Fenster einer Insel aus losschicken
@@ -548,15 +550,19 @@ on('place', place => {
   else $('placeInfo').append(deal);
 });
 
+// Wo die Schiffe der Divisions gerade zu sehen sind: [[Division, { x, y, w, h }]] in Tiles
+const divisionSpots = () => game.divisions.flatMap(division => {
+  const { order, ship } = division, island = order?.target && islandNamed(order.target);
+  if (!island) return [];
+  const { x, y } = islandBox(island), { w, h } = SHIPS[ship], far = Math.min(1, order.left / ORDERS[order.type].time(island, division));
+  return [[division, { x: x - w - far * 3, y, w, h }]];
+});
 // Das Schiff der Division liegt an der Insel, um die sie sich gerade kümmert, und kommt ihr dabei immer näher
 on('drawMap', (g, camX, camY, now) => {
-  for (const [n, division] of game.divisions.entries()) {
-    const { order, ship } = division, island = order?.target && islandNamed(order.target);
-    if (!island) continue;
-    const { x, y } = islandBox(island), { w } = SHIPS[ship], far = Math.min(1, order.left / ORDERS[order.type].time(island, division));
-    const px = (x - w - far * 3) * TILE - camX, py = y * TILE - camY;
-    drawShip('fleet', ship, 'side', false, px, py, now, false, 2);
-    emit('divisionShip', g, n, px, py, w * TILE, now);
+  for (const [division, { x, y, w }] of divisionSpots()) {
+    const px = x * TILE - camX, py = y * TILE - camY;
+    drawShip('fleet', division.ship, 'side', false, px, py, now, false, 2);
+    emit('divisionShip', g, game.divisions.indexOf(division), px, py, w * TILE, now);
   }
 });
 
