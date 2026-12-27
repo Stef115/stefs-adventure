@@ -243,7 +243,7 @@ function meetLegend(id) {
   playSound(first ? 'magic' : 'spot');
   const foe = duel ? legendFoe(id) : null, chance = foe && Math.round(battleChance(foe) * 100), who = pronoun(id), facts = element('div', 'legendFacts');
   facts.append(...legendAbout(id));
-  if (duel && can) facts.append(element('p', '', `${place === 'ship' ? 'This fight' : 'A duel'}: ${sumAtk(foe.crew)} ATK against your ${crewAtk()}. ${chanceText(chance)}`),
+  if (duel && can) facts.append(element('p', '', `${place === 'ship' ? 'This fight' : 'A duel'}: ${sumAtk(foe.crew).toLocaleString('en-US')} ATK against your ${crewAtk().toLocaleString('en-US')}. ${chanceText(chance)}`),
     element('p', 'label', `Lose and it costs you ${LEGEND_TOLL * 100}% of your Berry, but nobody dies.`), ...threatBox(foe));
   if (duel && !can) facts.append(element('p', 'warning', `${LEGENDS[id].name} beat you. ${rematchText(ship || r)}`));
   if (ready && problem) facts.append(element('p', 'warning', problem));
@@ -562,6 +562,7 @@ legendTitle.id = 'legendsTitle';
 }
 on('crewWindow', () => {
   const met = LEGEND_IDS.filter(id => game.legends[id].met).length;
+  legendTitle.parentNode.hidden = !shows('legends');
   legendTitle.textContent = `Legends (${met} of ${LEGEND_IDS.length} met)`;
   legendAlbum.replaceChildren(element('p', 'label', `Aboard: ${legendsAboard()} of ${LEGENDS_ABOARD}. Click somebody to learn more.`), ...game.crew.members.filter(m => m.legend).map(m => giftLine(m.legend, true)), albumPages());
   for (const row of $('crewMembers').children) if (row.member.legend) row.querySelector('.demote').textContent = 'Let go';

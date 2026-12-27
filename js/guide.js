@@ -1,0 +1,109 @@
+// ---------- Einführung: Neues erscheint erst, wenn es zählt, und wird genau einmal kurz erklärt ----------
+// game.told = Schlüssel aus TIPS, die der Spieler schon kennt, dazu 'inventory' und 'territories', sobald es dort etwas zu sehen gab.
+// Hinweise sind ein kleines Feld unten rechts. Es hält das Spiel nicht an, und es kommt immer nur einer, mit Pause bis zum nächsten.
+// Alte Spielstände: was schon benutzt wird (used), gilt als bekannt.
+// Ohne diese Datei ist alles von Anfang an zu sehen, siehe shows() in js/ui.js.
+const TIP_FIRST_MS = 12e3, TIP_PAUSE_MS = 60e3;      // Spielzeit bis zum ersten Hinweis nach dem Laden und zwischen zweien
+const TIP_SHOWN_MS = 45e3;                           // danach verschwindet er von selbst
+const TIPS = {
+  attack: {
+    title: 'Your island is under attack', used: g => g.divisions.length > 0, when: () => attackedIslands().length > 0 && !guardAtk(),
+    text: 'It earns nothing until you sail there and beat the attackers. A Division could guard all your islands for you.',
+  },
+  division: {
+    title: 'You can found a Division', used: g => g.divisions.length > 0, when: () => !divisionHud.hidden,
+    text: 'A second ship with its own crew. It guards all your islands, or it sails out and conquers new ones for you.', show: () => openDivisions(),
+  },
+  home: {
+    title: 'You can found a home port', used: g => !!g.home || !!g.homePack || g.oldHomes.length > 0, when: () => !homeButton.hidden,
+    text: 'One of your islands can grow into a town that brings strong people, rare goods and better weapons. You choose it only once in each sea.', show: () => openHome(),
+  },
+  legends: {
+    title: 'Legends', used: g => Object.values(g.legends).some(r => r.met), when: () => shows('legends'),
+    text: 'Famous people travel these seas. Each has a gift that nobody else has, and may join you if you earn it.', show: () => showGuidePart($('legendsTitle')),
+  },
+  fruits: {
+    title: 'A Devil Fruit with a name', used: g => ownPeople(g).some(m => m.mastery || m.awake), when: () => ownPeople(game).some(m => m.power),
+    text: 'It exists only once and has its own special move. Win fights round by round with that move, and one day the fruit awakens.', show: () => showGuidePart(powerBox.firstChild),
+  },
+  rooms: {
+    title: 'Space for a ship room', used: g => g.rooms.length > 0, when: () => roomSlots(game) > 0,
+    text: 'Every shipyard can build a room into your ship now. They are expensive, so take your time.',
+  },
+};
+
+on('game', g => { g.told ??= Object.keys(TIPS).filter(id => TIPS[id].used(g)); });
+saveChecks.push((g, { list, text }) => list(g.told) && g.told.length <= 50 && g.told.every(id => text(id) && id.length <= 20));
+const isTold = id => game.told.includes(id);
+function markTold(id) {
+  if (isTold(id)) return;
+  game.told.push(id);
+  unsaved = true;
+}
+
+// ---------- Was schon zu sehen ist ----------
+const GUIDE_SHOWS = {
+  inventory: () => game.inventory.length + game.maps.length > 0,
+  territories: () => myTerritories().length > 0 || shows('divisions'),       // dort steht auch die Division
+  ranks: () => !!game.wanted,
+  divisions: () => game.divisions.length > 0 || isTold('division') || myTerritories().length > 0 || game.berry >= DIVISION_PRICES[0],
+  home: () => !!game.home || !!game.homePack || game.oldHomes.length > 0 || isTold('home') || myTerritories().length > 1,
+  legends: () => Object.values(game.legends).some(r => r.met || r.heard),
+};
+tune('shows', (shown, id) => shown && (isTold(id) || GUIDE_SHOWS[id]()));
+on('crewWindow', () => {
+  for (const id of ['inventory', 'territories']) {
+    if (GUIDE_SHOWS[id]()) markTold(id);
+    $(id).closest('details').hidden = !shows(id);
+  }
+});
+
+// ---------- Hinweise ----------
+const tipBox = element('div', 'box');
+tipBox.id = 'tip';
+tipBox.hidden = true;
+tipBox.setAttribute('role', 'status');
+$('msg').after(tipBox);
+let tipShown = null, tipWait = 0;
+function closeTip() {
+  if (tipShown) markTold(tipShown);
+  tipShown = null;
+  tipBox.hidden = true;
+  tipWait = TIP_PAUSE_MS;
+}
+function showTip(id) {
+  const { title, text, show } = TIPS[id], deal = element('div', 'deal');
+  if (show) deal.append(button('Show me', true, () => { playSound('click'); closeTip(); show(); }));
+  deal.append(button('Got it', true, () => { playSound('click'); closeTip(); }));
+  tipBox.replaceChildren(element('b', '', title), element('p', '', text), deal);
+  tipBox.hidden = false;
+  tipShown = id;
+  tipWait = TIP_SHOWN_MS;
+}
+function showGuidePart(title) {
+  showCrew(game);
+  const part = title.closest('details');
+  part.open = true;
+  part.scrollIntoView({ block: 'nearest' });
+}
+on('start', () => { tipShown = null; tipBox.hidden = true; tipWait = TIP_FIRST_MS; });
+on('tick', passed => {
+  tipWait -= passed;
+  // Hat er es inzwischen selbst entdeckt, braucht es keinen Hinweis mehr
+  for (const id of Object.keys(TIPS)) if (!isTold(id) && TIPS[id].used(game)) { if (tipShown === id) closeTip(); else markTold(id); }
+  if (tipShown) { if (tipWait <= 0) closeTip(); return; }
+  if (tipWait > 0 || !quietNow()) return;
+  const next = Object.keys(TIPS).find(id => !isTold(id) && TIPS[id].when());
+  if (next) showTip(next);
+});
+
+// ---------- Warum ein Knopf grau ist ----------
+// Der Text erscheint, wenn die Maus darauf zeigt
+function explainPrices(box) {
+  for (const b of box.querySelectorAll('button:disabled:not([title])')) {
+    const price = Number(b.textContent.match(/([\d,]+) Berry/)?.[1].replace(/,/g, ''));
+    if (price > game.berry) b.title = `You need ${formatBerry(price - game.berry)} more.`;
+  }
+}
+on('place', () => explainPrices($('placeInfo')));
+on('tick', () => { if (!homePanel.hidden) explainPrices(homePanel); });

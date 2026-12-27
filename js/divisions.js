@@ -370,7 +370,8 @@ function divisionDetails(division) {
   return [
     picture, ...(repair ? repairStatus(division) : order.type === 'conquer' ? conquerStatus(division) : guardStatus(division)),
     element('h3', '', `Members: ${members.length} of ${SHIPS[ship].crew}`),
-    ...(locked ? [element('p', 'label', 'Nobody can join or leave until they are back.')] : crewIsFull() ? [element('p', 'label', 'Your own ship is full, so nobody can come back.')] : []),
+    ...(locked ? [element('p', 'label', 'Nobody can join or leave until they are back.')] : crewIsFull() ? [element('p', 'label', 'Your own ship is full, so nobody can come back.')]
+      : members.some(m => !mayBoard(m)) ? [element('p', 'label', 'Your ship has no room for another legend, so the legends here cannot come back.')] : []),
     crewRows,
     ...(deckhands.count ? [element('p', '', `Lower tier members: ${deckhands.count} (${deckhands.atk} ATK, ${deckhands.atk * GUARD_DECKHAND_FACTOR} on guard)`), tierRow('Send back', deckhands, crew.deckhands)] : []),
     element('h3', '', 'On your ship'),
@@ -449,7 +450,7 @@ divisionHud.id = 'divisionHud';
 $('hudAlert').after(divisionHud);
 function updateDivisionHud() {
   const text = game.divisions.length ? game.divisions.map(divisionLine).join('\n') + (freshReports ? ' (new)' : '') : 'Found a Division';
-  divisionHud.hidden = !game.divisions.length && game.berry < DIVISION_PRICES[0];
+  divisionHud.hidden = !game.divisions.length && (game.berry < DIVISION_PRICES[0] || !myTerritories().length);
   if (divisionHud.textContent !== text) divisionHud.textContent = text;
 }
 on('hud', () => {
@@ -458,15 +459,16 @@ on('hud', () => {
 });
 on('crewWindow', () => {
   hideDivisions();
+  divisionRows.hidden = divisionLabel.hidden = !shows('divisions');
   const deal = element('div', 'deal'), { length } = game.divisions;
   deal.append(button(length ? 'Command your Division' : 'Found a Division', true, () => openDivisions()));
   divisionRows.replaceChildren(...(length ? game.divisions.map(division => element('p', '', `${DIVISION_NAMES[game.divisions.indexOf(division)]}: ${division.members.length
     ? `${plural(division.members.length, 'member')}${division.deckhands.count ? ` and ${division.deckhands.count} lower tier` : ''}, ${divisionAtk(division).toLocaleString('en-US')} ATK` : 'no commander yet'}`))
     : [element('p', '', 'None yet. A Division guards all your islands and conquers new ones.')]), deal);
 });
-const divisionRows = element('div');
+const divisionRows = element('div'), divisionLabel = element('div', 'label', 'Divisions');
 divisionRows.id = 'divisionRows';
-$('territories').after(element('div', 'label', 'Divisions'), divisionRows);
+$('territories').after(divisionLabel, divisionRows);
 tune('crewPeople', people => [...people, ...divisionPeople(game)]);      // für das Kopfgeld der ganzen Crew
 
 // Direkt vom Fenster einer Insel aus losschicken
@@ -491,7 +493,7 @@ on('drawMap', (g, camX, camY, now) => {
 });
 
 on('idle', () => {
-  if (!game.guardsMoved || $('dialog').open) return;
+  if (!game.guardsMoved || !quietNow()) return;
   delete game.guardsMoved;
   unsaved = true;
   releaseKeys();

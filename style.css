@@ -92,6 +92,8 @@ body:has(#menu:not([hidden])) :is(#top, #mini, #gameAudio) { visibility: hidden;
   z-index: 2; inset: max(142px, var(--hud, 0px)) auto auto 50%; margin: 0; color: #fff; transform: translateX(-50%); width: max-content; max-width: clamp(280px, calc(100vw - 764px), 460px);
   padding: 12px 20px; text-align: center; border-color: #ffe14d; overflow-wrap: anywhere;
 }
+#toast p { margin: 0; }
+#toast p:not([hidden]) ~ p { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 225, 77, .35); }
 body:has(dialog[open]) #toast { top: 12px; }      /* nicht mitten auf dem offenen Fenster */
 #version { text-shadow: 0 0 3px #000, 0 0 3px #000; position: fixed; z-index: 2; right: 12px; bottom: 8px; font-size: 12px; pointer-events: none; }
 
@@ -109,6 +111,7 @@ dialog {
 dialog::backdrop { background: rgba(4, 12, 22, .6); }
 dialog p { margin: 10px 0 18px; }
 #dialogTitle { padding-bottom: 8px; border-bottom: 2px solid; border-image: linear-gradient(90deg, var(--gold), rgba(124, 90, 32, .5) 70%, transparent) 1; color: #fff3cf; text-shadow: 0 2px rgba(0, 0, 0, .5); }
+#dialogText { white-space: pre-line; }
 #dialogButtons { display: flex; flex-wrap: wrap; gap: 10px; }
 #dialogButtons button { flex: 1 1 40%; padding: 10px 12px; }
 
@@ -136,6 +139,8 @@ button:disabled { background: #33475b; color: #a9b8c6; cursor: default; }
 
 /* Schiffskampf */
 .battle { margin: 12px 0 18px; }
+/* Nach dem schnellen Kampf zählt nur noch das Ergebnis */
+.battle:not(.tactics):has(> .battleResult) > :is(.battleSides, .battleBar) { display: none; }
 .battleSides { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; overflow-wrap: anywhere; }
 .battleSides > :last-child { text-align: right; }
 .battleAtk { font-size: 34px; font-weight: bold; }
@@ -200,6 +205,11 @@ button:disabled { background: #33475b; color: #a9b8c6; cursor: default; }
 #mapBar { left: 50%; bottom: 8px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; white-space: nowrap; }
 #mapBar[hidden] { display: none; }
 .looking #msg { bottom: 64px; }
+#tip { right: 12px; bottom: 42px; width: min(360px, calc(100vw - 24px)); padding: 14px 16px; }
+#tip b { color: #ffe14d; }
+#tip p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; }
+#tip .deal { margin-top: 10px; }
+body:has(#menu:not([hidden])) #tip, body:has(:is(#crewPanel, #divisionPanel, #homePanel):not([hidden])) #tip, .looking #tip { visibility: hidden; }
 .looking #game { cursor: grab; touch-action: none; }
 .looking.dragging #game { cursor: grabbing !important; }
 .looking #game { filter: none !important; }
@@ -256,6 +266,7 @@ button.miniPoster:hover { background: linear-gradient(#fff0cb, #ecd29a); }
 .paperName { font: 12px/1.6 Georgia, serif; letter-spacing: 3px; text-transform: uppercase; border-bottom: 3px double #1f1b16; }
 .paperHead { margin: 6px 0 4px; font: bold 25px/1.1 Georgia, serif; overflow-wrap: anywhere; }
 .paperText { font: 14px/1.35 Georgia, serif; overflow-wrap: anywhere; }
+.rise { overflow-x: clip; }
 .posterWall { position: relative; zoom: .7; }
 .posterWall .poster { position: relative; }
 .posterWall .oldPoster { position: absolute; top: 14px; bottom: 0; left: 50%; margin: 0 0 0 -144px; transform: rotate(-7deg); filter: brightness(.7); }
@@ -275,6 +286,10 @@ button.miniPoster:hover { background: linear-gradient(#fff0cb, #ecd29a); }
 
 /* Kampf Runde für Runde */
 .tactics { margin-bottom: 6px; }
+/* Breiter, damit im Kampf alles ohne Scrollen zu sehen ist. In niedrigen Fenstern zeigt die Szene nur ihre Mitte. */
+dialog:has(.tactics, .picker) { width: min(600px, calc(100vw - 32px)); }
+.tactics .battleScene { display: block; margin: 0 auto 8px; }
+@media (max-height: 780px) { .tactics .battleScene { height: 84px; object-fit: cover; object-position: 50% 70%; } }
 .health { position: relative; height: 18px; margin: 4px 0; border-radius: 3px; overflow: hidden; background: #071626; box-shadow: 0 0 0 1px var(--line), 0 0 0 2px var(--gold-dark); }
 .health div { height: 100%; transition: width .35s; }
 .health.us div { background: linear-gradient(#5aaaf0, #1f629f); }

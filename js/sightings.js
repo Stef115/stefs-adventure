@@ -65,7 +65,7 @@ function spawnSighting(kind) {
 }
 // Auch nachträglich, wenn beim Ankommen gerade ein anderes Fenster aufging
 function checkWater() {
-  if (!game.sightings.length && !game.maps.length) return;
+  if ($('dialog').open || !game.sightings.length && !game.maps.length) return;
   const tiles = shipTiles(game.ship.x, game.ship.y), under = p => tiles.some(([x, y]) => x === p.x && y === p.y);
   const found = game.sightings.find(under);
   if (found) {

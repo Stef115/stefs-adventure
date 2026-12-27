@@ -180,7 +180,7 @@ on('place', place => {
 });
 tune('rematchText', (text, foe) => foe.faction === 'emperor' && foe.strength > WEAKEST_EMPEROR && empireOf(EMPERORS.findIndex(e => e.name === foe.crew[0].name)).held.length
   ? `${text} Or take one of their outposts: a weakened Emperor fights you again at once.` : text);
-tune('newWorldText', text => text + ' Most pirates here serve an Emperor. Take their outposts to weaken that Emperor. When an Emperor falls, the others inherit the outposts that are left and grow stronger.');
+tune('newWorldText', text => text + '\nMost pirates here serve an Emperor. Take their outposts to weaken that Emperor. When an Emperor falls, the others inherit the outposts that are left and grow stronger.');
 
 // ---------- Karte und Minikarte ----------
 const empireArt = EMPIRE_LOOKS.map(({ color, ink, sign }) => {

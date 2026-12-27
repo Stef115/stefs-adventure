@@ -22,7 +22,7 @@ function winChance(theirAtk, ourAtk = crewAtk()) {
 // Marineschiffe haben kein Geld, außer sie haben es einem vorher abgenommen
 const lootText = ({ berry }) => berry ? `Win and you take their ${formatBerry(berry)}.` : 'They carry no money, but winning makes your crew stronger.';
 function lossWarning(place, chance) {
-  if (chance === 1) return ' You are so much stronger that you cannot lose.';
+  if (chance === 1) return '';      // 100% steht schon da
   const special = tuned('lossWarning', '', place);
   if (special) return special;
   if (isDeadly(place) && canUsePotions()) return ` Lose and they take all your Berry, and your Doctor needs ${POTIONS_PER_RESCUE} potions to save you.`;
@@ -47,12 +47,12 @@ function askForBattle(place) {
   ask({
     title: place.crew ? `Attack the ${enemy.name}?` : place.own ? `Defend ${place.name}?` : isEmperor(place) ? `Challenge ${enemy.crew[0].name}?` : `${isMarine(place) ? 'Capture' : 'Free'} ${place.name}?`,
     text: (place.crew ? '' : place.own ? `The ${enemy.name} are attacking your island. ` : isEmperor(place) ? `${enemy.crew[0].name} is one of the four Emperors and rules this island with the ${enemy.name}. ` : `The ${enemy.name} ${isMarine(place) ? 'run a marine base on' : 'have taken'} this island. `)
-      + `Your crew has ${ours} ATK${ours > crewAtk() ? ' together with your Division' : ''}, theirs has ${atk}${place.crew || place.own ? '' : ' with their home advantage'}. ${tuned('battleText', '', place)}${chanceText(Math.round(chance * 100))} `
+      + `Your crew has ${ours.toLocaleString('en-US')} ATK${ours > crewAtk() ? ' together with your Division' : ''}, theirs has ${atk.toLocaleString('en-US')}${place.crew || place.own ? '' : ' with their home advantage'}. ${tuned('battleText', '', place)}${chanceText(Math.round(chance * 100))}\n`
       + `${lootText(enemy)}${lossWarning(place, chance)}`,
-    content: threatBox(place)[0],
+    content: chance < 1 ? threatBox(place)[0] : undefined,
     buttons: [...fightButtons(place, 'Yes, attack'), { label: 'No, leave them' }],
   });
-  if (threatOf(place)) playSound('threat', .5);
+  if (chance < 1 && threatOf(place)) playSound('threat', .5);
 }
 
 // Alle Arten zu kämpfen, andere Dateien können über tune('fightButtons') welche ergänzen
@@ -415,7 +415,7 @@ function winBattle(place, view, share = 1) {
   emit('win', { place, enemy, gained, view, marine, defended, strength });
   ask({
     title: `You beat the ${enemy.name}`,
-    text: `${enemy.berry ? `You took ${formatBerry(enemy.berry)} and your` : 'Your'} crew gained ${gained} ATK.${place.crew ? '' : defended ? ` ${place.name} is safe again!` : ` ${place.name} is yours now and earns ${formatBerry(islandIncome(place))} per minute!`}`,
+    text: `${enemy.berry ? `You took ${formatBerry(enemy.berry)} and your` : 'Your'} crew gained ${gained.toLocaleString('en-US')} ATK.${place.crew ? '' : defended ? ` ${place.name} is safe again!` : ` ${place.name} is yours now and earns ${formatBerry(islandIncome(place))} per minute!`}`,
     content: view,
     mustChoose: true,
     buttons: [{ label: 'Continue' }],
@@ -453,7 +453,7 @@ function offerList(people, prisoners, certain = '') {
       button(`Lower tier: ${lowerTierAtk(person)} ATK`, true, () => decide(person, `Joined as a lower tier member.${weaponKept(person)}`, addDeckhand)));
   function demoteRow(member) {
     const now = fullAtk(member), then = lowerTierAtk(member), sure = confirming === member;
-    const box = row(member, button(sure ? 'Really?' : `Demote: ${now} to ${then} ATK`, true, () => {
+    const box = row(member, button(sure ? 'Really?' : `Demote: ${now.toLocaleString('en-US')} to ${then} ATK`, true, () => {
       confirming = sure ? null : member;
       if (sure) demote(member);
       draw();

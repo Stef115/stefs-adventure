@@ -8,18 +8,43 @@ function showMessage(text) {
   $('msg').hidden = !text;
 }
 
-// Kurzes Pop-up oben, verschwindet von selbst
-let toastTimer;
+// Kurzes Pop-up oben, verschwindet von selbst. Kommen mehrere Meldungen kurz nacheinander, stehen sie untereinander,
+// damit keine eine andere verdeckt. Geht ein Fenster auf, warten sie, bis es wieder zu ist.
+const TOASTS_MAX = 3;
+let toasts = [];                 // [{ text, ms, line, timer }], die neueste zuletzt
 function showToast(text, ms = 3500) {
-  $('toast').textContent = text;
-  $('toast').hidden = false;
-  // Als Popover liegt die Meldung auch über einem offenen Fenster, aber nur, wenn sie danach aufgeht
-  if ($('toast').showPopover) {
-    if ($('toast').matches(':popover-open')) $('toast').hidePopover();
-    $('toast').showPopover();
+  for (const old of [...toasts.filter(t => t.text === text), ...toasts.slice(0, Math.max(0, toasts.length - TOASTS_MAX + 1))]) removeToast(old);
+  const line = document.createElement('p'), toast = { text, line, ms: ms + 1500 * toasts.length };      // mehr zu lesen, mehr Zeit
+  line.textContent = text;
+  $('toast').append(line);
+  toasts.push(toast);
+  toast.timer = setTimeout(() => removeToast(toast), toast.ms);
+  liftToasts();
+}
+function removeToast(toast) {
+  clearTimeout(toast.timer);
+  toast.line.remove();
+  toasts = toasts.filter(t => t !== toast);
+  if (!toasts.some(t => !t.line.hidden)) $('toast').hidden = true;
+}
+function clearToasts() { for (const toast of [...toasts]) removeToast(toast); }
+// Als Popover liegen die Meldungen auch über einem offenen Fenster, aber nur, wenn sie danach aufgehen
+function liftToasts() {
+  $('toast').hidden = !toasts.some(t => !t.line.hidden);
+  if ($('toast').hidden || !$('toast').showPopover) return;
+  if ($('toast').matches(':popover-open')) $('toast').hidePopover();
+  $('toast').showPopover();
+}
+function holdToasts() {
+  for (const { line, timer } of toasts) { clearTimeout(timer); line.hidden = true; }
+  $('toast').hidden = true;
+}
+function releaseToasts() {
+  for (const toast of toasts.filter(t => t.line.hidden)) {
+    toast.line.hidden = false;
+    toast.timer = setTimeout(() => removeToast(toast), toast.ms);
   }
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { $('toast').hidden = true; }, ms);
+  liftToasts();
 }
 
 // ---------- Rückfragen ----------
@@ -46,8 +71,8 @@ function ask({ title, text = '', content, buttons, mustChoose = false }) {
     return button;
   }));
   if (!$('dialog').open) {
+    holdToasts();
     $('dialog').showModal();
-    if ($('toast').showPopover && !$('toast').hidden) { $('toast').hidePopover(); $('toast').showPopover(); }
   }
   const first = $('dialogButtons').querySelector('button');
   if (first) first.focus({ preventScroll: true });
@@ -55,7 +80,16 @@ function ask({ title, text = '', content, buttons, mustChoose = false }) {
 }
 $('dialog').onclose = () => {
   if (mustAnswer() && !$('dialog').open) $('dialog').showModal();
+  if ($('dialog').open) return;
+  dialogClosedAt = performance.now();
+  releaseToasts();
 };
+// Neuigkeiten, auf die niemand wartet (Rang, Steckbrief, erwachte Frucht), kommen erst nach einer Pause, nie Fenster auf Fenster
+const DIALOG_PAUSE_MS = 6000;
+let dialogClosedAt = -1e9;
+const quietNow = () => !$('dialog').open && performance.now() - dialogClosedAt > DIALOG_PAUSE_MS;
+// Ist etwas schon zu sehen, oder wäre es noch zu früh? Das entscheidet js/guide.js.
+const shows = id => tuned('shows', true, id);
 
 // ---------- Info-Fenster ----------
 let shownPlace = null;

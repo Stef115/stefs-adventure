@@ -62,7 +62,7 @@ function askToLeave() {
 function closeGame() {
   game = null;
   closeMap();
-  hidePlace(); hideCrew(); hideDivisions(); hideHome(); showMessage(''); $('toast').hidden = true;
+  hidePlace(); hideCrew(); hideDivisions(); hideHome(); showMessage(''); clearToasts();
   openMenu();
 }
 // Dasselbe Spiel läuft jetzt in einem zweiten Fenster. Dieses hier hört auf, sonst überschreiben sich beide gegenseitig.
@@ -219,7 +219,7 @@ function askForGrandLine(x, y) {
   releaseKeys();
   ask({
     title: 'Sail to the Grand Line?',
-    text: 'The current of Reverse Mountain will carry you onto the Grand Line. There is no way back to the four oceans, and out there the game is over if you lose a battle against pirates or marines. Train your crew before you go! Your crew has ' + crewAtk() + ' ATK.' + territoryWarning(),
+    text: 'The current of Reverse Mountain will carry you onto the Grand Line. There is no way back to the four oceans, and out there the game is over if you lose a battle against pirates or marines.\nYour crew has ' + crewAtk().toLocaleString('en-US') + ' ATK. Train before you go!' + territoryWarning(),
     content: tuned('leaveView', null),
     buttons: [{ label: 'Yes, set sail', action: () => { abandonTerritories(); driftToGrandLine(x, y, true); } }, { label: 'No, turn around' }],
   });
@@ -288,7 +288,7 @@ function welcomeToNewWorld() {
   releaseKeys();
   ask({
     title: 'Welcome to the New World!',
-    text: tuned('newWorldText', `There are no routes here: sail wherever you like and take the islands from the pirates and marines who hold them. They get stronger the further east you go. Four Emperors rule this sea, and each of them guards a red Poneglyph. They are far stronger than everybody else, so train well before you challenge them. If an Archaeologist in your crew reads them all, they show the way to the great treasure.`),
+    text: tuned('newWorldText', `Sail wherever you like and take the islands from the pirates and marines who hold them. They get stronger the further east you go.\nFour Emperors rule this sea, far stronger than everybody else. Each guards a red Poneglyph. If an Archaeologist in your crew reads all four, they show the way to the great treasure.`),
     buttons: [{ label: 'Set sail' }],
   });
 }
@@ -863,12 +863,12 @@ function loop(now) {
   if (game) {
     if (!autopilot.length && !$('dialog').open) tickRespawns(now);
     if (checkOceans && !autopilot.length && !$('dialog').open) {
-      celebrateOcean();
+      if (quietNow()) celebrateOcean();              // sonst bleibt checkOceans gesetzt und es klappt gleich
       if ($('dialog').open) checkOceans = true;      // der Schatz kommt nach diesem Fenster dran
       else findTreasure();
     }
     runEncounter(now);
-    if (becomesWanted() && !autopilot.length && !$('dialog').open) announcePoster();
+    if (becomesWanted() && !autopilot.length && quietNow()) announcePoster();
     if (!autopilot.length && !$('dialog').open && !inEncounter()) emit('idle', now);
     if (now - anim.movedAt >= stepMs() && now >= dockedUntil && !$('dialog').open && !inEncounter()) {
       if (autopilot.length) {

@@ -288,7 +288,6 @@ on('leaveSea', () => {
 on('crown', island => {      // nur bei sehr alten Spielständen: ein Kaiser setzt sich auf die Insel
   if (isHome(island)) { leaveTown(game); hideHome(); unsaved = true; }
 });
-tune('leaveText', text => text + (game.home ? ` ${game.home.name} stays behind as a memory.` : ''));
 tune('leaveView', view => {
   const { home, homePack } = game, box = element('div', 'farewell');
   if (!home) {
@@ -996,7 +995,7 @@ homeButton.id = 'toHome';
 $('toCrew').after(homeButton);
 function updateHomeButton() {
   const { home, homePack } = game, text = home && !homeIsOpen() ? 'Home (attack)' : home && newGuests ? 'Home (new)' : 'Home';
-  homeButton.hidden = !home && !homePack && !myTerritories().length;
+  homeButton.hidden = !home && !homePack && !myTerritories().length || !shows('home');
   homeButton.title = home ? `${home.name}, your home port` : 'Found your home port';
   if (homeButton.textContent !== text) homeButton.textContent = text;
 }
@@ -1009,7 +1008,7 @@ on('dock', island => { if (isHome(island)) hideHome(); });
 on('crewWindow', hideHome);
 on('place', place => {
   if (!homePanel.hidden) hideHome();
-  if (place.crew || !place.own && !game.home) return;
+  if (place.crew || !place.own && !game.home || !shows('home')) return;
   const parts = [], goods = goodsText(place), deal = element('div', 'deal homeDeal');
   if (isHome(place)) {
     $('placeLabel').textContent = place.enemy ? 'Your home port, under attack' : 'Your home port';
@@ -1032,6 +1031,7 @@ homeBox.ontoggle = fillHomeBox;      // Bilder erst malen, wenn man sie sieht
 on('crewWindow', fillHomeBox);
 function fillHomeBox() {
   if (!game) return;
+  homeBox.hidden = !shows('home');
   const { home, oldHomes } = game, deal = element('div', 'deal'), parts = [], island = homeIsland();
   homeBoxTitle.textContent = `Home port${home ? `: ${home.name}` : ''}`;
   if (!homeBox.open) return homeBoxContent.replaceChildren();

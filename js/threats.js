@@ -48,12 +48,13 @@ function battleChance(place, ours = attackAtk(place), own = ownSpecials()) {
 
 // ---------- Anzeige ----------
 // Kasten für das Fenster links, die Nachfrage und die Auswahl; ohne Eigenheit leer
-function threatBox(place) {
+// brief: ohne die Erklärung, die im Fenster davor schon stand
+function threatBox(place, brief = false) {
   const threat = threatOf(place);
   if (!threat) return tuned('threatBox', [], place);
   const own = ownSpecials(), met = threat.met(own), box = element('div', `threat ${met ? 'met' : ''}`);
-  box.append(...pictureOf(threat.id), element('b', '', `${threat.name}:`), ` ${threat.text(threat.who)} `,
-    element('span', met ? 'win' : 'loss', met ? threat.answer(threat.counters(own)) : `${threat.missing} In a quick battle, only ${Math.round(threat.quick * 100)}% of your ATK counts.`));
+  box.append(...pictureOf(threat.id), element('b', '', `${threat.name}:`), ` ${brief ? threat.short : threat.text(threat.who)} `,
+    element('span', met ? 'win' : 'loss', met ? threat.answer(threat.counters(own)) : `${threat.missing}${brief ? '' : ` In a quick battle, only ${Math.round(threat.quick * 100)}% of your ATK counts.`}`));
   return tuned('threatBox', [box], place);
 }
 
@@ -80,7 +81,7 @@ function chooseMoves(place, start) {
   if (own.length <= PICKS) return start(own);
   const threat = threatOf(place), picks = suggestPicks(threat, own), answers = [...(threat?.breaks || []), ...(threat?.opens || [])];
   const view = element('div', 'picker'), list = element('div', 'picks'), hint = element('p', 'label');
-  view.append(...threatBox(place), list, hint);
+  view.append(...threatBox(place, true), list, hint);
   const rows = own.map(id => {
     const { text, cost } = SPECIALS[id], who = fighters().find(SPECIALS[id].has), dear = !!threat?.dearer?.includes(id);
     const b = button('', true, () => {
@@ -105,7 +106,7 @@ function chooseMoves(place, start) {
       b.disabled = !on && picks.length >= PICKS;
     }
     const left = PICKS - picks.length;
-    hint.textContent = left ? `Pick ${left} more.` : `Click a picked move to swap it. ● is the spirit it costs. ${edgeText(PICKS)}`;
+    hint.textContent = left ? `Pick ${left} more.` : `Click a picked move to swap it. ● is the spirit it costs. ${edgeText(PICKS)}${giftText(tuned('fight', { gifts: {} }, place, picks).gifts)}`;
     const go = $('dialogButtons').firstChild;
     if (go && view.isConnected) go.disabled = left > 0;
   }

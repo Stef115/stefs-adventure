@@ -152,7 +152,7 @@ function commandBattle(place, picks) {
   const sides = [[game.crew.name, attackAtk(place), 'us'], [enemy.name, defenseAtk(place), 'foe']].map(([name, atk, side]) => {
     const box = element('div'), bar = element('div', `health ${side}`), fill = element('div'), value = element('span');
     bar.append(fill, value);
-    box.append(element('div', '', name), bar, element('div', 'label', `${atk} ATK`));
+    box.append(element('div', '', name), bar, element('div', 'label', `${atk.toLocaleString('en-US')} ATK`));
     bars.append(box);
     return { side, fill, value };
   });
@@ -277,18 +277,19 @@ function commandBattle(place, picks) {
       return b;
     }));
     const own = Object.keys(SPECIALS).filter(id => picks.includes(id)).map(id => ({ id, who: crew.find(SPECIALS[id].has) })).filter(s => s.who);
-    specials.replaceChildren(...(own.length ? [element('div', 'label', `Spirit ${'●'.repeat(fight.spirit)}${'○'.repeat(SPIRIT_MAX - fight.spirit)}  Win a clash to gain spirit for special moves. ${edgeText(picks.length)}${giftText(fight.gifts)}`)] : []),
+    specials.replaceChildren(...(own.length ? [element('div', 'label', `Spirit ${'●'.repeat(fight.spirit)}${'○'.repeat(SPIRIT_MAX - fight.spirit)}  Win a clash to gain spirit for special moves.`)] : []),
       ...own.map(({ id, who }) => {
         const { text, auto, power } = SPECIALS[id], cost = specialCost(fight, id), used = fight.used.includes(id);
         const b = button(`${specialName(id, who)} ${auto ? '(automatic)' : '●'.repeat(cost)}`, playing && !auto && !used && fight.spirit >= cost, () => act(id));
         b.prepend(moveIcon(id) || (power ? fruitIcon(POWERS[power].type, 16, power) : ''));
-        b.title = `${who.name}: ${text}`;
+        b.title = `${who.name}: ${text}${used ? ' Already used in this fight.' : !auto && fight.spirit < cost ? ` You need ${cost} spirit.` : ''}`;
         if (used) b.classList.add('used');
         return b;
       }));
+    if (own.length) specials.firstChild.title = edgeText(picks.length) + giftText(fight.gifts);
     const away = button('Retreat', playing && fight.round > 1, retreat);
     away.title = 'Everybody survives a retreat.';
-    foot.replaceChildren(...(place.noRetreat ? [] : [away, element('span', 'label', `Everybody lives, but you lose ${Math.round(retreatCost() * 100)}% of your Berry${rematchNow(place) || place.hunter ? '' : ' and need a stronger crew to try again'}.`)]));
+    foot.replaceChildren(...(place.noRetreat ? [] : [away, element('span', 'label', `${fight.round > 1 ? '' : 'From round 2 on. '}Everybody lives, but you lose ${Math.round(retreatCost() * 100)}% of your Berry${rematchNow(place) || place.hunter ? '' : ' and need a stronger crew to try again'}.`)]));
     foot.prepend(...tuned('fightFoot', [], fight, playing, () => { rewindRound(fight); playSound('magic'); report.className = 'report win'; report.textContent = `Round ${fight.round} never happened. This time, you know what they will do.`; draw(true); }));
     if (focus && playing && !view.contains(document.activeElement)) moves.children[lastMove].focus({ preventScroll: true });
   }

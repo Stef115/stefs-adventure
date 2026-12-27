@@ -26,7 +26,9 @@ function forgetFarPowers(g) {
     delete place.fruitPower;
   }
 }
-const powersIn = g => [...ownPeople(g), ...g.ships.flatMap(strangers), ...g.islands.flatMap(strangers), ...powerItems(g)].map(owner => owner.power)
+// Auch Legenden, die gerade nicht an Bord sind, behalten ihre Frucht, bis man sich wieder trifft
+const friendsAway = g => Object.values(g.legends || {}).filter(r => r?.friend && r.person).map(r => r.person);
+const powersIn = g => [...ownPeople(g), ...friendsAway(g), ...g.ships.flatMap(strangers), ...g.islands.flatMap(strangers), ...powerItems(g)].map(owner => owner.power)
   .concat(g.islands.map(i => i.fruitPower)).filter(Boolean);
 const freePowers = (g, type) => {
   const taken = new Set([...powersIn(g), ...(g.powersLost || []).map(lost => lost.id)]);
@@ -59,6 +61,8 @@ function spreadPowers(g) {
   }
 }
 on('game', g => {
+  // Bis 0.06 kam die Frucht einer Legende, die von Bord ging, trotzdem in einen Shop: dann behält sie nur, wer sie jetzt hat
+  for (const person of friendsAway(g)) if (person.power && (powersIn(g).filter(id => id === person.power).length > 1 || g.powersLost?.some(lost => lost.id === person.power))) { delete person.power; delete person.awake; delete person.mastery; person.fruit = null; }
   if (!g.powersAround) { g.powersLost = []; spreadPowers(g); }
   g.powersLost ??= [];
   g.powersAround = [...new Set(powersIn(g))];
@@ -165,7 +169,7 @@ on('commanded', ({ place, won, picks, used, view }) => {
   }
 });
 on('idle', () => {
-  const member = ownPeople(game).find(m => m.awake === 'new');
+  const member = quietNow() && ownPeople(game).find(m => m.awake === 'new');
   if (!member) return;
   member.awake = true;
   unsaved = true;

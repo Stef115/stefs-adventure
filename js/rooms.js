@@ -89,9 +89,9 @@ function roomOffers() {
   const parts = [title, element('p', '', `In use: ${game.rooms.length} of ${slots}${hasRole('shipwright') ? ' (all prices are lower thanks to your Shipwright)' : ''}`)];
   for (const [type, { name, price, refit, text }] of Object.entries(ROOMS)) {
     const room = hasRoom(type), head = element('div', 'personHead'), deal = element('div', 'deal');
-    head.append(...pictureOf(type), element('b', 'personName', name), element('div', 'atk', room ? room.used ? 'Used up' : 'On board' : cost(price)));
+    head.append(...pictureOf(type), element('b', 'personName', name), element('div', 'atk', room ? room.used ? 'Used up' : 'On board' : game.rooms.length < slots ? '' : cost(price)));
     if (room?.used) deal.append(button(`Refit: ${cost(refit)}`, canPay(refit), () => refitRoom(room)));
-    if (!room && game.rooms.length < slots) deal.append(button('Build', canPay(price), () => buildRoom(type)));
+    if (!room && game.rooms.length < slots) deal.append(button(`Build: ${cost(price)}`, canPay(price), () => buildRoom(type)));
     else if (!room) deal.append(...game.rooms.map(old => button(`Replace your ${ROOMS[old.type].name.toLowerCase()}`, canPay(price), () => askToReplace(type, old))));
     const box = element('div', 'room');
     box.append(head, element('p', '', text), ...(deal.children.length ? [deal] : []));
@@ -134,7 +134,7 @@ tune('fighters', members => {
   const pair = trainees();
   return pair ? members.filter(member => !pair.includes(member)) : members;
 });
-tune('rematchText', text => trainees() ? `${text} The two in your dojo count too: ${fullCrewAtk()} ATK.` : text);
+tune('rematchText', text => trainees() ? `${text} The two in your dojo count too: ${fullCrewAtk().toLocaleString('en-US')} ATK.` : text);
 tune('demoteText', (text, member) => trainees()?.includes(member) ? `${text} The training in your dojo ends, and its progress is lost.` : text);
 function endLesson() {
   game.lesson = null;
@@ -159,7 +159,7 @@ function dojoStatus() {
     deal.append(button('Stop the training', true, askToStop));
     return [
       element('p', '', `${teacher.name} teaches ${student.name} ${HAKI_NAMES[haki]} Haki: ${won} of ${LESSON_WINS} battles`), bar,
-      element('p', 'label', `Only wins against pirates or marines with at least ${Math.ceil(crewAtk() * LESSON_STRENGTH)} ATK count. Both miss your fights: with them, your crew has ${fullCrewAtk()} ATK.`), deal,
+      element('p', 'label', `Only wins against pirates or marines with at least ${Math.ceil(crewAtk() * LESSON_STRENGTH).toLocaleString('en-US')} ATK count. Both miss your fights: with them, your crew has ${fullCrewAtk().toLocaleString('en-US')} ATK.`), deal,
     ];
   }
   const ready = members.length > 2 && members.some(m => LESSON_HAKI.some(haki => canTeach(m, haki)));
@@ -189,7 +189,7 @@ function askForStudent(teacher, haki) {
   game.crew.members.forEach((member, n) => {
     if (!canLearn(member, haki, teacher)) return;
     const row = memberRow(member, n === 0);
-    row.append(button(`+${member.atk * 2 ** (member.haki?.length || 0)} ATK`, true, () => askToTrain(teacher, member, haki)));
+    row.append(button(`+${(member.atk * 2 ** (member.haki?.length || 0)).toLocaleString('en-US')} ATK`, true, () => askToTrain(teacher, member, haki)));
     list.append(row);
   });
   ask({
@@ -202,7 +202,7 @@ function askToTrain(teacher, student, haki) {
   ask({
     title: 'Start the training?',
     text: `${teacher.name} teaches ${student.name} ${HAKI_NAMES[haki]} Haki. Both miss your fights until you have won ${LESSON_WINS} battles against pirates or marines with at least ${LESSON_STRENGTH * 100}% of your ATK. `
-      + `Until then, your crew fights with ${rest} instead of ${crewAtk()} ATK.`,
+      + `Until then, your crew fights with ${rest.toLocaleString('en-US')} instead of ${crewAtk().toLocaleString('en-US')} ATK.`,
     buttons: [{ label: 'Start', action: () => startLesson(teacher, student, haki) }, { label: 'Cancel' }],
   });
 }
@@ -238,7 +238,7 @@ on('win', ({ view, strength }) => {
     teacher.taught = student.taught = true;
     endLesson();
     playSound('trained', 1.4);
-    view.append(element('p', 'win masterful', `The training is over: ${student.name} learned ${HAKI_NAMES[lesson.haki]} Haki and now has ${fullAtk(student)} ATK! Both fight with you again.`));
+    view.append(element('p', 'win masterful', `The training is over: ${student.name} learned ${HAKI_NAMES[lesson.haki]} Haki and now has ${fullAtk(student).toLocaleString('en-US')} ATK! Both fight with you again.`));
   }
   afterDeal();
 });

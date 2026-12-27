@@ -149,7 +149,7 @@ const crewAtk = (members = fighters()) => sumAtk(members) + game.crew.deckhands.
 // Mit allen an Bord: zählt für Revanchen und fürs Lernen, damit es nichts bringt, dafür jemanden aus dem Kampf zu nehmen
 const fullCrewAtk = () => crewAtk(game.crew.members);
 // Steht überall, wo man gegen jemanden verloren hat
-const rematchText = foe => tuned('rematchText', `Come back when your crew has more than ${foe.lostAtk} ATK.`, foe);
+const rematchText = foe => tuned('rematchText', `Come back when your crew has more than ${foe.lostAtk.toLocaleString('en-US')} ATK.`, foe);
 const shipPrice = ship => ship.price * (hasRole('shipwright') ? 1 - SHIPWRIGHT_DISCOUNT : 1);
 const crewIsFull = () => game.crew.members.length >= currentShip().crew;
 
@@ -285,7 +285,7 @@ function askToDemote(member) {
   const now = fullAtk(member), then = lowerTierAtk(member);
   ask({
     title: `Demote ${member.name}?`,
-    text: `They become a lower tier member: ${then} ATK instead of ${now}. Lower tier members need no room on your ship, but they cannot be promoted again.` + demoteLoss(member),
+    text: `They become a lower tier member: ${then} ATK instead of ${now.toLocaleString('en-US')}. Lower tier members need no room on your ship, but they cannot be promoted again.` + demoteLoss(member),
     buttons: [{ label: 'Yes, demote', action: () => demote(member) }, { label: 'No, keep them' }],
   });
 }
@@ -418,7 +418,7 @@ const SERVICE_CONTENT = {
   wildlife(island) {
     const wildlife = wildlifeOf(island), atk = wildlifeAtk(island);
     const head = element('div', 'personHead'), deal = element('div', 'deal');
-    head.append(icon('wildlife'), element('span', 'personName', `${wildlife.name} (level ${wildlife.level})`), element('div', 'atk', `${atk} ATK`));
+    head.append(icon('wildlife'), element('span', 'personName', `${wildlife.name} (level ${wildlife.level})`), element('div', 'atk', `${atk.toLocaleString('en-US')} ATK`));
     const ready = canRematch(wildlife);
     deal.append(button(ready ? `Fight: ${Math.round(winChance(atk) * 100)}%` : 'Fight lost', ready, () => fightWildlife(island)));
     const parts = [head, deal, trainingBar()];
@@ -484,7 +484,7 @@ function serviceTitle(service) {
 
 function renderIslandInfo(island) {
   if (island.enemy) {
-    $('placeInfo').replaceChildren(element('p', 'warning', island.own ? `The ${island.enemy.name} are attacking your island. ${earnsUnderAttack() ? 'It still earns Berry, but you cannot use it' : 'It earns nothing'} until somebody beats them.${guardAtk() ? ` Your Division (${guardAtk()} ATK) fights on your side.` : ''}` : `${isEmperor(island) ? 'Ruled by one of the four Emperors and' : isMarine(island) ? 'Marine base of' : 'Taken by'} the ${island.enemy.name}. Beat them to use this island.`), ...pirateInfo(island));
+    $('placeInfo').replaceChildren(element('p', 'warning', island.own ? `The ${island.enemy.name} are attacking your island. ${earnsUnderAttack() ? 'It still earns Berry, but you cannot use it' : 'It earns nothing'} until somebody beats them.${guardAtk() ? ` Your Division (${guardAtk().toLocaleString('en-US')} ATK) fights on your side.` : ''}` : `${isEmperor(island) ? 'Ruled by one of the four Emperors and' : isMarine(island) ? 'Marine base of' : 'Taken by'} the ${island.enemy.name}. Beat them to use this island.`), ...pirateInfo(island));
     return;
   }
   settleIsland(island);

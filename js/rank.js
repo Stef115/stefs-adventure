@@ -101,7 +101,7 @@ on('win', ({ place, enemy, view, defended, strength }) => {
 });
 on('flagRaised', island => {
   const amount = addDeed('island', `raising your flag on ${island.name}`, DEED_FAME[islandArea(island)].flag);
-  if (amount) $('toast').textContent += ` Your bounty rises by ${plainNumber(amount)}.`;
+  if (amount) showToast(`Your bounty rises by ${plainNumber(amount)}.`);
 });
 on('deal', () => {
   if (!game.treasure || game.famous.includes('treasure')) return;
@@ -201,7 +201,7 @@ const HEADLINES = {
 };
 function checkRank() {
   const rank = rankFor(bountyOf(game.crew.members[0])), before = game.rankNews ?? game.rank;
-  if (rank <= game.rank && game.rankNews === undefined || $('dialog').open) return;
+  if (rank <= game.rank && game.rankNews === undefined || !quietNow()) return;
   delete game.rankNews;
   if (rank > game.rank) { game.rank = rank; emit('rank', rank); }
   const news = welcomeRank();
@@ -232,17 +232,17 @@ function rankList(className, lines) {
   return list;
 }
 function showRise(before, news) {
-  const { rank, crew, deeds: [deed] } = game, captain = crew.members[0], next = RANKS[rank + 1];
+  const { rank, crew, deeds: [deed] } = game, captain = crew.members[0];
   const gained = RANKS.map((_, n) => n).filter(n => n > before && n <= rank), view = element('div', 'rise'), paper = element('div', 'newspaper');
   paper.append(element('div', 'paperName', 'The Morning Gull'), element('div', 'paperHead', deed ? HEADLINES[deed.kind](crew) : `Who are the ${crew.name}?`),
-    element('div', 'paperText', deed ? `Captain ${captain.name} is wanted for ${deed.text}.` : `Everybody talks about Captain ${captain.name}.`));
+    element('div', 'paperText', deed ? `Captain ${captain.name} is wanted for ${deed.text.replace('your flag', 'a flag')}.` : `Everybody talks about Captain ${captain.name}.`));
   // Der alte Steckbrief hängt noch da, der neue wird darübergenagelt
   const wall = element('div', 'posterWall'), old = element('div', 'poster oldPoster'), fresh = posterView(captain, { captain: true });
   old.append(element('div', 'posterWanted', 'WANTED'));
   wall.append(old, fresh, element('div', 'rankStamp', RANKS[rank].name));
   const mate = crew.members.length > 1 ? pick(crew.members.slice(1)).name : 'an old sailor';
   view.append(paper, wall, ...titledList('New for you', 'gain', [...gained.flatMap(rankGifts), ...news]), ...titledList('The marines answer', 'danger', rankDangers(rank)),
-    element('p', 'dockTalk', `"${RANKS[rank].talk}" (${mate})`), ...rankBar(), ...(next ? [element('p', 'label', `${next.name}: ${rankGifts(rank + 1)[0]}`)] : []));
+    element('p', 'dockTalk', `"${RANKS[rank].talk}" (${mate})`), element('p', 'label', nextRankText()));
   playSound('win');
   ask({ title: `You are ${rankTitle(rank)} now!`, content: view, buttons: [{ label: 'Set sail' }, { label: 'Show the crew', action: () => showCrew(game) }] });
   // Die Summe zählt hoch
@@ -296,6 +296,7 @@ on('crewWindow', () => {
   more.append(title, element('p', '', 'Your bounty rises with your ATK, a little with the ATK of your crew, and most of all with your deeds. It never falls.'),
     ...titledList('Unlocked', 'gain', RANKS.slice(1, rank + 1).flatMap((_, n) => rankGifts(n + 1))), ...titledList('In return', 'danger', rankDangers(rank)),
     ...(next ? titledList(`As ${rankTitle(rank + 1)}`, 'gain', rankGifts(rank + 1)) : []));
+  more.hidden = !shows('ranks');
   rankBox.replaceChildren(...parts, ...deeds.map(deed => element('p', 'deed', deedLine(deed))), more);
 });
 on('hud', () => {
