@@ -110,6 +110,6 @@ function chooseMoves(place, start) {
     game.picks[threat?.id || 'none'] = [...picks];
     unsaved = true;
     start(picks);
-  } }] });
+  } }, { label: 'Back', action: reopenFight }] });
   draw();
 }
