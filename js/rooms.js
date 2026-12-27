@@ -17,7 +17,7 @@ const ROOMS = {
   },
 };
 const LESSON_WINS = 5;               // so viele gewonnene Kämpfe dauert ein Training ...
-const LESSON_STRENGTH = .75;         // ... gegen Gegner mit mindestens so viel von der ATK, mit der man gerade kämpft
+const LESSON_STRENGTH = .15;         // ... gegen Gegner mit mindestens so viel von der ATK, mit der man gerade kämpft. Höher findet eine starke Crew kaum noch Übungsgegner.
 const LESSON_HAKI = ['armament', 'observation'];      // Conqueror's kann man nicht lernen
 
 const hasRoom = type => game.rooms.find(room => room.type === type);

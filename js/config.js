@@ -187,12 +187,12 @@ const RAIDER_STRENGTH = [.8, 1.2];   // Angreifer im Vergleich zu TERRITORY_SAFE
 const INCOME_EVERY_MS = 5000;        // so oft wird das Einkommen gutgeschrieben
 
 // ---------- Die vier Kaiser ----------
-// atk ist die Stärke im Kampf mit Heimvorteil, von Westen nach Osten
+// atk ist die Stärke im Kampf mit Heimvorteil und allen Außenposten (ohne sie bis zu 30 % weniger, siehe js/empires.js), von Westen nach Osten
 const EMPERORS = [
-  { name: 'Marrow Queen Ysolde', crew: 'Pale Court Pirates', atk: 6000, berry: 100e6 },
-  { name: 'Gorvan the Tidebreaker', crew: 'Tidebreaker Pirates', atk: 10000, berry: 150e6 },
-  { name: 'Hollow-Eyed Tenzai', crew: 'Thousand Lantern Pirates', atk: 14000, berry: 200e6 },
-  { name: 'Ashen King Dragomir', crew: 'Black Sun Pirates', atk: 16000, berry: 250e6 },
+  { name: 'Marrow Queen Ysolde', crew: 'Pale Court Pirates', atk: 7500, berry: 100e6 },
+  { name: 'Gorvan the Tidebreaker', crew: 'Tidebreaker Pirates', atk: 12500, berry: 150e6 },
+  { name: 'Hollow-Eyed Tenzai', crew: 'Thousand Lantern Pirates', atk: 17500, berry: 200e6 },
+  { name: 'Ashen King Dragomir', crew: 'Black Sun Pirates', atk: 22000, berry: 250e6 },
 ];
 const EMPEROR_COMMANDERS = 14;
 
