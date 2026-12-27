@@ -206,15 +206,11 @@ function renderSlots() {
         info.textContent = `Game over: beaten by the ${saved.over}`;
         open.disabled = true;
       }
+      emit('slot', slot, saved, open, info);
     } else if (status === 'empty') {
       title.textContent = `Save slot ${slot}`;
       info.textContent = 'Empty: start a new game';
-      open.onclick = () => {
-        newSlot = slot;
-        $('crewInput').value = $('charInput').value = '';
-        setupOptions = {};
-        showScreen('crewScreen');
-      };
+      open.onclick = () => startSetup(slot);
     } else {
       title.textContent = `Save slot ${slot}`;
       info.textContent = 'This save cannot be read';
@@ -249,6 +245,15 @@ function renderSlots() {
     row.append(tools);
     $('slots').append(row);
   }
+}
+
+// Neues Spiel in diesem Slot einrichten, auf Wunsch mit Vorschlägen
+function startSetup(slot, crewName = '', captainName = '', options = {}) {
+  newSlot = slot;
+  $('crewInput').value = crewName;
+  $('charInput').value = captainName;
+  setupOptions = options;
+  showScreen('crewScreen');
 }
 
 // Liest einen Namen aus dem Feld; ohne Eingabe bleibt man im Formular

@@ -275,7 +275,7 @@ function gameOver(enemy, view, place = null) {
     text: `Your adventure with ${game.crew.name} ends here. You reached ${crewAtk()} ATK and visited ${done} ${done === 1 ? 'island' : 'islands'}.`,
     content: view,
     mustChoose: true,
-    buttons: [{ label: 'Back to the menu', action: leaveGame }],
+    buttons: tuned('gameOverButtons', [{ label: 'Back to the menu', action: leaveGame }]),
   });
 }
 

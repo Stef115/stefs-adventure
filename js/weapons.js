@@ -55,7 +55,7 @@ function weaponTag(weapon) {
   const tag = element('span', weapon.rare ? 'weapon rare' : 'weapon');
   tag.append(icon('weapon'), weapon.name);
   tag.title = `${weapon.name}: +${weapon.atk} ATK`;
-  return tag;
+  return tuned('weaponTag', tag, weapon);
 }
 function shopOffer(name, atk, text, price, enabled, buy) {
   const head = element('div', 'personHead'), deal = element('div', 'deal');
