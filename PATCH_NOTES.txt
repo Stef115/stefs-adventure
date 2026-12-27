@@ -2,6 +2,16 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.053
+-------------
+
+NEW
+- Ship rooms: build a dojo or a sick bay at a shipyard. Space is scarce, so choose well.
+- Dojo: let somebody with Haki teach it to another member. Both miss your fights
+  meanwhile.
+- Sick bay: saves your whole crew from one deadly defeat, then needs a refit.
+
+
 Version 0.052
 -------------
 

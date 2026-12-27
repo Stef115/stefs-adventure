@@ -136,13 +136,20 @@ function nextShip(island) {
 }
 const sumAtk = members => members.reduce((sum, member) => sum + fullAtk(member), 0);
 const hasRole = role => game.crew.members.some(member => member.role === role);
+// Wer gerade mitkämpft: alle, außer ein Raum auf dem Schiff beschäftigt sie (js/rooms.js). Rollen wirken trotzdem weiter.
+const fighters = () => tuned('fighters', game.crew.members);
 // Der Cook stärkt alle anderen, aber nicht sich selbst
-function cookBonus() {
+function cookBonus(members = fighters()) {
   const cooks = game.crew.members.filter(member => member.role === 'cook');
   if (!cooks.length) return 0;
-  return Math.floor((sumAtk(game.crew.members) + game.crew.deckhands.atk - Math.min(...cooks.map(fullAtk))) * COOK_BONUS);
+  const own = cooks.every(cook => members.includes(cook)) ? Math.min(...cooks.map(fullAtk)) : 0;
+  return Math.floor((sumAtk(members) + game.crew.deckhands.atk - own) * COOK_BONUS);
 }
-const crewAtk = () => sumAtk(game.crew.members) + game.crew.deckhands.atk + cookBonus();
+const crewAtk = (members = fighters()) => sumAtk(members) + game.crew.deckhands.atk + cookBonus(members);
+// Mit allen an Bord: zählt für Revanchen und fürs Lernen, damit es nichts bringt, dafür jemanden aus dem Kampf zu nehmen
+const fullCrewAtk = () => crewAtk(game.crew.members);
+// Steht überall, wo man gegen jemanden verloren hat
+const rematchText = foe => tuned('rematchText', `Come back when your crew has more than ${foe.lostAtk} ATK.`);
 const shipPrice = ship => ship.price * (hasRole('shipwright') ? 1 - SHIPWRIGHT_DISCOUNT : 1);
 const crewIsFull = () => game.crew.members.length >= currentShip().crew;
 
@@ -150,9 +157,9 @@ const crewIsFull = () => game.crew.members.length >= currentShip().crew;
 // der Rest ab dem Captain. Von Schwächeren lernt man weniger: siehe LEARN_EXPONENT.
 // Vor addMember aufrufen: wer erst danach mitkommt, behält einfach seine eigenen Werte.
 function gainAtk(beaten, share = 1) {
-  const { members } = game.crew;
+  const members = fighters();
   const own = beaten.reduce((sum, member) => sum + member.atk, 0);
-  const gain = Math.max(1, Math.round(own * Math.min(1, sumAtk(beaten) / crewAtk()) ** LEARN_EXPONENT * share));
+  const gain = Math.max(1, Math.round(own * Math.min(1, sumAtk(beaten) / fullCrewAtk()) ** LEARN_EXPONENT * share));
   members.forEach((member, n) => member.atk += Math.floor(gain / members.length) + (n < gain % members.length ? 1 : 0));
   return gain;
 }
@@ -163,7 +170,7 @@ function train(points) {
   const total = (game.training || 0) + points, whole = Math.floor(total);
   game.training = total - whole;
   for (let i = 0; i < whole; i++)
-    game.crew.members.reduce((weakest, member) => member.atk < weakest.atk ? member : weakest).atk++;
+    fighters().reduce((weakest, member) => member.atk < weakest.atk ? member : weakest).atk++;
   unsaved = true;
   return whole;
 }
@@ -228,7 +235,7 @@ function wildlifeAtk(island) {
 }
 // So viel ATK bringt ein Sieg. Viel stärkeres Wildlife zählt höchstens doppelt so stark wie die eigene Crew.
 function wildlifeGain(atk) {
-  const ours = crewAtk();
+  const ours = fullCrewAtk();
   return WILDLIFE_GAIN * Math.min(atk, ours * 2) * Math.min(1, atk / ours) ** LEARN_EXPONENT;
 }
 let wildlifeResult = null;     // Ergebnis des letzten Kampfes: { island, text, won }
@@ -241,7 +248,7 @@ function fightWildlife(island) {
     wildlifeResult = { island, won: true, text: gained ? `You won! Your crew gains ${gained} ATK.` : 'You won! Your crew learned a little.' };
   } else {
     playSound('loseSmall');
-    wildlife.lostAtk = crewAtk();
+    wildlife.lostAtk = fullCrewAtk();
     wildlifeResult = { island, won: false, text: 'You lost!' };
   }
   afterDeal();
@@ -262,8 +269,8 @@ function joinCrew(island, person) {
   else addMember(person);
 }
 
-function demoteLoss({ role, haki, fruit, weapon }) {
-  const back = weapon ? ` You get ${weapon.name} back.` : '';
+function demoteLoss(member) {
+  const { role, haki, fruit, weapon } = member, back = tuned('demoteText', weapon ? ` You get ${weapon.name} back.` : '', member);
   const lost = [haki?.length && 'Haki', fruit && 'Devil Fruit', role && `role as ${ROLES[role].name}`].filter(Boolean);
   if (!lost.length) return back;
   const last = lost.pop();
@@ -324,7 +331,7 @@ function fight(island, person) {
     });
   } else {
     playSound('loseSmall');
-    person.lostAtk = crewAtk();    // Anheuern geht weiterhin. Das alte Feld wonFight aus 0.03 zählt nicht mehr.
+    person.lostAtk = fullCrewAtk();    // Anheuern geht weiterhin. Das alte Feld wonFight aus 0.03 zählt nicht mehr.
     showToast(`You lost the fight. Come back to ${person.name} when your crew is stronger.`);
   }
   afterDeal();
@@ -382,7 +389,7 @@ function personRow(island, person) {
     button(canRematch(person) ? `Fight: ${chance}%` : 'Fight lost', canRematch(person), () => fight(island, person)),
   );
   row.append(head, buttons);
-  if (!canRematch(person)) row.append(element('p', 'warning', `They beat you. Come back when your crew has more than ${person.lostAtk} ATK.`));
+  if (!canRematch(person)) row.append(element('p', 'warning', `They beat you. ${rematchText(person)}`));
   return row;
 }
 
@@ -413,7 +420,7 @@ const SERVICE_CONTENT = {
     if (wildlifeResult?.island === island) parts.push(element('p', wildlifeResult.won ? '' : 'warning', wildlifeResult.text));
     parts.push(ready
       ? element('p', 'label', 'Fight them as often as you like to train your crew. Once you are much stronger, you learn less.')
-      : element('p', 'warning', `Come back when your crew has more than ${wildlife.lostAtk} ATK.`));
+      : element('p', 'warning', rematchText(wildlife)));
     return parts;
   },
   poneglyph(island) {
@@ -459,7 +466,7 @@ function serviceSection(island, service, docked) {
   section.open = openService === service;
   // merken, weil das Fenster nach jedem Handel neu aufgebaut wird
   title.onclick = () => { openService = section.open ? null : service; };
-  section.append(title, ...SERVICE_CONTENT[service](island));
+  section.append(title, ...tuned('service', SERVICE_CONTENT[service](island), service, island));
   if (!docked) for (const b of section.querySelectorAll('button:not(.miniPoster)')) b.disabled = true;      // aus der Ferne nur ansehen
   return section;
 }

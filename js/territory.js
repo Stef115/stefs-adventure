@@ -101,8 +101,10 @@ function moveDeckhands(from, to, n) {
   to.count += n; to.atk += atk;
   afterDeal();
 }
+// Wer beschäftigt ist, bleibt an Bord, und einer muss noch kämpfen können
+const canLeaveGuard = () => fighters().length > 1;
 function leaveGuard(island, member) {
-  if (isGuarded(island)) return;
+  if (isGuarded(island) || !canLeaveGuard()) return;
   game.crew.members = game.crew.members.filter(m => m !== member);
   island.own.guards.members.push(member);
   afterDeal();
@@ -152,14 +154,15 @@ function territoryContent(island) {
   const bar = element('div', 'trainingBar'), fill = element('div');
   fill.style.width = Math.min(100, atk / safe * 100) + '%';
   bar.append(fill);
-  const crewList = people(crew.members.slice(1), 'Leave', !guarded, leaveGuard), hasTier = crew.deckhands.count + deckhands.count > 0;
+  const mates = fighters().filter(m => m !== crew.members[0]), busy = crew.members.length > fighters().length;
+  const crewList = people(mates, 'Leave', !guarded && canLeaveGuard(), leaveGuard), hasTier = crew.deckhands.count + deckhands.count > 0;
   crewList.style.minHeight = crewListHeight + 'px';
   return [
     element('p', '', `This island is yours. It earns ${formatBerry(islandIncome(island))} per minute.`),
     element('p', '', `Guards: ${atk} / ${safe} ATK`), bar,
     element('p', 'label', atk >= safe ? 'Nobody dares to attack this island. It needs no more guards.' : 'The more ATK your guards have, the less likely an attack is.'),
     ...(hasTier ? [element('p', '', `Lower tier members on your ship: ${crew.deckhands.count}. On guard, they count ${GUARD_DECKHAND_FACTOR} times.`), moveRow('Leave', crew.deckhands, deckhands, needed)] : []),
-    ...(crew.members.length > 1 || crewListHeight ? [element('p', '', 'Your crew:'), crewList] : []),
+    ...(crew.members.length > 1 || crewListHeight ? [element('p', '', busy ? 'Your crew (nobody in training can leave):' : 'Your crew:'), crewList] : []),
     ...(hasTier ? [element('p', '', `Lower tier members on guard: ${deckhands.count} (${deckhands.atk * GUARD_DECKHAND_FACTOR} ATK)`), moveRow('Fetch', deckhands, crew.deckhands, deckhands.count)] : []),
     ...(members.length ? [element('p', '', 'On guard:'), people(members, 'Fetch', !crewIsFull(), fetchGuard)] : []),
     ...(crew.members.length < 2 && !crew.deckhands.count && !members.length && !deckhands.count ? [element('p', 'label', 'You have nobody to leave here. Your captain always stays on board.')] : []),

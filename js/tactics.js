@@ -98,7 +98,7 @@ const specialName = (id, who) => id === 'weapon' ? who.weapon.name : SPECIALS[id
 // picks: die mitgenommenen besonderen Züge, ohne Angabe wählt der Spieler sie vorher aus
 function commandBattle(place, picks) {
   if (!picks) return chooseMoves(place, chosen => commandBattle(place, chosen));
-  const enemy = piratesAt(place), captain = enemy.crew[0], crew = game.crew.members;
+  const enemy = piratesAt(place), captain = enemy.crew[0], crew = fighters();
   const emperor = isEmperor(place) ? EMPERORS.findIndex(e => e.name === captain.name) : -1;
   const fight = newFight(tuned('fight', {
     ours: attackAtk(place), theirs: defenseAtk(place), love: fightLoves(enemy),
@@ -198,7 +198,7 @@ function commandBattle(place, picks) {
     over = { won: false, done: true };
     game.berry -= lost;
     enemy.berry += lost;
-    if (!place.own) enemy.lostAtk = crewAtk();      // das eigene Gebiet darf man gleich wieder verteidigen
+    if (!place.own) enemy.lostAtk = fullCrewAtk();      // das eigene Gebiet darf man gleich wieder verteidigen
     if (place.hunter) removeShip(place);
     emit('retreat', { place, enemy });
     afterDeal();
@@ -261,7 +261,7 @@ on('start', () => {
   if (!place) return;
   game.berry -= lost;
   piratesAt(place).berry += lost;
-  if (!place.own) piratesAt(place).lostAtk = crewAtk();
+  if (!place.own) piratesAt(place).lostAtk = fullCrewAtk();
   if (place.hunter) removeShip(place);
   updateHud();
   showToast(`You left in the middle of a fight, so it counts as a retreat.${lost ? ` It cost you ${formatBerry(lost)}.` : ''}`, 7000);

@@ -146,7 +146,7 @@ function renderShipInfo(ship) {
 
 // Wer das Angebot beim Hinfahren abgelehnt hat, kann es sich hier noch anders überlegen
 function battleOffer(place) {
-  if (!canBattle(place)) return [element('p', 'warning', `They beat you. Come back when your crew has more than ${piratesAt(place).lostAtk} ATK.`)];
+  if (!canBattle(place)) return [element('p', 'warning', `They beat you. ${rematchText(piratesAt(place))}`)];
   if (placeUnderShip() !== place) return [element('p', '', 'Sail here to attack.')];
   const deal = element('div', 'deal');
   deal.append(button('Attack', true, () => askForBattle(place)));

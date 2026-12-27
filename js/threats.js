@@ -37,7 +37,7 @@ function threatOf(place) {
   return isMarine(place) && isDeadly(place) ? { ...THREATS.seastone, id: 'seastone', who: '' } : null;
 }
 // Besondere Züge, die jemand auf dem Schiff beherrscht
-const ownSpecials = () => Object.keys(SPECIALS).filter(id => game.crew.members.some(SPECIALS[id].has));
+const ownSpecials = () => Object.keys(SPECIALS).filter(id => fighters().some(SPECIALS[id].has));
 
 // Gewinnchance im schnellen Kampf. Ohne passende Antwort zählt die eigene ATK weniger, und ganz sicher ist der Sieg nie.
 function battleChance(place) {
@@ -81,7 +81,7 @@ function chooseMoves(place, start) {
   const view = element('div', 'picker'), list = element('div', 'picks'), hint = element('p', 'label');
   view.append(...threatBox(place), list, hint);
   const rows = own.map(id => {
-    const { text, cost } = SPECIALS[id], who = game.crew.members.find(SPECIALS[id].has), dear = !!threat?.dearer?.includes(id);
+    const { text, cost } = SPECIALS[id], who = fighters().find(SPECIALS[id].has), dear = !!threat?.dearer?.includes(id);
     const b = button('', true, () => {
       if (picks.includes(id)) picks.splice(picks.indexOf(id), 1);
       else if (picks.length < PICKS) picks.push(id);

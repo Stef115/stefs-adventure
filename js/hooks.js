@@ -2,7 +2,7 @@
 // Ein Feature hängt sich mit on(...) an Ereignisse und mit tune(...) an Werte des Spiels. So steht es komplett in seiner
 // eigenen Datei und lässt sich entfernen, indem man die Datei und ihr <script>-Tag löscht.
 // Ereignisse: game(g) neuer oder geladener Spielstand, fehlende Felder ergänzen · start · tick(ms, now) Spielzeit · step(now, place) gefahrenes Tile
-//   dock(island) · win({ place, enemy, gained, view }) · lose({ place, enemy, view, over }) · deal · hud · crewWindow
+//   dock(island) · win({ place, enemy, gained, view, strength }) strength = ATK der Gegner / eigene · lose({ place, enemy, view, rescue, over }) · deal · hud · crewWindow
 //   place(place) Fenster einer Insel oder eines Schiffs neu aufgebaut · crown(island) ein Kaiser ist erschienen · miniBase(ctx) Inseln der Minikarte gemalt
 //   drawMap(ctx, camX, camY, now) unter dem eigenen Schiff · drawOver(ctx, camX, camY, now) über allem · drawMini(ctx, now) · idle(now) kein Fenster offen
 // Werte: siehe die Aufrufe von tuned(...)
