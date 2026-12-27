@@ -71,6 +71,7 @@ function startBattle(place) {
   const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : BATTLE_MS;
   const start = performance.now();
   (function frame() {
+    if (!view.isConnected) return;     // in einem zweiten Fenster weitergespielt: hier ist das Spiel zu
     const t = duration ? Math.min(1, (performance.now() - start) / duration) : 1;
     draw(t, won);
     if (t < 1) requestAnimationFrame(frame);

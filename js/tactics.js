@@ -217,6 +217,7 @@ function commandBattle(place, picks) {
     draw();
     const wait = calm ? 0 : fight.us && fight.foe ? 520 : 900;
     setTimeout(() => {
+      if (!view.isConnected) return;
       busy = false;
       if (fight.us && fight.foe && fight.charging) playSound('gather');
       if (fight.us && fight.foe) return draw(true);
