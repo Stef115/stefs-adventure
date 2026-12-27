@@ -1,13 +1,15 @@
 // ---------- Home Port: eine eigene Insel wächst Stufe für Stufe zur Hafenstadt ----------
 // game.home = { name, island, buildings: { tavern: 1 bis 3, ... }, carried, guests, guestIn, offers, offersIn } oder null. island ist der Name der Insel.
 //   carried: das mitgebrachte Gebäude, es braucht weder Bauplatz noch Waren · guests: Leute wie auf Inseln · guestIn und offersIn: Rest in ms Spielzeit
-//   offers = [{ item, price }], item wie im Inventar
+//   offers = [{ item, price }], item wie im Inventar · statue: Stufe der Statue, fehlt vorher
 // game.homePack = { type, level }: Gebäude, das beim Wechsel ins nächste Meer mitkam und auf die nächste Gründung wartet
 // game.oldHomes = [{ name, island, sea, kind, land, buildings }], die neueste zuerst: Städte früherer Meere, nur noch zum Ansehen
 // game.homeHint: Stadtname des Vorfahren, Vorschlag für die erste eigene Stadt
 // Wird die Insel angegriffen, ruht alles (homeIsOpen), Gebäude gehen nie verloren.
 const HOME_NAME = 24, TOWN_LEVELS = 3, OLD_HOMES_MAX = 4;
-const TOWN_PRICES = { ocean: [2e6, 10e6, 40e6], grand: [15e6, 60e6, 200e6], newWorld: [100e6, 400e6, 1500e6] };      // je Stufe
+// Je Stufe. Die New World ist das große Sparziel am Ende: Stufe 1 und 2 schafft auch, wer nach zwei Stunden erst 400 Millionen hat, die ganze Stadt kostet über 7 Milliarden
+const TOWN_PRICES = { ocean: [1e6, 6e6, 25e6], grand: [10e6, 40e6, 150e6], newWorld: [60e6, 300e6, 1500e6] };
+const STATUE_PRICES = [5e8, 1e9, 25e8];      // Bronze, Silber, Gold: nur in der New World, sobald ein Gebäude fertig ist. Bringt nichts außer Ruhm
 const TOWN_GOODS = { ocean: [0, 3, 8], grand: [0, 2, 5], newWorld: [0, 3, 10] };      // so viele Waren braucht eine Stufe, sie werden nicht verbraucht
 const FLAG_GOODS = .5;               // Inseln, auf denen man nur die Flagge gehisst hat, liefern halb so viel wie eroberte
 const TOWN_DANGER = .2;              // je Stufe so viel stärkere Angreifer, die Wache braucht entsprechend mehr ATK ...
@@ -65,6 +67,7 @@ saveChecks.push((g, { num, text, list, people, weapon }) => {
   if (!home) return home === null;
   const island = g.islands.find(i => i.name === home.island && i.own);
   return isName(home.name) && !!island && isTownLevels(home.buildings) && (home.carried === null || Object.hasOwn(home.buildings, home.carried))
+    && (home.statue === undefined || Number.isInteger(home.statue) && home.statue > 0 && home.statue <= STATUE_PRICES.length)
     && Object.keys(home.buildings).length - (home.carried ? 1 : 0) <= townPlots(island) && num(home.guestIn) && num(home.offersIn)
     && people(home.guests) && home.guests.length <= GUESTS_MAX && home.guests.every(p => num(p.price))
     && list(home.offers) && home.offers.length <= TOWN_LEVELS + 1 && home.offers.every(o => !!o && num(o.price) && isItem(o.item));
@@ -82,6 +85,7 @@ const plotsUsed = () => Object.keys(game.home.buildings).length - (game.home.car
 
 const goodsKind = island => { const kind = waterKind(island.x, island.y); return Object.hasOwn(GOOD_LANDS, kind) ? kind : 'grand'; };
 const landGoods = island => Object.keys(GOODS).filter(good => island.kind || GOOD_LANDS[goodsKind(island)][good].includes(islandLandscape(island)));
+const goodsText = island => landGoods(island).map(good => GOODS[good]).join(', ').replace(/, ([^,]+)$/, ' and $1');
 // Am Einkommen lässt sich ablesen, ob eine Insel erobert oder nur die Flagge gehisst wurde: das Glück (TERRITORY_LUCK) reicht nie von einem zum anderen
 const wasPeaceful = island => island.own.rate < TERRITORY_INCOME[islandArea(island)] * islandShape(island).length * (1 + PEACEFUL_INCOME) / 2;
 const islandGoods = island => islandShape(island).length * (wasPeaceful(island) ? FLAG_GOODS : 1);
@@ -107,6 +111,21 @@ function buildTown(type) {
   showToast(home.buildings[type] === 1 ? `${home.name} now has a ${name}!` : `The ${name} is now level ${home.buildings[type]}!`);
   afterDeal();
 }
+const statueLevel = () => game.home?.statue || 0;
+const hasStatueSite = () => statueLevel() > 0 || homeArea() === 'newWorld' && Object.values(game.home.buildings).includes(TOWN_LEVELS);
+const canBuildStatue = () => homeIsOpen() && hasStatueSite() && statueLevel() < STATUE_PRICES.length && game.berry >= STATUE_PRICES[statueLevel()];
+function buildStatue() {
+  if (!canBuildStatue()) return;
+  const { home } = game;
+  game.berry -= STATUE_PRICES[statueLevel()];
+  home.statue = statueLevel() + 1;
+  playSound('build');
+  playSound('winSmall', .8);
+  townBuiltAt = performance.now();
+  showToast(home.statue === 1 ? `A statue of ${game.crew.members[0].name} now stands in the harbor of ${home.name}!` : `Your statue is now made of ${STATUE_METALS[home.statue - 1].toLowerCase()}!`);
+  afterDeal();
+}
+const STATUE_METALS = ['Bronze', 'Silver', 'Gold'];
 function foundHome(island, name) {
   if (game.home || !island.own || island.enemy || !inMySea(island)) return;
   const pack = game.homePack;
@@ -292,7 +311,7 @@ tune('leaveView', view => {
       b.setAttribute('aria-pressed', type === packChoice);
     }
     const others = types.filter(type => type !== packChoice).map(type => TOWN[type].name);
-    stays.textContent = `Stays here: ${[home.name, ...others].join(', ')} and all your islands.`;
+    stays.textContent = `Stays here: ${[home.name, ...others].join(', ')}.`;
     hint.textContent = packChoice ? `Your ${TOWN[packChoice].name} keeps its level and needs no plot and no goods in your next home port.${home.buildings.forge && packChoice !== 'forge' ? ' Without the Forge, your weapons lose their bonus.' : ''}` : '';
   }
   draw();
@@ -303,6 +322,7 @@ tune('leaveView', view => {
 
 // ---------- Bilder: kleine Zeichen ----------
 Object.assign(ICONS, {
+  statue: drawnIcon('.........kk.', '...kkkk.kwk.', '..kyyyykkwk.', '.kggggggkwk.', '..kyyyk.kwk.', '..kygGkkgGk.', '.kyyggggGk..', '.kygggGkk...', '..kygGk.....', '.kkkkkkkk...', '.klllsssk...', '.kkkkkkkk...'),
   tavern: drawnIcon('............', '..wwwwwww...', '.wywywywyw..', '.wwwwwwwwkk.', '.kyyyyyykttk', '.kygyygykk.k', '.kygyygyk..k', '.kygyygyk..k', '.kygyygykk.k', '.kygyygykttk', '.kgggggGkkk.', '..kkkkkkk...'),
   market: drawnIcon('.....kk.....', '....kVvk....', '...kVvvvk...', '..kVvvvvvk..', '.kVvwvvwvvk.', '.kVwvvvvwvk.', '.kvvvwwvvvk.', 'kkkkkkkkkkkk', 'kgyggyggyggk', '.kbbbkkbbbk.', '.kbtbkkbtbk.', '.kkkkkkkkkk.'),
   forge: drawnIcon('.......o....', '....o.oyo...', '...oyooyo...', '..kkkkkkkkk.', 'kkllllllllsk', 'klssssssssk.', '.kkssssssk..', '...kssssk...', '....kssk....', '...kssssk...', '..kddddddk..', '..kkkkkkkk..'),
@@ -349,13 +369,18 @@ function mapLighthouse(p, fx, x, y) {
   p('#2b3440', x - 2, y - 11, 5); p('#fff3b0', x - 1, y - 13, 3, 2); p('#9c2c26', x - 1, y - 14, 3);
   fx.beam(x, y - 12);
 }
-tune('islandLook', (look, island) => isHome(island) ? look + Object.keys(TOWN).map(townLevel).join('') : look);
+tune('islandLook', (look, island) => isHome(island) ? look + Object.keys(TOWN).map(townLevel).join('') + statueLevel() : look);
 tune('islandThings', (things, { island, w, h, at, beach, centers }) => {
   if (!isHome(island)) return things;
   const { buildings } = game.home, size = townSize(game.home), random = seeded(hashText(island.name) + 99);
   const wanted = [
     ...Object.keys(TOWN).filter(type => buildings[type]).map(type => ({ wide: 7 + buildings[type], draw: (p, x, y, _, fx) => mapHouse(p, fx, x, y, type, buildings[type]) })),
     ...(size >= 5 ? [{ wide: 7, draw: (p, x, y, _, fx) => mapTower(p, fx, x, y, size >= 9) }] : []),
+    ...(statueLevel() ? [{ wide: 7, edge: true, draw: (p, x, y, _, fx) => {
+      const [light, mid, dark] = STATUE_TONES[statueLevel() - 1];
+      block(p, ['#d8d2c4', '#b0a894', '#7c7462'], x - 3, y + 1, 7, 4); p(mid, x - 1, y - 11, 3, 8); p(light, x - 1, y - 11, 1, 8); p(dark, x + 1, y - 7, 1, 4); p(dark, x - 2, y - 12, 5); p(light, x - 1, y - 14, 3, 2); p(light, x + 3, y - 15, 1, 6); p(mid, x + 2, y - 9);
+      if (statueLevel() === 3) fx.light(x, y - 9, 50, 'warm');
+    } }] : []),
     ...(size >= 3 ? [{ wide: 5, edge: true, draw: (p, x, y, _, fx) => mapLighthouse(p, fx, x, y) }] : []),
     ...Array.from({ length: 1 + Math.ceil(size * (centers.length > 1 ? .7 + centers.length * .2 : .6)) }, () => ({ wide: 6, loose: 3 + centers.length * 4, draw: (p, x, y, _, fx) => mapHouse(p, fx, x, y, 'cottage', 1) })),
   ];
@@ -394,11 +419,11 @@ const TOWN_SPOTS = { tavern: [76, 102], market: [146, 102], forge: [232, 85], sh
 // Kleine Häuser in der Reihenfolge, in der die Stadt wächst
 const TOWN_HOUSES = [[112, 101], [186, 101], [104, 84], [206, 102], [136, 84], [50, 101], [166, 84], [88, 85], [200, 84], [120, 84], [226, 102], [66, 84], [184, 84], [268, 84], [130, 68], [214, 68], [152, 83], [286, 85], [118, 69], [226, 69], [142, 69], [204, 69], [78, 83]];
 const townArts = new Map();
-function townArt({ island, kind, land, buildings }) {
-  const id = [island, kind, land, ...Object.keys(TOWN).map(type => buildings[type] || 0)].join('|');
+function townArt({ island, kind, land, buildings, statue = 0 }) {
+  const id = [island, kind, land, statue, ...Object.keys(TOWN).map(type => buildings[type] || 0)].join('|');
   if (!townArts.has(id)) {
     if (townArts.size > 12) townArts.clear();
-    townArts.set(id, drawTown(island, land, buildings));
+    townArts.set(id, drawTown(island, land, buildings, statue));
   }
   return townArts.get(id);
 }
@@ -566,7 +591,18 @@ function townHall(p, fx, x, y, size) {
   if (rich) fx.light(x, y - 24, 90, 'warm');
   return top;
 }
-function drawTown(name, land, buildings) {
+const STATUE_TONES = [['#e8a868', '#b87440', '#744020'], ['#f8fcff', '#c0ccda', '#7c8a9e'], ['#fff4a8', '#f0bc38', '#a06c18']];
+const STATUE_SHAPE = ['..........w', '...www....w', '..wwwww...w', '.ddddddd..w', '...www....w', '...wmw....w', '...mmd...wm', '..wmmmm.wmm', '.wwmmmmwmd.', '.wmmmmmmd..', '.wmwmmdd...', '.wm.mmd....', '.wm.ddd....', '..wwmmmd...', '..wmmmmdd..', '..wmmdmmd..', '..wm..mmd..', '..wm...md..', '..wm...md..', '.wwm..wmd..'];
+function drawStatue(p, fx, x, y, level) {
+  const [w, m, d] = STATUE_TONES[level - 1], tones = { w, m, d }, s = level === 3 ? 2 : 1, high = [5, 14, 6][level - 1], wide = [13, 15, 21][level - 1], left = x - (wide >> 1), top = y - 3 - high - STATUE_SHAPE.length * s;
+  p('#5a5448', left - 2, y - 3, wide + 4, 5); p('#8a8272', left - 2, y - 3, wide + 4, 2); p('#6e6758', left, y - 4, wide);      // Felsen im Wasser
+  block(p, ['#e4dece', '#bcb4a0', '#847b68'], left + 1, y - 3, wide - 2, high); p('#f4eee0', left, y - 3 - high, wide, 2);
+  p(m, x - 2, y - 1 - high + (high >> 1), 5, 2);
+  STATUE_SHAPE.forEach((row, dy) => [...row].forEach((c, dx) => tones[c] && p(tones[c], x - 5 * s + dx * s, top + dy * s, s, s)));
+  if (level > 1) { fx.window(left + 1, y - 5, 2, 2, 'fire'); fx.window(left + wide - 3, y - 5, 2, 2, 'fire'); }
+  fx.light(x, y - 24, [24, 34, 60][level - 1], 'warm');
+}
+function drawTown(name, land, buildings, statue) {
   const biome = BIOMES[land], size = townSize({ buildings }), random = seeded(hashText(name) + 5), noise = makeNoise(random, 48, 16), fx = newEffects(biome, 6);
   const paved = size >= 2 ? size >= 6 ? 2 : 1 : 0;       // so viele Ebenen haben schon Pflaster und Mauern
   const tone = { ground: biome.ground.map(ink), rim: ink(mixColor(biome.ground[2], '#fffbe0', .35)), side: ink(biome.side), deep: ink(mixColor(biome.side, '#000000', .25)), sand: biome.sand.map(ink), wet: ink(mixColor(biome.sand[1], biome.cliff, .6)), cliff: ink(biome.cliff),
@@ -621,6 +657,7 @@ function drawTown(name, land, buildings) {
     if (size >= 3) add(30, 103, () => LANDMARKS.lighthouse.draw(p, 30, 103, luck, fx));
     things.sort((a, b) => a.y - b.y);
     for (const { x, y, draw } of things) draw(x, y);
+    if (statue) drawStatue(p, fx, 331, 124, statue);
     // Laternen am Kai, Stege, bunte Wimpel über dem Platz
     if (paved) for (let n = 0; n < 2 + size; n++) { const x = Math.round(50 + n * 214 / (1 + size)); townLamp(p, fx, x, 107); }
     for (const [x, from] of [[104, 0], [206, 3], [60, 6]]) if (size >= from) {
@@ -651,7 +688,7 @@ function tintedTown(town, mood) {
   })();
 }
 // Die Beschreibung einer Stadt zum Malen, aus der eigenen Insel oder aus game.oldHomes
-const townOf = (home, island) => ({ island: home.island, buildings: home.buildings, kind: home.kind || goodsKind(island), land: home.land || islandLandscape(island) });
+const townOf = (home, island) => ({ island: home.island, buildings: home.buildings, statue: home.statue, kind: home.kind || goodsKind(island), land: home.land || islandLandscape(island) });
 let townBuiltAt = -1e9;              // danach gibt es ein kleines Feuerwerk
 const FIREWORK_MS = 4500;
 // attacked: Piraten im Hafen · ship: Schiffsstufe, wenn das eigene Schiff hier liegt, sonst null
@@ -677,7 +714,7 @@ function paintTown(g, look, now, mood, { attacked = null, ship = null, since = I
   const dark = { night: 'brightness(.5)', storm: 'brightness(.65)', dusk: 'brightness(.8)' }[mood];
   if (!attacked) {
     if (ship !== null) boat('player', ship, [8, 0, -4][ship], 91, false, dark);
-    if (size >= 8) boat('merchants', 1, 298, 89, true, dark);
+    if (size >= 8 && !look.statue) boat('merchants', 1, 298, 89, true, dark);
   }
   // Spiegelbild, von den Wellen verzerrt
   for (let r = 0; r < TOWN_H - TOWN_LINE; r++) {
@@ -717,7 +754,7 @@ function paintTown(g, look, now, mood, { attacked = null, ship = null, since = I
     g.globalAlpha = 1;
   }
   if (attacked) {
-    boat(attacked, 1, 262, 126, true, dark);
+    boat(attacked, 1, look.statue ? 252 : 262, 126, true, dark);
     boat(attacked, 0, 226, 131, true, dark);
     if (!calmMotion.matches) for (let n = 0; n < 3; n++) {
       const t = (now / 1500 + n / 3) % 1, x = 262 - t * (90 + n * 40), y = 106 - Math.sin(t * Math.PI) * 34;
@@ -783,7 +820,7 @@ function homeState() {
   const { home, berry } = game;
   if (!home) return JSON.stringify([myTerritories().map(i => [i.name, !!i.enemy]), game.homePack]);
   return JSON.stringify([home, homeIsOpen(), atHome(), crewIsFull(), Object.keys(TOWN).map(type => [canBuildTown(type), goodsStock(TOWN[type].good)]), forgedAtk(), guardAtk(),
-    home.guests.map(guest => berry >= guestPrice(guest)), home.offers.map(offer => berry >= offer.price)], (key, value) => key === 'guestIn' || key === 'offersIn' ? undefined : value);
+    hasStatueSite(), canBuildStatue(), home.guests.map(guest => berry >= guestPrice(guest)), home.offers.map(offer => berry >= offer.price)], (key, value) => key === 'guestIn' || key === 'offersIn' ? undefined : value);
 }
 function refreshHome() { updateHomeButton(); if (!homePanel.hidden && homeState() !== homeShown) showHome(); }
 function showHome() { keepFocus(homePanel, drawHome); }
@@ -843,6 +880,7 @@ function buildingsView(island) {
   const size = townSize(game.home), grid = element('div', 'buildings'), plots = townPlots(island), show = button('Show on map', true, () => showOnMap(island)), foot = element('div', 'deal');
   grid.append(...Object.keys(TOWN).map(buildingCard));
   foot.append(show);
+  if (hasStatueSite()) grid.append(statueCard());
   return [grid, element('p', '', `On ${island.name}. Building plots in use: ${plotsUsed()} of ${plots}.${size ? ` Attackers are ${plainGoods(townDanger(island))} times as strong here: ${guardAtk() >= safeTotal() ? 'your Division keeps them away.' : guardAtk() ? 'your Division needs more ATK to keep them away.' : 'you need a Division on guard.'}` : ' A big town attracts attackers.'}`), foot];
 }
 function buildingCard(type) {
@@ -866,6 +904,14 @@ function buildingCard(type) {
   }
   deal.append(button(`${level ? `Level ${level + 1}` : 'Build'}: ${formatBerry(nextPrice(type))}`, canBuildTown(type), () => buildTown(type)));
   card.append(deal);
+  return card;
+}
+function statueCard() {
+  const level = statueLevel(), card = element('div', `building statue${level ? '' : ' empty'}`), head = element('div', 'personHead'), price = STATUE_PRICES[level], metal = STATUE_METALS[level];
+  head.append(icon('statue'), element('b', 'personName', level ? `${STATUE_METALS[level - 1]} statue` : 'Statue'));
+  card.append(head);
+  if (price) head.append(button(`${level ? metal : 'Build'}: ${formatBerry(price)}`, canBuildStatue(), buildStatue));
+  card.append(element('p', '', level ? `${game.crew.members[0].name} greets every ship that sails in.${price ? '' : ' The whole sea has seen it by now.'}` : `A statue of ${game.crew.members[0].name} in the harbor. It does nothing at all, but everyone will see it.`));
   return card;
 }
 const sailHomeHint = what => atHome() || !homeIsOpen() ? [] : [element('p', 'label', `Sail to ${homeIsland().name} to ${what}.`)];
@@ -903,7 +949,7 @@ function foundingView() {
   const spots = homeSpots(), list = element('div', 'targets'), pack = game.homePack;
   list.append(...spots.map(island => {
     const row = element('div', 'target'), text = element('div', 'personName', island.name);
-    text.append(element('div', 'label', `${landName(islandLandscape(island))}, ${townPlots(island)} building plots, ${landGoods(island).map(good => GOODS[good]).join(' and ')}`));
+    text.append(element('div', 'label', `${landName(islandLandscape(island))}, ${townPlots(island)} building plots, ${goodsText(island)}`));
     row.append(text, button('Choose', true, () => askToFound(island)));
     return row;
   }));
@@ -928,7 +974,7 @@ function askToFound(island) {
   box.append(townPicture({ name: hint, island: island.name, buildings: game.homePack ? { [game.homePack.type]: game.homePack.level } : {} }, island), input);
   ask({
     title: `Make ${island.name} your home?`,
-    text: `It has room for ${townPlots(island)} buildings and delivers ${landGoods(island).map(good => GOODS[good]).join(' and ')}. What is your town called?`,
+    text: `It has room for ${townPlots(island)} buildings and delivers ${goodsText(island)}. What is your town called?`,
     content: box,
     buttons: [{ label: 'Found it', action: () => foundHome(island, cutName(input.value) || hint) }, { label: 'Not here' }],
   });
@@ -964,12 +1010,12 @@ on('crewWindow', hideHome);
 on('place', place => {
   if (!homePanel.hidden) hideHome();
   if (place.crew || !place.own && !game.home) return;
-  const parts = [], goods = landGoods(place).map(good => GOODS[good]).join(' and '), deal = element('div', 'deal homeDeal');
+  const parts = [], goods = goodsText(place), deal = element('div', 'deal homeDeal');
   if (isHome(place)) {
     $('placeLabel').textContent = place.enemy ? 'Your home port, under attack' : 'Your home port';
     $('placeName').textContent = game.home.name;
     deal.append(button(`Open ${game.home.name}`, true, () => openHome()));
-    parts.push(element('p', 'label', `On ${place.name}. Delivers ${goods}.`), deal);
+    parts.push(element('p', 'label', `On ${place.name}.${place.enemy ? '' : ` Delivers ${goods}.`}`), deal);
   } else {
     if (place.kind !== 'deep') parts.push(element('p', 'label', `${place.own && !place.enemy ? 'Delivers' : 'Goods:'} ${goods}${place.own && wasPeaceful(place) ? ' (half, because you did not have to fight for it)' : ''}`));
     if (!game.home && !place.enemy) { deal.append(button('Found your home port here', true, () => askToFound(place))); parts.push(deal); }

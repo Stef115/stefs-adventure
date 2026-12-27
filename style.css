@@ -430,6 +430,7 @@ p:has(> .empireSign) { display: flex; align-items: center; gap: 8px; }
 .building .label { font-size: 12px; }
 #homePanel .building p { margin: 3px 0; }
 .building .deal { margin-top: auto; padding-top: 4px; }
+.building.statue { grid-column: 1 / -1; }
 .levels { letter-spacing: 2px; color: #ffe14d; }
 .goods .icon { width: 18px; height: 18px; margin: -4px 6px -2px 0; }
 .mapLink { padding: 0; font-size: inherit; color: #9cd0ff; background: none; box-shadow: none; text-decoration: underline; }
