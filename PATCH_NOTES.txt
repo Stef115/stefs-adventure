@@ -2,6 +2,22 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.06
+------------
+
+NEW
+- Found your home port on one of your islands, give it a name and watch it grow, also on
+  the map.
+- Tavern (strong guests), Black Market (Devil Fruits and rare weapons), Shipyard (cheaper
+  ship rooms) and Forge (stronger weapons), with three levels each.
+- Your islands deliver Rum, Spices, Timber and Ore for higher levels.
+- Big towns attract attackers. Business stops until they are beaten, but buildings are
+  never lost.
+- When you leave a sea, one building comes with you. The old town stays as a picture in
+  the crew window.
+- In the New World you can build a statue of your captain.
+
+
 Version 0.059
 -------------
 
