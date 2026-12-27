@@ -690,3 +690,32 @@ dialog.long.more #dialogButtons::before {
   .hudButtons { flex-wrap: wrap; max-width: 190px; }
   #toast { max-width: min(460px, calc(100vw - 24px)); padding: 10px 16px; }
 }
+
+/* Fenster vor dem Kampf (js/versus.js) */
+#dialogContent .versus { margin: 14px 0 16px; }
+.versusPicture { width: 100%; border: 1px solid var(--gold); border-radius: 4px; box-shadow: 0 0 0 2px var(--line), 0 0 0 3px var(--gold-dark); }
+#dialogContent .versusIntro { margin: 12px 0 0; text-align: center; color: #cfe4f7; }
+.versusSides { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin-top: 12px; text-align: center; }
+.versusSides > .ours, .versusSides > .theirs { align-self: stretch; padding: 8px 6px; border-radius: 4px; background: rgba(0, 0, 0, .28); border-top: 3px solid #5aaaf0; }
+.versusSides > .theirs { border-color: #e2645a; }
+.versusName { font-size: 13px; color: #b9d3ea; }
+.versusSides b { font-size: 28px; line-height: 1.15; }
+.versusNote { font-size: 12px; color: #ffe08a; }
+.versusVs { font-weight: bold; color: var(--gold); }
+#dialogContent .versusRule { margin: 8px 0 0; font-size: 13px; text-align: center; color: #ffe08a; }
+.versusOdds { margin-top: 12px; --odds: #ff8a7a; }
+.versusOdds.even { --odds: #ffe14d; }
+.versusOdds.good { --odds: #7dff9a; }
+.versusChance { display: flex; justify-content: space-between; align-items: baseline; }
+.versusChance b { font-size: 22px; color: var(--odds); }
+.versusBar { height: 12px; margin-top: 4px; border-radius: 3px; overflow: hidden; background: rgba(0, 0, 0, .45); box-shadow: 0 0 0 1px var(--line), 0 0 0 2px var(--gold-dark); }
+.versusBar div { height: 100%; background: var(--odds); box-shadow: inset 0 -4px rgba(0, 0, 0, .2); }
+.versusStakes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; font-size: 14px; overflow-wrap: anywhere; }
+.versusStakes > div { padding: 8px 10px; background: rgba(0, 0, 0, .28); border-left: 4px solid #7dff9a; }
+.versusStakes > .stakeLoss { border-color: #ff8a7a; }
+.versusStakes b { display: block; margin-bottom: 2px; }
+.stakeWin b { color: #7dff9a; }
+.stakeLoss b { color: #ff9a7a; }
+.versusStakes + * { margin-top: 14px; }
+.versusOver { color: #ff9a7a; }
+#dialogContent .versusStakes p { margin: 4px 0 0; font-size: 12px; line-height: 1.35; color: #cfe4f7; }

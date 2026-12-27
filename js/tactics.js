@@ -329,8 +329,8 @@ on('start', () => {
 });
 let commandKeys = null;              // Tasten 1 bis 3, auch wenn gerade kein Knopf den Fokus hat
 addEventListener('keydown', e => commandKeys?.(e));
-// Wer Enter gedrückt hält, soll sich nicht durch alle Fenster und einen ganzen Kampf klicken
-$('dialog').addEventListener('keydown', e => { if (e.repeat && e.key === 'Enter') e.preventDefault(); });
+// Wer Enter gedrückt hält, soll nicht denselben Knopf immer wieder drücken, weder in Fenstern noch beim Einkaufen
+addEventListener('keydown', e => { if (e.repeat && e.key === 'Enter') e.preventDefault(); }, true);
 
 // plans: eigene Worte für die Züge von Gegnern, die kein Schiff haben: { zug: ['wird es tun', 'hat es getan', 'das Tun'] }
 function describeRound({ result, move, plan, taken, charging }, captain, plans) {

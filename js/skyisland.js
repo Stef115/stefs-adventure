@@ -746,7 +746,7 @@ function upfallPicture() {
     g.save(); g.translate(120, 122 + Math.round(Math.sin(now / 500) * 2)); g.rotate(-.12); g.drawImage(art, -ship.width / 2, -ship.height + 4); g.restore();
   };
   paint(performance.now());
-  const timer = setInterval(() => { if (!c.isConnected) return clearInterval(timer); if (!calmMotion.matches) paint(performance.now()); }, 70);
+  const timer = setInterval(() => { if (!c.isConnected || !game) return clearInterval(timer); if (!calmMotion.matches) paint(performance.now()); }, 70);
   return c;
 }
 seaArt.upfall = makeCanvas(1, 1);      // gemalt wird er hier, denn er ist viel höher als alles andere auf dem Meer

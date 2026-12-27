@@ -93,7 +93,7 @@ function huntPlayer(now) {
 function askForHunt(ship) {
   releaseKeys();
   reopenFight = () => askForHunt(ship);
-  const atk = sumAtk(ship.crew), chance = battleChance(ship), toll = Math.floor(game.berry * tuned('escapeCost', ESCAPE_COST));
+  const chance = battleChance(ship), toll = Math.floor(game.berry * tuned('escapeCost', ESCAPE_COST));
   const buttons = [
     ...fightButtons(ship, 'Fight'),
     { label: toll ? `Escape: lose ${formatBerry(toll)}` : tuned('escapeLabel', 'Escape'), action: () => escapeHunt(ship, toll) },
@@ -101,9 +101,7 @@ function askForHunt(ship) {
   if (chance < .5) buttons.reverse();          // der vernünftige Knopf steht vorne
   ask({
     title: `The ${ship.name} are after you!`,
-    text: `They want the ${formatBerry(bountyOf(game.crew.members[0]))} on your head. Your crew has ${crewAtk().toLocaleString('en-US')} ATK, theirs has ${atk.toLocaleString('en-US')}. ${chanceText(Math.round(chance * 100))} `
-      + `${tuned('huntText', '', ship)}${lootText(ship)}${lossWarning(ship, chance)}`,
-    content: threatBox(ship)[0],
+    content: versusView(ship, { intro: `They want the ${formatBerry(bountyOf(game.crew.members[0]))} on your head.`, notes: [tuned('huntText', '', ship).trim()], extra: threatBox(ship)[0] }),
     buttons: tuned('huntButtons', buttons, ship),
     mustChoose: true,
   });

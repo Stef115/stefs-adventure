@@ -2,6 +2,22 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.071
+-------------
+
+CHANGED
+- The window before a fight is easier to read: a picture of the marine base, pirate camp
+  or ship, the ATK of both crews side by side, your chance to win as a bar, and what you
+  win or lose.
+- The music in the South Blue and in your town uses softer, lower wooden notes. They
+  sounded like coins, many times in a row.
+
+FIXED
+- Holding Enter no longer presses the same button again and again.
+- At night, a pale spot no longer follows your ship across the sea. It was meant to be the
+  reflection of the moon.
+
+
 Version 0.07
 ------------
 

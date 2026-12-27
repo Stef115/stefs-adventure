@@ -19,8 +19,6 @@ function winChance(theirAtk, ourAtk = crewAtk()) {
   return Math.max(min, Math.min(max, 1 / (1 + (theirAtk / ourAtk) ** FIGHT_EXPONENT)));
 }
 
-// Marineschiffe haben kein Geld, außer sie haben es einem vorher abgenommen
-const lootText = ({ berry }) => berry ? `Win and you take their ${formatBerry(berry)}.` : 'They carry no money, but winning makes your crew stronger.';
 // Was eine Niederlage kostet, die man überlebt: normalerweise alles
 const berryLost = (amount = game.berry) => tuned('berryLost', amount);
 const berryAtRisk = () => tuned('berryAtRisk', 'all your Berry');
@@ -46,13 +44,14 @@ function askForBattle(place) {
   if (tuned('askForBattle', false, place)) return;       // eigene Begegnung statt der üblichen Nachfrage
   releaseKeys();
   reopenFight = () => askForBattle(place);
-  const enemy = piratesAt(place), atk = defenseAtk(place), ours = attackAtk(place), chance = battleChance(place);
+  const enemy = piratesAt(place), chance = battleChance(place);
   ask({
     title: place.crew ? `Attack the ${enemy.name}?` : place.own ? `Defend ${place.name}?` : isEmperor(place) ? `Challenge ${enemy.crew[0].name}?` : `${isMarine(place) ? 'Capture' : 'Free'} ${place.name}?`,
-    text: (place.crew ? '' : place.own ? `The ${enemy.name} are attacking your island. ` : isEmperor(place) ? `${enemy.crew[0].name} is one of the four Emperors and rules this island with the ${enemy.name}. ` : `The ${enemy.name} ${isMarine(place) ? 'run a marine base on' : 'have taken'} this island. `)
-      + `Your crew has ${ours.toLocaleString('en-US')} ATK${ours > crewAtk() ? ` together with ${yourDivisions()}` : ''}, theirs has ${atk.toLocaleString('en-US')}${place.crew || place.own ? '' : ' with their home advantage'}. ${tuned('battleText', '', place)}${chanceText(Math.round(chance * 100))}\n`
-      + `${lootText(enemy)}${lossWarning(place, chance)}`,
-    content: tuned('battleContent', chance < 1 ? threatBox(place)[0] : undefined, place),
+    content: versusView(place, {
+      intro: place.crew ? '' : place.own ? `The ${enemy.name} are attacking your island.` : isEmperor(place) ? `${enemy.crew[0].name} is one of the four Emperors and rules this island with the ${enemy.name}.` : `The ${enemy.name} ${isMarine(place) ? 'run a marine base on' : 'have taken'} this island.`,
+      notes: [tuned('battleText', '', place).trim()],
+      extra: tuned('battleContent', chance < 1 ? threatBox(place)[0] : undefined, place),
+    }),
     buttons: [...fightButtons(place, 'Yes, attack'), { label: 'No, leave them' }],
   });
   if (chance < 1 && threatOf(place)) playSound('threat', .5);

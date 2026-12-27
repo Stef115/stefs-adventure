@@ -50,7 +50,7 @@ function scatter(size, camX, camY, salt, draw) {
       draw(Math.round((cx + luckAt(cx, cy, salt)) * size - camX), Math.round((cy + luckAt(cx, cy, salt + 1)) * size - camY), cx, cy);
 }
 
-// ---------- Auf dem Wasser: Sonnenfunkeln, Mond, Sterne und Regentropfen ----------
+// ---------- Auf dem Wasser: Sonnenfunkeln, Sterne und Regentropfen ----------
 on('drawWater', (g, camX, camY, now) => {
   updateSky();
   const wet = (x, y) => isWater(Math.floor((x + camX) / TILE), Math.floor((y + camY) / TILE));
@@ -77,22 +77,6 @@ on('drawWater', (g, camX, camY, now) => {
       g.fillRect(x + wobble, y, 2, kind > .5 ? 2 : 1);
       if (kind > .88) { g.fillRect(x + wobble - 2, y, 6, 1); g.fillRect(x + wobble, y - 1, 2, 3); }
     });
-    // Spiegelbild des Monds, von den Wellen in Streifen zerlegt
-    const { x: mx, y: my } = moonSpot();
-    for (let r = -17; r <= 17; r += 2) {
-      const half = Math.sqrt(17.5 ** 2 - r * r), wobble = Math.round(Math.sin(now / 700 + r * .4) * (.8 + Math.max(0, r) * .14));
-      if (!wet(mx, my + r)) continue;
-      g.globalAlpha = clear * .95;
-      g.fillStyle = r % 6 === 1 ? '#dfe6ff' : '#fffdf0';
-      g.fillRect(Math.round(mx - half + wobble), my + r, Math.round(half * 2), r > 12 ? 1 : 2);
-    }
-    g.fillStyle = '#fffbe6';
-    for (let n = 0; n < 46; n++) {
-      const down = 22 + n * 5, spread = 7 + n * .9, x = Math.round(mx + Math.sin(n * 7.3 + now / 1300) * spread), w = 3 + Math.round(luckAt(n, Math.floor(now / 260 + n * .37), 3) * 9);
-      if (!wet(x, my + down)) continue;
-      g.globalAlpha = clear * (.8 - n * .016) * (.5 + .5 * luckAt(n, Math.floor(now / 260 + n * .37), 4));
-      g.fillRect(x - (w >> 1), my + down, w, 1);
-    }
   }
   if (sky.rain > .05 && !calmMotion.matches) {           // Ringe, wo Tropfen aufschlagen
     g.fillStyle = '#e4f4ff';
@@ -108,7 +92,6 @@ on('drawWater', (g, camX, camY, now) => {
   }
   g.globalAlpha = 1;
 });
-const moonSpot = () => ({ x: Math.round(canvas.width * .7), y: Math.round(canvas.height * .3) });
 
 // ---------- Tiere: ab und zu springen Fische oder Delfine, selten taucht ein Wal auf ----------
 const animalArt = {
@@ -208,7 +191,7 @@ on('drawMap', (g, camX, camY, now) => {
 // ---------- Über allem: Nebel, Licht der Tageszeit mit Laternen, Regen und Wetterleuchten ----------
 const VEIL_TONE = 125;               // bei dieser Helligkeit stimmt der Schleier genau mit DAYLIGHT überein
 const LIGHT_SCALE = 4;               // die Lichtkarte ist viermal gröber als das Bild
-const GLOWS = Object.fromEntries(Object.entries({ warm: [255, 188, 104], fire: [255, 124, 52], magic: [120, 200, 255], moon: [150, 150, 120], flash: [210, 220, 255] }).map(([name, [r, g, b]]) =>
+const GLOWS = Object.fromEntries(Object.entries({ warm: [255, 188, 104], fire: [255, 124, 52], magic: [120, 200, 255], flash: [210, 220, 255] }).map(([name, [r, g, b]]) =>
   [name, pixelArt(64, 64, (x, y) => {
     const d = Math.hypot(x - 31.5, y - 31.5) / 32, a = Math.max(0, Math.round(((1 - d) ** 1.3 + dither(x, y) * .1) * 7) / 7);
     return d >= 1 || !a ? 0 : (Math.min(255, Math.round(a * 235)) << 24 | b << 16 | g << 8 | r) >>> 0;
@@ -277,7 +260,6 @@ on('drawOver', (g, camX, camY, now) => {
     lightCtx.fillStyle = `rgba(${veil.join(', ')}, ${dark.toFixed(3)})`;
     lightCtx.fillRect(0, 0, w, h);
     lightCtx.globalCompositeOperation = 'destination-out';
-    if (sky.night > .05) { const { x, y } = moonSpot(); glow('moon', x, y, 170, sky.night * (1 - sky.rain) * (1 - sky.fog * .6)); }
     const lamps = [], halos = [];
     if (lamp > 0) {
       for (const i of islandsInView) {

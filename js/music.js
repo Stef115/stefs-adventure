@@ -38,7 +38,7 @@ const TUNES = {
   },
   // South Blue: Inselklänge mit Holzstäben
   south: {
-    root: 65, scale: MAJOR, steps: 8, eighth: .28, swing: .06, leads: ['kalimba', 'flute', 'kalimba', 'guitar'], back: 'island', rest: [6, 11],
+    root: 65, scale: MAJOR, steps: 8, eighth: .28, swing: .06, leads: ['guitar', 'flute', 'kalimba', 'accordion'], back: 'island', rest: [6, 11],
     drums: { shaker: 'o.oxo.ox', hand: 'x..x.ox.', wood: 'o.....o.' },
     A: { chords: [0, 0, 3, 4, 0, 5, 3, 0], melody: '4:2 4:1 5:2 4:1 2:2|0:3 2:5|3:2 3:1 5:2 3:1 5:2|4:6 -:2|7:2 7:1 8:2 7:1 4:2|5:3 7:5|5:1 4:1 3:2 5:1 3:1 1:2|0:6 -:2' },
     B: { chords: [5, 4, 3, 0, 5, 4, 3, 4], melody: '9:2 7:1 9:2 7:1 5:2|6:3 8:5|7:2 5:1 7:2 5:1 3:2|4:3 2:5|9:2 7:1 9:2 10:1 9:2|8:3 6:5|5:2 3:2 5:2 7:2|6:4 4:4' },
@@ -124,10 +124,10 @@ const LEADS = {
   guitar: (bus, t, note, length, v) => pluckString(bus, t, note, Math.max(.35, length), v * 2.4),
   harp: (bus, t, note, length, v) => { pluckString(bus, t, note, length + .6, v * 1.7); pluckString(bus, t + .012, note + 12, length + .3, v * .5); },
   kalimba(bus, t, note, length, v) {
-    const freq = noteFreq(note);
-    tone(bus, t, { freq, length: .55 + length * .4, volume: v * 1.35, type: 'sine', attack: .005 });
-    tone(bus, t, { freq: freq * 3.9, length: .09, volume: v * .2, type: 'sine', attack: .003 });
-    pluckString(bus, t, note, .2, v * .8);
+    // Weiches Holz in mittlerer Lage. Hoch und mit hellem Oberton klang es wie eine Münze nach der anderen.
+    while (note > 74) note -= 12;
+    tone(bus, t, { freq: noteFreq(note), length: .4 + length * .2, volume: v * 1.2, type: 'sine', attack: .014 });
+    pluckString(bus, t, note, .25, v);
   },
   glass: (bus, t, note, length, v) => bellTone(t, note, 1.2 + length, v * 1.1, bus),
 };
