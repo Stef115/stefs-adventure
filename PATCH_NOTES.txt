@@ -67,6 +67,10 @@ NEW
 - Things at sea: sail to floating crates, wrecks, people on rafts, merchant boats,
   ghost ships, whirlpools and Sea Kings before they disappear.
 - Treasure maps: find the X in open water and dive for the treasure.
+- Day and night, rain, fog and storms, with lanterns, lighthouses and lit windows.
+- Jumping fish, dolphins and whales, richer water and many new kinds of islands with
+  their own landmarks. The four Emperors each have their own fort.
+- Battles have a new look that matches the time of day and the weather.
 - New music: every ocean, the Grand Line, the New World, Merrow Deep, the menu and
   battles have their own tunes.
 - New sounds for cannons, boarding, cover, special moves and everything you find at
