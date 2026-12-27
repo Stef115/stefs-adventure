@@ -5,10 +5,10 @@ function makeCanvas(w, h) {
   return c;
 }
 // draw bekommt eine Funktion p(farbe, x, y, breite, höhe)
-function sprite(draw, w, h) {
-  const c = makeCanvas(w, h), g = c.getContext('2d');
+// Mit g malt sie in ein vorhandenes Bild
+function sprite(draw, w, h, g = makeCanvas(w, h).getContext('2d')) {
   draw((color, x, y, w = 1, h = 1) => { g.fillStyle = color; g.fillRect(x, y, w, h); });
-  return c;
+  return g.canvas;
 }
 // Zeichnet ein Muster aus Textzeilen, jedes # ist ein Pixel
 function stamp(p, color, x, y, rows) {
@@ -31,12 +31,15 @@ function seeded(seed) {
 // Weiches Rauschen von 0 bis 1, das sich nach cellsX x cellsY Feldern nahtlos wiederholt
 function makeNoise(random, cellsX, cellsY) {
   const grid = Array.from({ length: cellsX * cellsY }, random);
-  const at = (x, y) => grid[(y % cellsY + cellsY) % cellsY * cellsX + (x % cellsX + cellsX) % cellsX];
-  const smooth = t => t * t * (3 - 2 * t);
-  return (x, y) => {
-    const ix = Math.floor(x), iy = Math.floor(y), fx = smooth(x - ix), fy = smooth(y - iy);
-    const top = at(ix, iy) + (at(ix + 1, iy) - at(ix, iy)) * fx;
-    const bottom = at(ix, iy + 1) + (at(ix + 1, iy + 1) - at(ix, iy + 1)) * fx;
+  return (x, y) => {                   // läuft für jeden Pixel, deshalb ohne Hilfsfunktionen
+    const ix = Math.floor(x), iy = Math.floor(y);
+    let fx = x - ix, fy = y - iy;
+    fx = fx * fx * (3 - 2 * fx);
+    fy = fy * fy * (3 - 2 * fy);
+    const left = (ix % cellsX + cellsX) % cellsX, right = left + 1 === cellsX ? 0 : left + 1;
+    const upper = (iy % cellsY + cellsY) % cellsY * cellsX, lower = upper + cellsX === grid.length ? 0 : upper + cellsX;
+    const top = grid[upper + left] + (grid[upper + right] - grid[upper + left]) * fx;
+    const bottom = grid[lower + left] + (grid[lower + right] - grid[lower + left]) * fx;
     return top + (bottom - top) * fy;
   };
 }
@@ -138,18 +141,18 @@ const CREST_ALPHA = { calm: .5, pass: 1, tunnel: .35, grand: .75, newWorld: .7 }
 const ROCK_TONES = ['#8c452a', '#9d5031', '#ad5b38', '#bd6841'];
 const rockTile = (() => {
   const random = seeded(5), big = makeNoise(random, 7, 7), small = makeNoise(random, 34, 34);
-  return sprite(p => {
-    for (let y = 0; y < 256; y++)
-      for (let x = 0; x < 256; x++) {
-        const n = big(x / 256 * 7, y / 256 * 7) * .6 + small(x / 256 * 34, y / 256 * 34) * .4;
-        p(ROCK_TONES[Math.max(0, Math.min(3, Math.floor((n - .25) * 8)))], x, y);
-      }
+  const tones = ROCK_TONES.map(ink), ground = pixelArt(256, 256, (x, y) => {
+    const n = big(x / 256 * 7, y / 256 * 7) * .6 + small(x / 256 * 34, y / 256 * 34) * .4;
+    return tones[Math.max(0, Math.min(3, Math.floor((n - .25) * 8)))];
+  }), g = ground.getContext('2d');
+  sprite(p => {
     for (let n = 0; n < 26; n++) {          // Risse
       let x = Math.floor(random() * 240), y = Math.floor(random() * 230);
       for (let s = 0; s < 14; s++) { p('#6f3420', x, y); p('#cf7d53', x + 1, y + 1); x += Math.floor(random() * 3) - 1; y++; }
     }
     for (let n = 0; n < 22; n++) mound(p, 12 + Math.floor(random() * 230), 14 + Math.floor(random() * 230), 5 + Math.floor(random() * 6));
-  }, 256, 256);
+  }, 256, 256, g);
+  return ground;
 })();
 function mound(p, x, y, size) {
   for (let r = 0; r < size; r++) {
@@ -524,8 +527,9 @@ const islandState = island => (island.own ? 'free' : isEmperor(island) ? 'empero
 // Ein Bild der Insel: land, foam (Brandung), shelf (flaches Wasser) und fx (Rauch, Licht und anderes, das sich bewegt; Orte in Pixeln von land)
 function islandArt(island) {
   const state = islandState(island), dull = isOffRoute(island);
-  const id = `${island.name}|${island.x}|${island.y}|${state}|${dull}|${tuned('islandLook', '', island)}`;
+  const place = `${island.name}|${island.x}|${island.y}|`, id = `${place}${state}|${dull}|${tuned('islandLook', '', island)}`;
   if (!islandArts.has(id)) {
+    for (const old of islandArts.keys()) if (old.startsWith(place)) islandArts.delete(old);      // so sieht sie nicht mehr aus
     const art = island.kind === 'deep' ? drawDeep() : drawIsland(island, state);
     if (dull) { fadeColors(art.land); fadeColors(art.shelf); }
     islandArts.set(id, art);
@@ -572,14 +576,17 @@ function drawIsland(island, state) {
   // Bilden vier Tiles ein Quadrat, gehört auch die Lücke in ihrer Mitte zum Land
   const has = (x, y) => tiles.some(t => t[0] === x && t[1] === y);
   const squares = tiles.filter(([x, y]) => has(x + 1, y) && has(x, y + 1) && has(x + 1, y + 1)).map(([x, y]) => [x * 32 + 16 + pad, y * 32 + 16 + pad]);
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const w = box.w * 32 + pad * 2, h = box.h * 32 + pad * 2, radius = island.kind ? 17.5 : 14.5;
   // Abstand zur Küste: positiv = an Land
   const inland = (x, y) => {
     const rough = (noise(x / 6, y / 6) - .5) * 5;
     if (gate) return Math.max(...GATE_ISLETS.map(([cx, cy, r]) => r - Math.hypot(x - cx, y - cy))) + rough * .6;
-    let d = Infinity;
-    for (const [a, b] of lines) d = Math.min(d, Math.hypot(x - clamp(x, a[0], b[0]), y - clamp(y, a[1], b[1])));
+    let d = Infinity;                  // zuerst zum Quadrat, das spart die Wurzeln
+    for (const [a, b] of lines) {
+      const dx = x < a[0] ? a[0] - x : x > b[0] ? x - b[0] : 0, dy = y < a[1] ? a[1] - y : y > b[1] ? y - b[1] : 0;
+      d = Math.min(d, dx * dx + dy * dy);
+    }
+    d = Math.sqrt(d);
     for (const [sx, sy] of squares) if (x >= sx && x <= sx + 32 && y >= sy && y <= sy + 32) d = Math.min(d, 0);
     return radius + rough - d;
   };
@@ -947,12 +954,16 @@ const shipArts = Object.fromEntries(Object.entries(SHIP_LOOKS).map(([owner, look
 }))]));
 
 // ---------- Am Himmel: Wolkenschatten und Möwen ----------
+// Ein Bildpunkt wird beim Zeichnen vier Pixel breit
 const cloudShadows = [1, 2, 3].map(seed => {
   const random = seeded(seed * 91), noise = makeNoise(random, 26, 15), black = ink('#00081c');
   const puffs = Array.from({ length: 9 }, (_, n) => [40 + n * 22 + random() * 10, 75 + (random() - .5) * 50, 22 + random() * 26]);
-  return pixelArt(260, 150, (px, py) => {
-    const x = px & ~1, y = py & ~1, inside = Math.max(...puffs.map(([cx, cy, r]) => r - Math.hypot(x - cx, (y - cy) * 1.25))) + (noise(x / 10, y / 10) - .5) * 12;
-    return inside > 5 || inside > 0 && dither(x >> 1, y >> 1) * 5 + 2.5 < inside ? black : 0;      // am Rand löchrig statt hart abgeschnitten
+  return pixelArt(130, 75, (px, py) => {
+    const x = px * 2, y = py * 2;
+    let inside = -99;
+    for (const [cx, cy, r] of puffs) inside = Math.max(inside, r - Math.sqrt((x - cx) ** 2 + ((y - cy) * 1.25) ** 2));
+    inside += (noise(x / 10, y / 10) - .5) * 12;
+    return inside > 5 || inside > 0 && dither(px, py) * 5 + 2.5 < inside ? black : 0;      // am Rand löchrig statt hart abgeschnitten
   });
 });
 const gullFrames = [['#.....#', '.#...#.', '..###..'], ['.......', '##...##', '..###..'], ['.......', '..###..', '##...##']]

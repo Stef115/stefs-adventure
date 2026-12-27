@@ -63,6 +63,12 @@ const TUNES = {
     A: { chords: [0, 1, 0, 1, 5, 1, 5, 0], melody: '4:4 6:4|5:6 -:2|7:3 6:1 4:4|3:6 -:2|2:4 4:4|5:3 3:1 1:4|0:4 2:4|4:6 -:2' },
     B: { chords: [5, 4, 1, 0, 5, 4, 1, 0], melody: '9:4 7:4|8:4 6:4|5:4 8:4|7:6 -:2|-:4 7:4|6:4 4:4|5:4 3:4|2:6 -:2' },
   },
+  // Heimathafen, solange sein Fenster offen ist: Feierabend am Kai
+  town: {
+    root: 62, scale: MAJOR, steps: 6, eighth: .35, swing: 0, leads: ['guitar', 'flute', 'kalimba', 'harp'], back: 'roll', rest: [5, 9], drums: { shaker: '..o..o' },
+    A: { chords: [0, 5, 3, 4, 0, 5, 3, 0], melody: '4:3 2:1 4:2|5:3 4:1 2:2|3:2 5:2 7:2|6:2 4:4|4:3 5:1 7:2|9:3 7:1 5:2|5:2 3:2 1:2|2:4 -:2' },
+    B: { chords: [3, 0, 1, 4, 3, 0, 4, 0], melody: '7:3 5:1 3:2|4:2 7:2 4:2|3:2 5:2 8:2|6:4 4:2|7:3 8:1 9:2|7:4 4:2|6:2 4:2 1:2|0:4 -:2' },
+  },
   // Kampf: schnell und treibend, ohne Pausen
   battle: {
     root: 62, scale: MINOR, steps: 8, eighth: .2, swing: 0, leads: ['horn', 'accordion', 'strings'], back: 'drive', rest: null,
@@ -89,10 +95,11 @@ function fightIsOn() {
   const fight = document.querySelector('#dialog[open] .battle');
   return !!fight && !fight.querySelector('.battleResult');
 }
-const currentMood = () => (fightIsOn() ? 'battle' : placeMood());
+const calmMood = () => tuned('mood', placeMood());
+const currentMood = () => (fightIsOn() ? 'battle' : calmMood());
 // Um so viele Halbtöne werden Klänge in C-Dur verschoben, damit sie zur Musik der Gegend passen (Moll: zur parallelen Durtonart)
 function musicShift() {
-  const { root, scale } = TUNES[placeMood()];
+  const { root, scale } = TUNES[calmMood()];
   // Dorisch und Mixolydisch teilen ihre Töne mit einer Durtonart auf einer anderen Stufe
   const major = scale === DORIAN ? root - 2 : scale === MIXOLYDIAN ? root - 7 : scale === LYDIAN ? root - 5 : scale === MINOR ? root + 3 : root;
   const shift = ((major % 12) + 12) % 12;
@@ -288,7 +295,7 @@ function newSong(mood) {
 }
 
 // ---------- Überblenden: jede Stimmung hat ihren eigenen Regler ----------
-const MUSIC_VOLUME = { grand: .5, newWorld: .5, battle: .6 };      // alle anderen .62
+const MUSIC_VOLUME = { grand: .5, newWorld: .5, battle: .6, town: .5 };      // alle anderen .62
 const songs = {};                    // Stimmung -> Stück, bleibt über Wechsel hinweg erhalten
 let band = null;                     // { mood, bus, next }: was gerade spielt
 let fading = [];                     // ausklingende Regler: { bus, until }

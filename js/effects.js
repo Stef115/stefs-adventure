@@ -239,12 +239,12 @@ function roundEffect({ move, plan, result, charging, dealt, taken }, who, { plac
   const special = !!SPECIALS[move];
   return {
     move, plan, result, charging, taken, plans: !!place.plans, length: special ? .44 : .32,
-    element: who ? logiaElement(who.name) : null, blade: who?.weapon ? weaponGlow(who.weapon) : null, foeElement: threatLook(place).element,
+    element: who ? logiaElement(who) : null, blade: who?.weapon ? weaponGlow(who.weapon) : null, foeElement: threatLook(place).element,
     passes: soft && !special && dealt > 0, breaks: soft && !!(threat?.breaks?.includes(move) || threat?.opens?.includes(move)),
   };
 }
 // Was man dem Gegner auch zwischen den Zügen ansieht. look = { element, seastone }, state = { calmed, charging }
-const threatLook = place => { const threat = threatOf(place); return !threat ? {} : threat.id === 'logia' ? { element: logiaElement(threat.who) } : { seastone: threat.id === 'seastone' }; };
+const threatLook = place => { const threat = threatOf(place); return !threat ? {} : threat.id === 'logia' ? { element: logiaElement({ name: threat.who, power: threat.power }) } : { seastone: threat.id === 'seastone' }; };
 function fightAura(g, at, time, look, { calmed = false, charging = false } = {}) {
   if (look.element) elementCloud(g, look.element, { ...at.foe, w: Math.min(110, at.foe.w * 1.05) }, at.line, time * .55, calmed ? .28 : .8);
   if (look.seastone) {                                        // blaugrüne Kristallplatten am Rumpf, davor glitzert es

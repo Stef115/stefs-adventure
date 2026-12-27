@@ -105,8 +105,8 @@ function buildTown(type) {
   if (type === 'market') { home.offers = marketOffers(); home.offersIn = MARKET_MS[home.buildings.market - 1]; }
   if (type === 'shipyard' && island.services && !island.services.includes('shipyard')) island.services.push('shipyard');
   playSound('coin');
-  playSound('build', .2);
-  if (home.buildings[type] === TOWN_LEVELS) playSound('winSmall', 1);
+  playSound('townBuilt', .2);
+  if (home.buildings[type] === TOWN_LEVELS) playSound('townDone', 1.1);
   townBuiltAt = performance.now();
   showToast(home.buildings[type] === 1 ? `${home.name} now has a ${name}!` : `The ${name} is now level ${home.buildings[type]}!`);
   afterDeal();
@@ -119,8 +119,8 @@ function buildStatue() {
   const { home } = game;
   game.berry -= STATUE_PRICES[statueLevel()];
   home.statue = statueLevel() + 1;
-  playSound('build');
-  playSound('winSmall', .8);
+  playSound('townBuilt');
+  playSound('townDone', .9);
   townBuiltAt = performance.now();
   showToast(home.statue === 1 ? `A statue of ${game.crew.members[0].name} now stands in the harbor of ${home.name}!` : `Your statue is now made of ${STATUE_METALS[home.statue - 1].toLowerCase()}!`);
   afterDeal();
@@ -132,8 +132,7 @@ function foundHome(island, name) {
   game.home = { name, island: island.name, buildings: pack ? { [pack.type]: pack.level } : {}, carried: pack ? pack.type : null, ...newOffersHome() };
   game.homePack = null;
   if (pack?.type === 'shipyard' && island.services && !island.services.includes('shipyard')) island.services.push('shipyard');
-  playSound('outpost');
-  playSound('winSmall', .5);
+  playSound('homeFound');
   townBuiltAt = performance.now();
   showToast(`${name} is founded!${pack ? ` Your ${TOWN[pack.type].name} is already up and running.` : ''}`);
   afterDeal();
@@ -196,6 +195,7 @@ on('tick', passed => {
     unsaved = true;
     if (homePanel.hidden || homeView !== 'tavern') {
       newGuests = true;
+      playSound('guest');
       showToast(`Your Tavern in ${home.name} has a new guest: ${guest.name}, ${fullAtk(guest).toLocaleString('en-US')} ATK.`, 5000);
     }
     refreshHome();

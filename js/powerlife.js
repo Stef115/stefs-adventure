@@ -174,7 +174,7 @@ on('idle', () => {
   member.awake = true;
   unsaved = true;
   releaseKeys();
-  playSound('magic');
+  playSound('awaken');
   if (!$('crewPanel').hidden) showCrew(game);
   const view = fruitView(member);
   view.classList.add('awakening');
@@ -233,6 +233,7 @@ tune('guardNotes', notes => snailShare() ? [...notes, element('p', 'label', `The
 // Jeder Zug nutzt das Bild und den Klang, die zu ihm passen (js/effects.js, js/sound.js), dazu steigt das Zeichen seiner Frucht über dem Schiff auf.
 // Bei Zoan stürmt es selbst auf den Gegner zu, denn nicht jedes Tier sieht aus wie das Raubtier aus js/effects.js.
 const POWER_ELEMENTS = { fog: 'smoke', pollen: 'sand', salt: 'frost', ink: 'tide', quicksilver: 'tide', ash: 'ember', aurora: 'storm' };
+tune('logiaElement', (element, power) => POWER_ELEMENTS[power] || element);      // auch auf Porträts und beim Gegner
 for (const id in POWERS) for (const move of [id, id + 'Awake']) {
   const { auto, heal, deal } = SPECIALS[move], { type, color, sign } = POWERS[id];
   if (auto) continue;

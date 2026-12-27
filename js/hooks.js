@@ -4,6 +4,7 @@
 // Ereignisse: game(g) neuer oder geladener Spielstand, fehlende Felder ergänzen · start · tick(ms, now) Spielzeit · step(now, place) gefahrenes Tile
 //   dock(island) · win({ place, enemy, gained, view, strength }) strength = ATK der Gegner / eigene · lose({ place, enemy, view, rescue, over }) · deal · hud · crewWindow
 //   place(place) Fenster einer Insel oder eines Schiffs neu aufgebaut · crown(island) ein Kaiser ist erschienen · miniBase(ctx) Inseln der Minikarte gemalt
+//   divisionShip(ctx, n, x, y, w, now) Schiff der Division n auf der Karte gemalt
 //   legend({ person, what }) Legende getroffen, besiegt oder beigetreten: what = met, beaten, joined · retreat({ place, enemy, health }) · leftFight(name) Seite mitten im Kampf geschlossen, name = Gegner · treasure(map, extras) extras darf ergänzt werden
 //   rank(rank) Aufstieg · flagRaised(island) Flagge auf einer freien Insel gehisst · leaveSea ein Meer wird für immer verlassen, die Gebiete dort gehören einem noch
 //   slot(slot, saved, open, info) belegter Slot im Hauptmenü, open ist sein Knopf und info der Text darin

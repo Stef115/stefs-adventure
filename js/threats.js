@@ -32,7 +32,7 @@ function threatOf(place) {
   const { crew } = piratesAt(place), carriers = crew.filter(m => m.fruit && Object.hasOwn(THREATS, m.fruit));
   if (carriers.length) {
     const who = carriers.reduce((best, m) => fullAtk(m) > fullAtk(best) ? m : best);
-    return { ...THREATS[who.fruit], id: who.fruit, who: who.name };
+    return { ...THREATS[who.fruit], id: who.fruit, who: who.name, power: who.power };
   }
   return isMarine(place) && isDeadly(place) ? { ...THREATS.seastone, id: 'seastone', who: '' } : null;
 }

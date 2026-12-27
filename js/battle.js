@@ -104,7 +104,7 @@ function battleScene(place) {
   // Himmel und Meer passen zur Tageszeit und zum Wetter. Inseln sieht man von oben, deshalb liegt der Horizont dort höher.
   const mood = isEmperor(place) ? 'dread' : skyMood(), horizon = atSea ? 64 : 24, back = scenery(mood, kind, SCENE_W, SCENE_H, horizon);
   const rainy = mood === 'storm' && !calmMotion.matches, dim = { night: 'rgba(12, 20, 66, .3)', storm: 'rgba(24, 32, 44, .2)', dusk: 'rgba(120, 40, 70, .12)' }[mood];
-  const foe = place.art || (place.crew ? shipArts[isMarine(place) ? 'marines' : 'pirates'][place.level].side : islandArt(place).land);
+  const foe = place.art || (place.crew ? shipArts[tuned('shipOwner', isMarine(place) ? 'marines' : 'pirates', place)][place.level].side : islandArt(place).land);
   // Kleine Inseln doppelt so groß, große gerade so, dass sie ins Bild passen
   const foeScale = place.crew ? 1 : Math.min(2, (SCENE_H - 14) / foe.height, 150 / foe.width);
   const foeW = foe.width * foeScale, foeH = foe.height * foeScale, foeY = Math.min(SCENE_H - foeH - 2, Math.round((SCENE_H + 8 - foeH) / 2)), life = place.crew ? null : islandArt(place);

@@ -17,6 +17,9 @@ NEW
   the crew window.
 - In the New World you can build a statue of your captain.
 - Short tips explain new things once, when they start to matter.
+- Your town has its own calm music. Legends, awakenings, Devil Fruit moves, your home
+  port and your Divisions have their own quiet sounds.
+- Legends sail under golden sails, and Division ships fly a numbered blue banner.
 
 CHANGED
 - The crew window and the buttons at the top only show what you can already use.
@@ -24,9 +27,13 @@ CHANGED
 - Fight windows are wider and shorter.
 - Devil Fruits awaken after fewer wins.
 - The Porcupine Fruit returns 40% of the damage.
+- The game starts faster, mostly on computers without a graphics card.
 
 FIXED
 - A legend who left the crew could keep a Devil Fruit that also turned up in a shop.
+- Captains with a unique Logia fruit now show the right element.
+- Some sounds could click.
+- Messages no longer cover the title of tall windows.
 
 
 Version 0.059

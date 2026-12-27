@@ -240,7 +240,7 @@ function meetLegend(id) {
   releaseKeys();
   reopenFight = () => meetLegend(id);
   noteMeeting(id);
-  playSound(first ? 'magic' : 'spot');
+  playSound(first ? 'legendMet' : 'spot');
   const foe = duel ? legendFoe(id) : null, chance = foe && Math.round(battleChance(foe) * 100), who = pronoun(id), facts = element('div', 'legendFacts');
   facts.append(...legendAbout(id));
   if (duel && can) facts.append(element('p', '', `${place === 'ship' ? 'This fight' : 'A duel'}: ${sumAtk(foe.crew).toLocaleString('en-US')} ATK against your ${crewAtk().toLocaleString('en-US')}. ${chanceText(chance)}`),
@@ -299,7 +299,7 @@ function joinLegend(id) {
   const r = game.legends[id];
   if (!['here', 'away'].includes(r.state) || !termsMet(id) || boardingProblem()) return;
   takeAboard(id);
-  playSound('win');
+  playSound('legendJoin');
   const view = element('div');
   view.append(legendPoster(id), giftLine(id));
   if (id === 'odile') view.append(element('p', 'fresh', 'Send her to a Division, and it works.'));
@@ -333,7 +333,7 @@ function endLegendFight(id, foe, won, view, share) {
   delete r.lostAtk;
   const gained = train(wildlifeGain(sumAtk(foe.crew)) * 8 * share);
   game.berry += loot;
-  playSound('win');
+  playSound('legendWon');
   emit('legend', { person: r.person, what: 'beaten' });
   r.person.atk = Math.ceil(r.person.atk * LEGEND_GROWTH);
   if (ship) emit('win', { place: foe, enemy: { ...foe, name: foe.name }, gained, view, marine: false, defended: false, strength });

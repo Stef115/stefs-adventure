@@ -148,14 +148,14 @@ function runConquer(division, passed) {
   claimIsland(island, enemy ? 1 : PEACEFUL_INCOME);
   markVisited(island);               // sonst weht dort keine Flagge
   report(division, text);
-  playSound(enemy ? 'winSmall' : 'coin');
+  playSound(enemy ? 'divisionWin' : 'coin');
   afterDeal();                       // dabei werden auch die Kaiser neu berechnet
 }
 
 function beatDivision(division, text) {
   division.repair = DIVISION_REPAIR_MS;
   report(division, text, false);
-  playSound('loseSmall');
+  playSound('divisionLost');
   showToast(`${divisionName(division)}: ${text} Everybody lives, but their ship needs repairs.`, 7000);
   afterDeal();
 }
@@ -196,6 +196,7 @@ function foundDivision() {
   const price = DIVISION_PRICES[game.divisions.length];
   if (game.divisions.length >= divisionPlaces() || game.berry < price) return;
   playSound('coin');
+  playSound('divisionNew', .2);
   game.berry -= price;
   game.divisions.push(newDivision());
   afterDeal();
@@ -484,11 +485,13 @@ on('place', place => {
 
 // Das Schiff der Division liegt an der Insel, um die sie sich gerade kümmert, und kommt ihr dabei immer näher
 on('drawMap', (g, camX, camY, now) => {
-  for (const { order, ship } of game.divisions) {
+  for (const [n, { order, ship }] of game.divisions.entries()) {
     const island = order?.target && islandNamed(order.target);
     if (!island) continue;
     const { x, y } = islandBox(island), { w } = SHIPS[ship], far = order.left / ORDERS[order.type].time(island);
-    drawShip('player', ship, 'side', false, (x - w - far * 3) * TILE - camX, y * TILE - camY, now, false, 2);
+    const px = (x - w - far * 3) * TILE - camX, py = y * TILE - camY;
+    drawShip('player', ship, 'side', false, px, py, now, false, 2);
+    emit('divisionShip', g, n, px, py, w * TILE, now);
   }
 });
 

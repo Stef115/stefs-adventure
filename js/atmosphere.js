@@ -245,6 +245,14 @@ const fogBank = (() => {
     return a <= 0 ? 0 : (Math.min(5, Math.ceil(a * 5)) * 34 << 24 | 0xf4ece4) >>> 0;
   });
 })();
+// Nebelbänke in voller Größe, erst beim ersten Nebel gemalt: jedes Bild neu zu vergrößern kostet dreimal so viel
+const fogBanks = [];
+const fogBankAt = n => fogBanks[n] ||= (() => {
+  const c = makeCanvas(900 + n % 3 * 220, 330 + n % 2 * 90), g = c.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  g.drawImage(fogBank, 0, 0, c.width, c.height);
+  return c;
+})();
 const wrapAt = (v, size) => ((v % size) + size) % size;
 
 on('drawOver', (g, camX, camY, now) => {
@@ -252,8 +260,8 @@ on('drawOver', (g, camX, camY, now) => {
   if (sky.fog > .02) {
     g.globalAlpha = .62 * sky.fog;
     for (let n = 0; n < 5; n++) {
-      const w = 900 + n % 3 * 220, h = 330 + n % 2 * 90;
-      g.drawImage(fogBank, Math.round(wrapAt(n * 530 + now / (34 + n * 6) - camX * (1 + n * .06), width + w) - w), Math.round(wrapAt(n * 311 + Math.sin(now / 5000 + n) * 20 - camY, height + h) - h), w, h);
+      const bank = fogBankAt(n), { width: w, height: h } = bank;
+      g.drawImage(bank, Math.round(wrapAt(n * 530 + now / (34 + n * 6) - camX * (1 + n * .06), width + w) - w), Math.round(wrapAt(n * 311 + Math.sin(now / 5000 + n) * 20 - camY, height + h) - h));
     }
     g.globalAlpha = 1;
   }
@@ -357,7 +365,7 @@ function scenery(mood, kind, w, h, horizon) {
   steps.push(ink(look.sky[look.sky.length - 1]));
   const [sunX, sunY, sunR, sunColor] = look.sun || [0, -9, 0, '#ffffff'], sx = sunX * w, sy = sunY * horizon;
   const back = pixelArt(w, horizon, (x, y) => {
-    const d = Math.hypot(x - sx, y - sy), light = look.sun ? Math.max(0, 1 - d / (sunR * 6)) * 2.2 : 0;
+    const d = Math.sqrt((x - sx) ** 2 + (y - sy) ** 2), light = look.sun ? Math.max(0, 1 - d / (sunR * 6)) * 2.2 : 0;
     if (d < sunR) return look.stars && Math.hypot(x - sx + 3, y - sy - 2) < 2.4 || look.stars && Math.hypot(x - sx - 3, y - sy + 3) < 1.6 ? ink('#d8d4c4') : ink(sunColor);
     return steps[Math.max(0, Math.min(steps.length - 1, Math.round(y / horizon * (steps.length - 1) + light + dither(x, y) * .9)))];
   });
