@@ -67,7 +67,7 @@ const hirePrice = atk => Math.round(5000 * atk ** 1.5 * (.8 + Math.random() * .4
 const ATK_RANGES = {
   ocean: { start: [5, 50], end: [5, 50] },
   grand: { start: [40, 60], end: [70, 100] },
-  newWorld: { start: [80, 120], end: [140, 200] },
+  newWorld: { start: [80, 120], end: [180, 260] },
 };
 const PEOPLE_BY_SIZE = { 1: [1, 2], 2: [2, 3], 3: [3, 4], 4: [4, 5], 6: [6, 8] };     // Anzahl Leute je Inselgröße
 const FAMILY_NAMES = [
@@ -103,7 +103,7 @@ const PIRATES_BACK = [
 // Kopfgeld = BASE * ATK ^ EXPONENT * Glück: 10 ATK ~0,8 Mio, 50 ~9 Mio, 100 ~25 Mio, 400 ~200 Mio, 1000 ~800 Mio
 const BOUNTY_BASE = 25000, BOUNTY_EXPONENT = 1.5;
 const BOUNTY_LUCK = [.67, 1.33];     // so weit liegen zwei Leute mit gleicher ATK höchstens auseinander
-const REWARD_SHARE = .05;            // Anteil, den die Marine auszahlt; Anheuern muss immer teurer bleiben (siehe hirePrice)
+const REWARD_SHARE = .02;            // Anteil, den die Marine auszahlt; Anheuern muss immer teurer bleiben (siehe hirePrice)
 const HUNT_MS = [45e3, 90e3];        // Spielzeit zwischen zwei Überfällen, auch das Anlegen an Inseln zählt mit
 const FIRST_HUNT_MS = 12e3;          // so schnell kommt der erste, nachdem der Captain seinen Steckbrief hat
 const HUNT_STEP_CHANCE = .12;        // ist die Zeit um: Chance je gefahrenem Tile, damit es nicht immer beim Ablegen passiert
@@ -121,7 +121,7 @@ const DEATH_CHANCE = .2;             // so oft stirbt nach einer Niederlage ein 
 // Wie stark ein ATK-Vorteil zählt: 1,2-mal so stark gewinnt zu 71 %, 1,5-mal zu 88 %, ab doppelt so stark immer (SAFE_WIN)
 const FIGHT_EXPONENT = 5;
 // Wie wenig man von Schwächeren lernt: halb so starke Gegner bringen (1/2)^2 = ein Viertel ihrer ATK
-const LEARN_EXPONENT = 2;
+const LEARN_EXPONENT = 3;
 const WIN_CHANCE_LIMITS = [.01, .99];
 const SAFE_WIN = 2;                  // ab so viel mal mehr ATK gewinnt man immer
 // Chance, dass ein besiegter Pirat mitkommen will: stark = selten (5 ATK 57 %, 50 ATK 36 %, 100 ATK 22 %, 200 ATK 8 %, 400 ATK 1 %)
@@ -177,7 +177,7 @@ const ARMED_MIN_ATK = 10;            // Schwächere haben keine
 const POTION_PRICE = 2e6, POTIONS_MAX = 10, POTIONS_PER_RESCUE = 10;
 
 // ---------- Eigene Gebiete ----------
-const TERRITORY_INCOME = { ocean: 100e3, grand: 250e3, newWorld: 600e3 };      // Berry je Tile und Minute Spielzeit
+const TERRITORY_INCOME = { ocean: 100e3, grand: 400e3, newWorld: 600e3 };      // Berry je Tile und Minute Spielzeit
 const PEACEFUL_INCOME = .5;           // freie Inseln, auf denen man nur die Flagge hisst, bringen weniger als eroberte
 const TERRITORIES_PER_ATTACK = 5;    // je so viele Gebiete ist ein Angriff gleichzeitig möglich
 const TERRITORY_LUCK = [.8, 1.2];    // einmalige Streuung je Insel
@@ -189,10 +189,10 @@ const INCOME_EVERY_MS = 5000;        // so oft wird das Einkommen gutgeschrieben
 // ---------- Die vier Kaiser ----------
 // atk ist die Stärke im Kampf mit Heimvorteil, von Westen nach Osten
 const EMPERORS = [
-  { name: 'Marrow Queen Ysolde', crew: 'Pale Court Pirates', atk: 5000, berry: 100e6 },
-  { name: 'Gorvan the Tidebreaker', crew: 'Tidebreaker Pirates', atk: 7500, berry: 150e6 },
-  { name: 'Hollow-Eyed Tenzai', crew: 'Thousand Lantern Pirates', atk: 10000, berry: 200e6 },
-  { name: 'Ashen King Dragomir', crew: 'Black Sun Pirates', atk: 13000, berry: 250e6 },
+  { name: 'Marrow Queen Ysolde', crew: 'Pale Court Pirates', atk: 6000, berry: 100e6 },
+  { name: 'Gorvan the Tidebreaker', crew: 'Tidebreaker Pirates', atk: 10000, berry: 150e6 },
+  { name: 'Hollow-Eyed Tenzai', crew: 'Thousand Lantern Pirates', atk: 14000, berry: 200e6 },
+  { name: 'Ashen King Dragomir', crew: 'Black Sun Pirates', atk: 16000, berry: 250e6 },
 ];
 const EMPEROR_COMMANDERS = 14;
 

@@ -25,6 +25,11 @@ CHANGED
   many ships, longer routes on the Grand Line and big islands with up to eight people.
   Your old saves move to the new map, and new islands appear between the ones you know.
 - The minimap is bigger.
+- The way to the great treasure is longer: the Emperors are stronger (6,000 to 16,000
+  ATK in new games), people in the east of the New World have more ATK, and you learn
+  less from opponents who are much weaker than your crew.
+- The marines pay 2% instead of 5% of a bounty.
+- Islands you claim on the Grand Line earn more Berry.
 
 
 Version 0.041

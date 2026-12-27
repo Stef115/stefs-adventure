@@ -13,8 +13,8 @@ const CLASH = { win: [1.35, .45], tie: [.85, .85], lose: [.45, 1.35], charge: [.
 const ROUND_DAMAGE = 24;             // Schaden pro Runde bei gleich starken Gegnern, jede Seite hat 100
 const ROUND_LUCK = [.4, 1.6];
 const POWER_EXPONENT = .9;           // wie stark das Verhältnis der ATK den Schaden verändert
-const FOE_EDGE = 1.35;               // gleicht aus, dass der Spieler den Ausguck und seine Crew hat
-const SPECIAL_EDGE = .045, SPECIAL_EDGE_MAX = 5;      // je besonderem Zug der Crew, denn der schnelle Kampf kennt keine
+const FOE_EDGE = 1.6;               // gleicht aus, dass der Spieler den Ausguck und seine Crew hat
+const SPECIAL_EDGE = .02, SPECIAL_EDGE_MAX = 5;      // je besonderem Zug der Crew, denn der schnelle Kampf kennt keine
 const LOOKOUT = .55, OBSERVATION = .7;      // so oft hat der Ausguck recht, mit Observation Haki öfter
 const SPIRIT_START = 1, SPIRIT_MAX = 4;
 const CHARGE_ROUNDS = [3, 7, 11];    // in diesen Runden holen starke Captains zu einem großen Schlag aus
