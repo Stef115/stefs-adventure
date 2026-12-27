@@ -48,9 +48,9 @@ function heirloomRule(full) {
 // ---------- Was sich vererben lässt ----------
 // Jedes Erbstück: { name, detail, picture?, text, give(g) }. give trägt es in das neue Spiel ein.
 function legacyWeapons(saved) {
-  return allWeapons(saved).map(({ name, atk, rare, unforged = atk, full = unforged }) => ({ name, full, rare })).sort((a, b) => b.full - a.full).map(({ name, full, rare }) => ({
-    name, detail: `${full} ATK`, picture: icon('weapon'), text: heirloomRule(full),
-    give: g => g.inventory.push({ weapon: { name, atk: full, ...(rare && { rare }), full } }),
+  return allWeapons(saved).map(({ name, atk, rare, blade, unforged = atk, full = unforged }) => ({ name, full, rare, blade })).sort((a, b) => b.full - a.full).map(({ name, full, rare, blade }) => ({
+    name, detail: `${full} ATK`, picture: icon(tuned('weaponIcon', 'weapon', { blade })), text: heirloomRule(full),
+    give: g => g.inventory.push({ weapon: { name, atk: full, ...(rare && { rare }), ...(blade && { blade }), full } }),
   }));
 }
 function legacyStudents(saved) {

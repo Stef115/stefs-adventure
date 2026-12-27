@@ -49,7 +49,7 @@ function askForBattle(place) {
     text: (place.crew ? '' : place.own ? `The ${enemy.name} are attacking your island. ` : isEmperor(place) ? `${enemy.crew[0].name} is one of the four Emperors and rules this island with the ${enemy.name}. ` : `The ${enemy.name} ${isMarine(place) ? 'run a marine base on' : 'have taken'} this island. `)
       + `Your crew has ${ours.toLocaleString('en-US')} ATK${ours > crewAtk() ? ' together with your Division' : ''}, theirs has ${atk.toLocaleString('en-US')}${place.crew || place.own ? '' : ' with their home advantage'}. ${tuned('battleText', '', place)}${chanceText(Math.round(chance * 100))}\n`
       + `${lootText(enemy)}${lossWarning(place, chance)}`,
-    content: chance < 1 ? threatBox(place)[0] : undefined,
+    content: tuned('battleContent', chance < 1 ? threatBox(place)[0] : undefined, place),
     buttons: [...fightButtons(place, 'Yes, attack'), { label: 'No, leave them' }],
   });
   if (chance < 1 && threatOf(place)) playSound('threat', .5);
@@ -411,7 +411,8 @@ function winBattle(place, view, share = 1) {
   }
   afterDeal();
   view.prepend(element('div', 'battleResult win', 'Win'));
-  if (!marine) view.append(offerList(tuned('joiners', enemy.faction === 'emperor' ? [] : enemy.crew.filter(member => Math.random() < tuned('joinChance', joinChance(fullAtk(member)))), enemy), enemy.crew, tuned('certainOffer', '', enemy, share), enemy));
+  const captives = tuned('captives', enemy.crew, enemy);
+  if (!marine) view.append(offerList(tuned('joiners', enemy.faction === 'emperor' ? [] : captives.filter(member => Math.random() < tuned('joinChance', joinChance(fullAtk(member)))), enemy), captives, tuned('certainOffer', '', enemy, share), enemy));
   emit('win', { place, enemy, gained, view, marine, defended, strength });
   ask({
     title: `You beat the ${enemy.name}`,

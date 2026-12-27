@@ -38,6 +38,10 @@ const TIPS = {
     title: 'A Lord of the Deep', used: g => Object.values(g.lords).some(r => r.met), when: () => game.sightings.some(s => isLordKind(s.kind)),
     text: 'The huge shadow near you is one of seven named Sea Kings. You choose which part of it to break. It keeps the scars, comes back, and its trophy goes onto your ship.', show: () => showGuidePart($('lordsTitle')),
   },
+  blades: {
+    title: 'A famous blade', used: g => Object.values(g.blades).some(r => r.met), when: () => game.ships.some(s => s.bearer && Math.hypot(s.x - game.ship.x, s.y - game.ship.y) < 14),
+    text: 'The ship with the shining sword above it carries one of twelve famous blades. Each has its own fighting style. Beat the bearer, and the blade is yours forever.', show: () => showGuidePart($('bladesTitle')),
+  },
 };
 
 on('game', g => { g.told ??= Object.keys(TIPS).filter(id => TIPS[id].used(g)); });
@@ -58,6 +62,7 @@ const GUIDE_SHOWS = {
   home: () => !!game.home || !!game.homePack || game.oldHomes.length > 0 || isTold('home') || myTerritories().length > 1,
   legends: () => Object.values(game.legends).some(r => r.met || r.heard),
   lords: () => Object.values(game.lords).some(r => r.met || r.heard),
+  blades: () => Object.values(game.blades).some(r => r.met || r.heard),
 };
 tune('shows', (shown, id) => shown && (isTold(id) || GUIDE_SHOWS[id]()));
 on('crewWindow', () => {

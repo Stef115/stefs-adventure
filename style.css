@@ -548,3 +548,14 @@ dialog:has(.lordMeet) { width: min(600px, calc(100vw - 32px)); }
 .fightFoot:has(.lordTarget) { flex-wrap: wrap; }
 .lordTarget ~ .label { flex: 1; min-width: 200px; }
 .lordTarget { flex-basis: 100%; color: #ffd766; font-size: 14px; }
+
+/* Berühmte Klingen */
+.bladePicture { display: block; width: 128px; height: 44px; max-width: 100%; margin: 4px auto; object-fit: contain; image-rendering: pixelated; }
+.bladeGrid { grid-template-columns: repeat(3, 1fr); }
+.albumCard .bladePicture { width: 96px; height: 33px; margin: 0; }
+.bladeView > .bladePicture { width: 256px; height: 88px; }
+.bearerCard .bladePicture { margin: 4px 0; }
+.bearerCard .portrait { flex: none; width: 64px; height: 72px; }
+.bladeWon { margin: 10px 0; padding: 10px; text-align: center; border: 1px solid #ffd13c; border-radius: 4px; background: rgba(200, 146, 42, .18); }
+.bladeWon > b { font-size: 17px; color: #ffe14d; }
+.weapon.famous { box-shadow: 0 0 0 1px #fff1a8; }

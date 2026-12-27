@@ -134,8 +134,8 @@ const JAWS = {
 };
 const FACE_Y = 9;
 const WEAPON_KINDS = [[/axe/i, 'axe'], [/harpoon|spear|halberd/i, 'spear'], [/pistol|rifle/i, 'gun'], [/hammer|club/i, 'hammer'], [/bow/i, 'bow'], [/sabers/i, 'twin']];
-const weaponGlow = weapon => pickWith(seeded(hashText(weapon.name)), ['#8ff0ff', '#ff8a9c', '#d0a0ff', '#ffe07a', '#a0ffb8']);
-const weaponKind = weapon => WEAPON_KINDS.find(([name]) => name.test(weapon.name))?.[1] || 'sword';
+const weaponGlow = weapon => tuned('weaponGlow', pickWith(seeded(hashText(weapon.name)), ['#8ff0ff', '#ff8a9c', '#d0a0ff', '#ffe07a', '#a0ffb8']), weapon);
+const weaponKind = weapon => tuned('weaponKind', WEAPON_KINDS.find(([name]) => name.test(weapon.name))?.[1] || 'sword', weapon);
 // Waffe über der rechten Schulter. Seltene glühen in einer eigenen Farbe.
 function drawCarried(p, weapon) {
   const kind = weaponKind(weapon), glow = weapon.rare ? weaponGlow(weapon) : null;
