@@ -47,7 +47,7 @@ Name your crew, set sail in one of four oceans and find your way to the Grand Li
   - **Treasure maps:** the X lies in open water near an island. Compare the map with your position, sail exactly onto the X and dive for the treasure. You find your maps in the crew window. They are only good for the sea you found them in.
   - **Wrecks:** the deeper you go, the better the loot, but the wreck may break apart and take everything with it.
   - **People on rafts:** most of them join you for free, some are thieves. Look closely before you take them aboard.
-  - **Sea Kings:** beating one is the best training there is. They are never stronger than your sea, so a strong crew wins easily in the four oceans. They cannot end your adventure.
+  - **Sea Kings:** beating one is the best training there is. They are never stronger than your crew, and a strong crew wins easily in the four oceans. They cannot end your adventure.
 - **Wanted posters:** everybody except the marines has a bounty. The more ATK somebody has, the higher it is, give or take a bit of luck. Click a small poster next to a name to see it in full. Your captain gets a poster as soon as a won fight has made them stronger.
 - **Handing people over:** the marines pay 2% of the bounty for everybody you beat, except for other marines. After a fight, choose who joins you and who is handed over.
 - **Marine hunts:** once you are wanted, a marine ship may suddenly attack you while you sail. It is as strong as other ships in the area. You can fight, or escape and lose 10% of your Berry.
