@@ -15,6 +15,8 @@ Start per Doppelklick auf `index.html`: kein Build, keine Abhängigkeiten. Desha
 ## Versionierung
 - Erste Version war `0.01`. Die aktuelle steht als `VERSION` in `js/config.js` und klein unten im Spiel.
 - Kleine Änderung: letzte Stelle hoch (`0.011` → `0.012`). Große Änderung: `0.02`, `0.03`, ...
+- Nach `0.05` langsamer zählen: auch große Neuerungen einzeln als `0.051`, `0.052`, ... (je eine pro Version, damit man sie
+  zuordnen und einzeln testen kann). Nach `0.059` kommt `0.06`, nie `0.0510`, weil Versionen als Dezimalzahl verglichen werden.
 - Ab `0.1` und bei jedem Schritt darüber: immer vorher den Nutzer fragen.
 
 ## Spielstände
