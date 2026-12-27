@@ -439,10 +439,11 @@ function drawMenuIsles() {      // Umrisse ferner Inseln, von hinten nach vorne
   ];
 }
 function drawMenuScene(ctx, now) {
+  if (canvas.height < 20) return;
   const { width, height } = canvas, scale = Math.max(2, Math.round(height / 265)), w = Math.ceil(width / scale), h = Math.ceil(height / scale), g = menuCtx;
   if (menuView.width !== w || menuView.height !== h) { menuView.width = w; menuView.height = h; }
   g.imageSmoothingEnabled = false;
-  const horizon = Math.round(h * .6);
+  const horizon = Math.max(1, Math.round(h * .6));
   drawScenery(g, scenery('dusk', 'ne', w, h, horizon), now, 42);
   menuIsles ||= drawMenuIsles();
   for (const { art, x, speed, sink } of menuIsles) {

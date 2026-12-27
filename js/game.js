@@ -458,7 +458,7 @@ function updateHud() {
   emit('hud');
 }
 
-function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
+function resize() { canvas.width = Math.max(1, innerWidth); canvas.height = Math.max(1, innerHeight); }      // minimiert ist die Größe 0
 addEventListener('resize', resize);
 
 // Minikarte: 1 Pixel pro Tile, pro Spielstand einmal vorgezeichnet
