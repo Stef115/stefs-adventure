@@ -2,6 +2,19 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.055
+-------------
+
+NEW
+- Divisions! Found your own Division, choose a commander from your crew and give it
+  orders: guard all your islands at once or conquer new ones while you sail.
+
+CHANGED
+- Guards on single islands are gone. Your old guards now form your 1st Division for
+  free, and lower tier guards are back on your ship.
+- The total bounty in the crew window includes your Division.
+
+
 Version 0.054
 -------------
 
