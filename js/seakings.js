@@ -175,6 +175,7 @@ on('planned', fight => {
   if (!fight.lord || fight.trial) return;
   lordFight = fight;
   game.lords[fight.lord].now = { health: Math.max(1, fight.foe), scars: [...fight.scars] };
+  unsaved = true;                      // sonst fehlt nach dem Neuladen die letzte Runde
 });
 
 // ---------- Gewinnchance: einfach ausprobieren ----------
