@@ -551,31 +551,43 @@ function drawTerrain(camX, camY, now, x0, x1, y0, y1) {
   for (const [x, y, open] of edges) ctx.drawImage(rockEdge(...open), x * TILE - camX, y * TILE - camY);
 }
 
-// Kielwasser: jeder Schritt hinterlässt Schaum, der auseinanderläuft und verblasst
-const WAKE_MS = 1300;
+// Kielwasser: hinter dem Heck ein aufgewühlter heller Streifen, an den Seiten laufen zwei Wellen auseinander
+const WAKE_MS = 2300;
 let wakes = [];
 function addWake(x, y, dx, dy, now) {
   const { w, h } = currentShip();
   wakes = wakes.filter(wake => now - wake.at < WAKE_MS);
-  wakes.push({ x: (x + w / 2) * TILE, y: (y + h) * TILE - 7, dx: Math.sign(dx), dy: Math.sign(dy), at: now, wide: dx ? 3 : w * 5 + 3 });
+  wakes.push({ x: (x + w / 2) * TILE, y: (y + h) * TILE - 7, dx: Math.sign(dx), dy: Math.sign(dy), at: now, wide: dx ? 4 : w * 5 + 3 });
 }
 function drawWakes(camX, camY, now) {
+  const chance = n => Math.abs(Math.sin(n) * 43758.5) % 1;
   for (const { x, y, dx, dy, at, wide } of wakes) {
     const age = (now - at) / WAKE_MS;
     if (age < 0 || age >= 1) continue;
-    ctx.fillStyle = `rgba(255, 255, 255, ${(.7 * (1 - age) ** 1.5).toFixed(2)})`;
-    for (let n = 0; n < 12; n++) {             // einzelne Schaumflocken, je Schritt anders verteilt
-      const luck = Math.abs(Math.sin(x * 1.7 + y * 2.3 + n * 12.9) * 43758.5) % 1, side = n % 2 ? 1 : -1;
-      const out = side * (wide * (.6 + luck * .4) + age * (5 + luck * 13)), along = (n / 12 - .5) * TILE + luck * 5;
-      const px = x - camX + (dx ? along : out), py = y - camY + (dx ? out * .5 : along), size = Math.max(1, Math.round((1 - age) * (2 + luck * 3)));
-      ctx.fillRect(Math.round(px), Math.round(py), size + 1, Math.max(1, size - 1));
+    const px = x - camX, py = y - camY, fade = 1 - age;
+    // aufgehelltes Wasser in der Mitte
+    ctx.fillStyle = `rgba(190, 236, 255, ${(.26 * fade ** 1.4).toFixed(3)})`;
+    const core = Math.round(wide * (1 + age * .7));
+    for (let n = 0; n < 4; n++) {
+      const c = core - Math.round(chance(x + y * 3 + n) * 3), along = Math.round((n / 4 - .5) * TILE);
+      if (dx) ctx.fillRect(Math.round(px) + along, Math.round(py - c * .6), 8, Math.max(2, Math.round(c * 1.2)));
+      else ctx.fillRect(Math.round(px - c), Math.round(py) + along, c * 2, 8);
+    }
+    // Schaumflocken in der Mitte und die beiden Wellen
+    ctx.fillStyle = `rgba(255, 255, 255, ${(.8 * fade ** 1.3).toFixed(3)})`;
+    for (let n = 0; n < 16; n++) {
+      const luck = chance(x * 1.7 + y * 2.3 + n * 12.9), side = n % 2 ? 1 : -1, arm = n < 10, along = (n % 8 / 8 - .5) * TILE + luck * 5;
+      const behind = dx ? along * dx : along * dy;           // weiter hinten ist die Welle schon weiter draußen
+      const out = side * (arm ? wide + age * 24 - behind * .16 + luck * 1.5 : (luck - .3) * wide * 1.3), size = Math.max(1, Math.round(fade * (arm ? 2.4 : 1.6 + luck * 2)));
+      ctx.fillRect(Math.round(px + (dx ? along : out)), Math.round(py + (dx ? out * .55 : along)), dx ? size + 2 : size + 1, size);
     }
   }
 }
 
 // Schiff mit Schatten und Schaum an der Wasserlinie. x, y = linke obere Ecke des belegten Platzes auf dem Bildschirm.
-function drawShip(owner, level, view, flip, x, y, now, moving = false) {
-  const art = shipArts[owner][level][view], w = SHIPS[level].w * TILE, h = SHIPS[level].h * TILE;
+// wind: 0 = Segel hängen, 2 = prall gefüllt
+function drawShip(owner, level, view, flip, x, y, now, moving = false, wind = moving ? 2 : 0) {
+  const base = shipArts[owner][level][view], art = base.pose ? base.pose(wind, Math.floor(now / (moving ? 150 : 520) + level) % 2) : base, w = SHIPS[level].w * TILE, h = SHIPS[level].h * TILE;
   const bob = Math.round(Math.sin(now / (moving ? 170 : 620) + x * .01) * (moving ? 1 : 1.4));
   const half = view === 'side' ? w / 2 - 2 : FRONT_SHIPS[level].half, line = y + h - 5;
   ctx.fillStyle = 'rgba(4, 16, 40, .28)';
@@ -594,8 +606,12 @@ function drawShip(owner, level, view, flip, x, y, now, moving = false) {
     if (moving || lift) ctx.fillRect(Math.round(x + w / 2 + n), line + 1 + (lift > 1 ? 1 : 0) - (view === 'down' ? Math.round((Math.abs(n) / half) ** 2 * 6) : 0), 4, moving ? 2 : 1);
   }
   if (!moving) return;
-  if (view === 'side') {                       // Bugwelle
+  if (view === 'side') {                       // Bugwelle, die am Bug hochspritzt
     const bow = x + w / 2 + (flip ? -half - 3 : half - 3);
+    for (let n = 0; n < 5; n++) {
+      const t = (now / 420 + n / 5) % 1, side = flip ? -1 : 1;
+      ctx.fillRect(Math.round(bow + 3 + side * (2 + t * (8 + n))), Math.round(line - 2 - Math.sin(t * Math.PI) * (5 + n % 3 * 2)), t < .6 ? 2 : 1, t < .6 ? 2 : 1);
+    }
     ctx.fillRect(Math.round(bow), line - 3 - beat % 2, 6, 3);
     ctx.fillRect(Math.round(bow + (flip ? -4 : 6)), line - beat % 2, 4, 2);
   } else if (view === 'down') {
@@ -606,13 +622,39 @@ function drawShip(owner, level, view, flip, x, y, now, moving = false) {
   }
 }
 
+// Umriss einer Insel, einmal berechnet (Inseln ändern ihre Form nie)
+const boxes = new WeakMap();
+function boxOf(i) {
+  if (!boxes.has(i)) boxes.set(i, islandBox(i));
+  return boxes.get(i);
+}
+let islandsInView = [];
+// Zeichnet je Bild höchstens eine Insel vor, die bald ins Bild kommt, damit es beim Fahren nicht ruckelt
+function prepareIsland(x0, x1, y0, y1) {
+  const next = game.islands.find(i => !boxOf(i).drawn && i.x >= x0 - 8 && i.x <= x1 + 8 && i.y >= y0 - 8 && i.y <= y1 + 8);
+  if (!next) return;
+  boxOf(next).drawn = true;
+  islandArt(next);
+}
 function drawIslandAt(i, camX, camY, now) {
-  const { x, y } = islandBox(i), { land, foam } = islandArt(i), pad = ISLAND_PAD;
+  const { x, y } = boxOf(i), { land, foam, shelf, fx: life } = islandArt(i), pad = ISLAND_PAD;
   const px = x * TILE - camX - pad, py = y * TILE - camY - pad;
+  if (shelf.width > 1) ctx.drawImage(shelf, px + pad - SHELF_PAD, py + pad - SHELF_PAD);
   ctx.drawImage(land, px, py);
   ctx.globalAlpha = .5 + .35 * Math.sin(now / 620 + i.x);
   ctx.drawImage(foam, px, py);
   ctx.globalAlpha = 1;
+  drawIslandLife(ctx, life, px, py, now);
+  if (i.kind === 'deep')                       // Fische vor dem Palast und Luftblasen
+    for (let n = 0; n < 5; n++) {
+      const swim = (now / (5200 + n * 700) + n * .37) % 1, right = n % 2, fishX = Math.round(px + 8 + (right ? swim : 1 - swim) * 42), fishY = Math.round(py + 14 + n * 6 + Math.sin(now / 400 + n) * 2);
+      ctx.fillStyle = ['#ffd45c', '#ff8a6a', '#8cf0e0', '#ffffff', '#ff9ad0'][n];
+      ctx.fillRect(fishX, fishY, 3, 2);
+      ctx.fillRect(fishX + (right ? -1 : 3), fishY - Math.floor(now / 200 + n) % 2, 1, 2);
+      const rise = (now / 2600 + n / 5) % 1;
+      ctx.fillStyle = `rgba(220, 248, 255, ${(.8 * (1 - rise)).toFixed(2)})`;
+      ctx.fillRect(Math.round(px + 12 + n * 9 + Math.sin(now / 300 + n) * 1.5), Math.round(py + 42 - rise * 34), 2, 2);
+    }
   if (i.kind === 'gate')                       // aufsteigende Seifenblasen
     for (let n = 0; n < 7; n++) {
       const rise = (now / 3800 + n / 7) % 1, r = 2 + n % 3 + rise * 2;
@@ -622,12 +664,14 @@ function drawIslandAt(i, camX, camY, now) {
       ctx.arc(px + 12 + n * 6 + Math.sin(now / 500 + n) * 2, py + 40 - rise * 48, r, 0, Math.PI * 2);
       ctx.stroke();
     }
-  if (i.kind === 'final' && Math.floor(now / 400 + i.x) % 3) {      // Goldglanz
-    ctx.fillStyle = '#fffbe0';
-    const n = Math.floor(now / 400) % 5;
-    ctx.fillRect(px + 16 + n * 6, py + 22 + (n * 11) % 18, 1, 5);
-    ctx.fillRect(px + 14 + n * 6, py + 24 + (n * 11) % 18, 5, 1);
-  }
+  if (i.kind === 'final')                      // Goldglanz
+    for (let n = 0; n < 3; n++) {
+      const beat = now / 700 + n / 3, step = Math.floor(beat) * 3 + n, size = Math.round(Math.sin((beat % 1) * Math.PI) * 3);
+      const gx = px + 10 + step * 17 % 38, gy = py + 12 + step * 11 % 34;
+      ctx.fillStyle = '#fffbe0';
+      ctx.fillRect(gx, gy - size, 1, size * 2 + 1);
+      ctx.fillRect(gx - size, gy, size * 2 + 1, 1);
+    }
   const flag = i.enemy && !i.own ? (isEmperor(i) ? 'emperor' : isMarine(i) ? 'marines' : 'pirates') : !i.visited ? null : isFinished(i) ? 'done' : 'open';
   if (!flag) return;
   const [fx, fy] = islandTiles(i)[0];
@@ -644,46 +688,21 @@ function drawIslandAt(i, camX, camY, now) {
 // Wolkenschatten und Möwen ziehen über das ganze Bild
 function drawSky(camX, camY, now) {
   const wrap = (v, size) => ((v % size) + size) % size;
-  ctx.globalAlpha = .1;
+  ctx.globalAlpha = .11 * (1 - sky.night * .5);
   cloudShadows.forEach((cloud, n) => {
     const w = canvas.width + 700, h = canvas.height + 420;
     ctx.drawImage(cloud, Math.round(wrap(n * 640 + now / 55 - camX, w) - 560), Math.round(wrap(n * 330 + now / 200 - camY, h) - 320), 520, 300);
   });
-  ctx.globalAlpha = .95;
-  for (let n = 0; n < 4; n++) {
+  ctx.globalAlpha = .95 * (1 - sky.night);            // nachts schlafen die Möwen
+  for (let n = 0; n < 4 && sky.night < 1; n++) {
     const x = Math.round(wrap(n * 517 + now / (14 + n * 3) - camX, canvas.width + 160) - 80), y = Math.round(wrap(n * 263 - now / 60 + Math.sin(now / 900 + n) * 10 - camY, canvas.height + 160) - 80);
     ctx.drawImage(gullFrames[[0, 1, 2, 1][Math.floor(now / 140 + n * 2) % 4]], x, y, 14, 6);
   }
   ctx.globalAlpha = 1;
 }
 
-// Hinter dem Hauptmenü: ein Schiff segelt durch ein ruhiges Meer
-const MENU_ISLANDS = [['Morgania', 60, 5, [[0, 0], [1, 0], [0, 1], [1, 1]]], ['Tortellia', 80, 18, [[0, 0], [1, 0]]], ['Kokoyama', 110, 3, [[0, 0]]], ['Lunaria', 130, 15, [[0, 0], [1, 0], [1, 1]]]]
-  .map(([name, x, y, tiles]) => ({ name, x, y: y + CY + BELT + 5, tiles, at: [x * 9, y * 32] }));
-function renderMenu(now) {
-  const { width, height } = canvas, travel = now / 22, all = new Path2D();
-  ctx.imageSmoothingEnabled = false;
-  all.rect(0, 0, width, height);
-  paintSea(all, 'ne', travel, 0, now);
-  MENU_ISLANDS.forEach((island, n) => {
-    const span = width + 400, x = ((n * span / 4 - travel) % span + span) % span - 200, y = height * [.12, .74, .56, .16][n];
-    const { land, foam } = islandArt(island);
-    ctx.drawImage(land, Math.round(x), Math.round(y), land.width * 2, land.height * 2);
-    ctx.globalAlpha = .5 + .3 * Math.sin(now / 620 + n);
-    ctx.drawImage(foam, Math.round(x), Math.round(y), land.width * 2, land.height * 2);
-    ctx.globalAlpha = 1;
-  });
-  ctx.save();
-  ctx.translate(Math.round(width * .1), Math.round(height * .42));
-  ctx.scale(2, 2);
-  for (let n = 1; n < 9; n++) {
-    ctx.fillStyle = `rgba(255, 255, 255, ${(.5 - n * .05).toFixed(2)})`;
-    for (const side of [-1, 1]) ctx.fillRect(4 - n * 11 - (Math.floor(now / 90) % 4), 58 + Math.round(side * n * 1.2), 8, 2);
-  }
-  drawShip('player', 2, 'side', false, 0, 0, now, true);
-  ctx.restore();
-  drawSky(travel, 0, now);
-}
+// Hinter dem Hauptmenü: siehe drawMenuScene in js/atmosphere.js
+const renderMenu = now => drawMenuScene(ctx, now);
 
 function render(now) {
   const ship = game.ship;
@@ -703,6 +722,7 @@ function render(now) {
   const x0 = Math.max(0, Math.floor(camX / TILE)), x1 = Math.min(MAP_W - 1, Math.floor((camX + canvas.width) / TILE));
   const y0 = Math.max(0, Math.floor(camY / TILE)), y1 = Math.min(MAP_H - 1, Math.floor((camY + canvas.height) / TILE));
   drawTerrain(camX, camY, time, x0, x1, y0, y1);
+  emit('drawWater', ctx, camX, camY, time);      // auf dem Wasser, unter Inseln und Schiffen
 
   // Routen der Grand Line, die gewählte hervorgehoben, darüber die Inseln
   ctx.setLineDash([6, 10]);
@@ -711,10 +731,10 @@ function render(now) {
   for (const line of routeLines)
     if (isChosen(line)) strokeRoute(ctx, line.points, TILE, camX, camY, 'rgba(255, 225, 77, .9)', 3);
   ctx.setLineDash([]);
-  for (const i of game.islands) {
-    const { x, y, w, h } = islandBox(i);
-    if (x + w >= x0 && x <= x1 + 1 && y + h >= y0 && y <= y1 + 1) drawIslandAt(i, camX, camY, time);
-  }
+  // Eine Tile weiter schauen, weil flaches Wasser und Leuchttürme über die Insel hinausreichen
+  islandsInView = game.islands.filter(i => { const { x, y, w, h } = boxOf(i); return x + w >= x0 - 1 && x <= x1 + 2 && y + h >= y0 - 1 && y <= y1 + 2; });
+  for (const i of islandsInView) drawIslandAt(i, camX, camY, time);
+  prepareIsland(x0, x1, y0, y1);
 
   drawWakes(camX, camY, now);
   for (const s of game.ships) {
@@ -745,7 +765,8 @@ function render(now) {
       ctx.fillRect(dx > 0 ? cx : cx - 7, dy > 0 ? cy : cy - 2, 7, 2);
       ctx.fillRect(dx > 0 ? cx : cx - 2, dy > 0 ? cy : cy - 7, 2, 7);
     }
-  drawShip('player', game.shipLevel, anim.view, anim.flip, px, py, now, now - anim.movedAt < STEP_MS + 60);
+  const still = now - anim.movedAt - STEP_MS - 60;            // so lange steht das Schiff schon, die Segel fallen erst nach und nach zusammen
+  drawShip('player', game.shipLevel, anim.view, anim.flip, px, py, now, still < 0, still < 0 ? 2 : still < 700 ? 1 : 0);
   if (tileAt(ship) === TUNNEL) {        // Luftblase um das Schiff
     ctx.strokeStyle = '#9be7ff';
     ctx.beginPath();
