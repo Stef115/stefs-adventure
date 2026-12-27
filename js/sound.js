@@ -1,0 +1,165 @@
+// ---------- Sounds und Musik: alles im Browser erzeugt, keine Audiodateien ----------
+const AUDIO_KEY = 'stefs-adventure-audio';       // gilt für alle Spielstände, deshalb nicht in game
+const audioOn = { sound: true, music: true };
+try { Object.assign(audioOn, JSON.parse(localStorage.getItem(AUDIO_KEY))); } catch { /* Standard behalten */ }
+
+let audio = null, soundBus = null, musicBus = null, noiseBuffer = null;
+
+function connectAudio(context) {
+  audio = context;
+  soundBus = audio.createGain();
+  musicBus = audio.createGain();
+  soundBus.gain.value = audioOn.sound ? 1 : 0;
+  musicBus.gain.value = audioOn.music ? 1 : 0;
+  soundBus.connect(audio.destination);
+  musicBus.connect(audio.destination);
+  noiseBuffer = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+  const data = noiseBuffer.getChannelData(0);
+  for (let n = 0; n < data.length; n++) data[n] = Math.random() * 2 - 1;
+}
+
+// Browser erlauben Ton erst nach der ersten Eingabe
+function wakeAudio() {
+  if (!audio && window.AudioContext) {
+    connectAudio(new AudioContext());
+    nextBar = audio.currentTime + .5;
+    setInterval(scheduleMusic, 250);
+  }
+  if (audio && audio.state === 'suspended' && !document.hidden) audio.resume();
+}
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, wakeAudio, true);
+document.addEventListener('visibilitychange', () => {
+  if (audio) document.hidden ? audio.suspend() : audio.resume();
+});
+
+// Ein Ton: weich ein- und ausgeblendet, bei to gleitet die Höhe dorthin
+function tone(bus, start, { freq, to, length, volume, type = 'triangle', attack = .008 }) {
+  const osc = audio.createOscillator(), gain = audio.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, start);
+  if (to) osc.frequency.exponentialRampToValueAtTime(to, start + length);
+  gain.gain.setValueAtTime(0, start);
+  gain.gain.linearRampToValueAtTime(volume, start + attack);
+  gain.gain.exponentialRampToValueAtTime(.0001, start + length);
+  osc.connect(gain).connect(bus);
+  osc.start(start);
+  osc.stop(start + length + .02);
+}
+// Rauschen durch einen Filter: Wasser oder Trommel
+function noise(start, { freq, length, volume, attack = .01 }) {
+  const source = audio.createBufferSource(), filter = audio.createBiquadFilter(), gain = audio.createGain();
+  source.buffer = noiseBuffer;
+  filter.type = 'lowpass';
+  filter.frequency.value = freq;
+  gain.gain.setValueAtTime(0, start);
+  gain.gain.linearRampToValueAtTime(volume, start + attack);
+  gain.gain.exponentialRampToValueAtTime(.0001, start + length);
+  source.connect(filter).connect(gain).connect(soundBus);
+  source.start(start, Math.random() * .4, length + .02);
+}
+
+const noteFreq = note => 440 * 2 ** ((note - 69) / 12);      // MIDI-Note, 69 = A4
+function melody(start, notes, step, options) {
+  notes.forEach((note, n) => tone(soundBus, start + n * step, { freq: noteFreq(note), ...options }));
+}
+
+// Weicher gezupfter Ton: Grundton und leise Oktave, klingt sanft aus
+function pluck(start, note, length, volume) {
+  tone(soundBus, start, { freq: noteFreq(note), length, volume, type: 'sine', attack: .012 });
+  tone(soundBus, start, { freq: noteFreq(note + 12), length: length * .5, volume: volume * .25, type: 'sine', attack: .012 });
+}
+const thump = (start, volume) => tone(soundBus, start, { freq: 105, to: 60, length: .22, volume, type: 'sine', attack: .01 });
+
+const SOUNDS = {
+  click: t => tone(soundBus, t, { freq: 620, to: 430, length: .06, volume: .05, type: 'sine' }),
+  water: t => noise(t, { freq: 380 + Math.random() * 240, length: .34, volume: .13, attack: .1 }),
+  land(t) {
+    noise(t, { freq: 260, length: .18, volume: .16 });
+    melody(t + .05, [67, 72], .11, { length: .4, volume: .08 });
+  },
+  danger: t => melody(t, [50, 51], .16, { length: .45, volume: .11 }),
+  coin: t => melody(t, [83, 88], .07, { length: .22, volume: .05, type: 'sine' }),
+  battle(t) {
+    for (const beat of [0, .18, .36, .45, .54]) {
+      tone(soundBus, t + beat, { freq: 130, to: 55, length: .2, volume: .2, type: 'sine' });
+      noise(t + beat, { freq: 900, length: .08, volume: .06 });
+    }
+  },
+  // Schiffe und Inseln: ein warmer, schnell gestrichener Akkord, jedes Mal in einer anderen Tonart
+  win(t) {
+    const shift = pick([-5, 0, 2]);
+    thump(t, .1);
+    [60, 67, 72, 76, 79].forEach((note, n) => pluck(t + n * .045, note + shift, 1.1, .045));
+  },
+  lose(t) {
+    thump(t, .1);
+    pluck(t + .04, 57, .6, .06);
+    pluck(t + .26, 53, .9, .06);
+  },
+  // Einzelne Leute auf Inseln kämpft man ständig, deshalb nur ganz kurz und leise
+  winSmall(t) {
+    const note = pick([67, 69, 72]);
+    pluck(t, note, .25, .035);
+    pluck(t + .07, note + 7, .4, .035);
+  },
+  loseSmall(t) {
+    thump(t, .06);
+    pluck(t + .02, 55, .35, .035);
+  },
+  magic: t => melody(t, [72, 76, 79, 83, 86, 91], .08, { length: .5, volume: .05, type: 'sine' }),
+};
+function playSound(name) {
+  if (audio && audio.state === 'running' && audioOn.sound) SOUNDS[name](audio.currentTime);
+}
+
+// Wasser nicht bei jedem Tile, sonst rattert es beim Fahren
+const WATER_EVERY_MS = 260;
+let waterAt = 0;
+function playWater() {
+  const now = performance.now();
+  if (now - waterAt < WATER_EVERY_MS) return;
+  waterAt = now;
+  playSound('water');
+}
+
+// ---------- Hintergrundmusik: ruhige Akkorde, darüber zufällige Töne, wiederholt sich dadurch nie genau ----------
+const BAR = 3.2;                     // Sekunden pro Takt
+const CHORDS = [[48, 55, 64], [43, 50, 59], [45, 52, 60], [41, 48, 57]];      // C, G, Am, F
+const MUSIC_NOTES = [67, 69, 72, 74, 76, 79];      // Pentatonik, passt zu allen vier Akkorden
+let nextBar = 0, barCount = 0, lastNote = 2;
+function playBar(t) {
+  const chord = CHORDS[barCount++ % CHORDS.length];
+  chord.forEach((note, n) => tone(musicBus, t + n * BAR / 8, { freq: noteFreq(note), length: BAR * 1.1, volume: .022, attack: .15 }));
+  for (let eighth = 0; eighth < 8; eighth += 2) {
+    if (Math.random() < .4) continue;
+    lastNote = Math.max(0, Math.min(MUSIC_NOTES.length - 1, lastNote + randInt(-2, 2)));
+    tone(musicBus, t + eighth * BAR / 8, { freq: noteFreq(MUSIC_NOTES[lastNote]), length: 1.3, volume: .018, type: 'sine', attack: .04 });
+  }
+}
+function scheduleMusic() {
+  if (audio.state !== 'running') return;
+  if (nextBar < audio.currentTime) nextBar = audio.currentTime + .1;
+  while (nextBar < audio.currentTime + 1) { playBar(nextBar); nextBar += BAR; }
+}
+
+// ---------- Schalter und Klicks ----------
+// Zweimal vorhanden: groß bei den Speicherständen, klein im Spiel
+const audioButtons = document.querySelectorAll('[data-audio]');
+const AUDIO_NAMES = { sound: 'Sound', music: 'Music' };
+function renderAudioButtons() {
+  for (const b of audioButtons) {
+    const { audio: kind } = b.dataset;
+    b.textContent = `${AUDIO_NAMES[kind]}: ${audioOn[kind] ? 'on' : 'off'}`;
+    b.classList.toggle('off', !audioOn[kind]);
+  }
+}
+function toggleAudio(kind) {
+  audioOn[kind] = !audioOn[kind];
+  try { localStorage.setItem(AUDIO_KEY, JSON.stringify(audioOn)); } catch { /* gilt dann nur bis zum Neuladen */ }
+  const bus = kind === 'sound' ? soundBus : musicBus;
+  if (bus) bus.gain.setTargetAtTime(audioOn[kind] ? 1 : 0, audio.currentTime, .05);
+  renderAudioButtons();
+}
+for (const b of audioButtons) b.onclick = () => { toggleAudio(b.dataset.audio); b.blur(); };
+renderAudioButtons();
+document.addEventListener('click', e => { if (e.target.closest('button, summary')) playSound('click'); }, true);

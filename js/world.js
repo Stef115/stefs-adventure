@@ -12,7 +12,7 @@ function terrainAt(x, y) {
     return channel || oceanGate || grandGate ? PASS : RED;
   }
   // Rückseite der Red Line: am linken und rechten Kartenrand, mit Tunnel darunter
-  if (dx > CX - EDGE_RED && dy <= BELT) return dy === 0 ? TUNNEL : RED;
+  if (dx > CX - EDGE_RED && dy <= BELT) return dy <= 1 ? TUNNEL : RED;
   if (dy <= GRAND_HALF) return GRAND;
   if (dy <= BELT) return CALM_BELT;
   return OCEAN;

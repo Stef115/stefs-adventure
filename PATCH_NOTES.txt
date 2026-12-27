@@ -2,6 +2,63 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.03
+------------
+
+NEW
+- People for hire: pay them or fight them to make them join your crew.
+  Strong people cost a lot more than weak ones.
+  You only get one fight per person, and the button shows your chance to win.
+- ATK: your captain starts with 10. People on the Grand Line are stronger than
+  in the oceans, and in the New World even more so.
+- Haki: a few people have Armament or Observation Haki, and each one doubles
+  their ATK. The strongest may even have Conqueror's Haki. You will mostly meet
+  them in the New World.
+- Devil Fruits: some people have eaten one. Zoan and Paramecia add 50 ATK, Logia
+  adds 100. Each kind has its own symbol.
+- Inventory: you can see it in the crew window. Click a Devil Fruit there to
+  choose who eats it.
+- Visited islands: islands you have been to now carry a white flag, and they are
+  white on the minimap. Click them to look up what they have to offer, even
+  from a distance.
+- Lower tier members: demote people in the crew window to make room for others.
+  They stay on board with 1 to 3 ATK each and need no room on your ship. If
+  your crew is full, people you beat on islands become lower tier members.
+- Get stronger by fighting: when you win, the ATK of everyone you beat is added
+  to your crew and split evenly between its members. Opponents
+  weaker than your crew teach you less.
+- Shipyard: upgrade your ship to a Caravel (2 tiles, 10 crew, 20,000,000 Berry)
+  and then to a Galleon (2x2 tiles, 20 crew, 100,000,000 Berry). You start with
+  a Sloop for 5.
+- Pirate ships: other crews now lie at anchor all over the map. Sail to them or
+  click them to see their crew, total ATK and Berry.
+- You can only look at islands and ships in the sea you are in. The Grand Line
+  and the New World stay a mystery until you get there.
+- Ship battles: sail onto another ship to attack it. The stronger crew
+  usually wins, but luck can still turn a fight. Win and you take their Berry,
+  and some of their crew may offer to join you. The stronger they are, the less
+  likely that is. Lose and they take all your Berry, until you come back
+  stronger and beat them. Sometimes one of your crew even dies, but never the
+  captain.
+- Occupied islands: some islands are red because pirates have taken them. Beat
+  the pirates to free the island and use it. They have a home
+  advantage and fight with 25% more ATK there.
+- Poneglyphs: a few islands hide an ancient stone. Nobody can read them yet.
+- Shop: very rarely sells an unknown Devil Fruit. You only find out what it is
+  once somebody has eaten it.
+- Bigger islands have more to offer than small ones. Click an offer in the island
+  window to open it.
+- Your crew size and total ATK are shown at the top of the screen and in the
+  crew window.
+- Sound and music: soft sounds for clicks, sailing, landing and battles, plus
+  quiet background music. Turn each one on or off below the save
+  slots or at the bottom left in the game.
+- Press Escape to open the menu, and press it again to close it.
+
+CHANGED
+- The tunnel under the Red Line is wider, so that big ships fit through.
+
+
 Version 0.021
 -------------
 

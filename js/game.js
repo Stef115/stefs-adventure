@@ -2,17 +2,19 @@
 let game = null;                 // der geladene Spielstand, null = Hauptmenü
 let currentSlot = null;
 let unsaved = false;             // gibt es Änderungen, die noch nicht gespeichert sind?
-let islandAt = new Map();        // Tile -> Insel, zum schnellen Nachschlagen
+let placeAt = new Map();         // Tile -> Insel oder fremdes Schiff, zum schnellen Nachschlagen
 let routeLines = [];             // [{ sea, route, points: [[x, y], ...] }] zum Zeichnen
 let autopilot = [];              // Tiles, die das Schiff von selbst abfährt
 let dockedUntil = 0;              // bis dahin steht das Schiff nach dem Anlegen still
 const anim = { fromX: 0, fromY: 0, movedAt: -1e9, flip: false };   // nur Darstellung, wird nicht gespeichert
 const camera = { x: 0, y: 0, shipX: 0, shipY: 0 };
 
-function startGame(slot, saved, isNew = false) {
+function startGame(slot, saved, greeting = 'Welcome back') {
   game = saved;
   currentSlot = slot;
-  islandAt = new Map(game.islands.flatMap(i => islandTiles(i).map(([x, y]) => [key(x, y), i])));
+  placeAt = new Map(game.islands.flatMap(i => islandTiles(i).map(([x, y]) => [key(x, y), i])));
+  for (const s of game.ships)
+    for (const [x, y] of shipTiles(s.x, s.y, SHIPS[s.level])) placeAt.set(key(x, y), s);
   routeLines = buildRouteLines();
   autopilot = [];
   dockedUntil = 0;
@@ -23,10 +25,9 @@ function startGame(slot, saved, isNew = false) {
   updateCourse();
   $('menu').hidden = true;
   document.activeElement.blur();
-  const here = islandAt.get(key(game.ship.x, game.ship.y));
-  if (here) showIsland(here);
-  const captain = game.crew.members[0].name;
-  showToast(isNew ? `Logged in! Safe travels, ${captain}!` : `Logged in! Welcome back, ${captain}!`);
+  const here = placeUnderShip();
+  if (here) { markVisited(here); showPlace(here); }
+  if (greeting) showToast(`Logged in! ${greeting}, ${game.crew.members[0].name}!`);
   unsaved = true;
   saveNow();
   if (tileAt(game.ship) === PASS) driftToGrandLine(game.ship.x, game.ship.y);   // mitten in der Strömung gespeichert
@@ -37,10 +38,17 @@ function leaveGame() {
   unsaved = true;
   if (!saveNow()) return;        // sonst ginge der Fortschritt verloren
   game = null;
-  hideIsland(); hideCrew(); showMessage('');
+  hidePlace(); hideCrew(); showMessage(''); $('toast').hidden = true;
   openMenu();
 }
 $('toMenu').onclick = leaveGame;
+
+// Nach dem Wechsel ins Menü geht es mit Escape direkt weiter, solange es den Spielstand noch gibt
+const canResume = () => !game && currentSlot !== null && readSlot(currentSlot).status === 'ok';
+function closeMenu() {
+  if ($('slotScreen').hidden) return showScreen('slotScreen');      // mitten im Anlegen eines neuen Spiels: erst zurück zur Liste
+  if (canResume()) startGame(currentSlot, readSlot(currentSlot).game, null);
+}
 
 // ---------- Automatisch speichern: höchstens einmal pro Sekunde und beim Schließen ----------
 function saveNow() {
@@ -61,6 +69,12 @@ const DIRS = {
 const held = [];       // gedrückte Tasten, die zuletzt gedrückte zählt
 let queued = null;     // kurzer Tastendruck, der noch ausgeführt werden muss
 function releaseKeys() { held.length = 0; queued = null; }
+// Escape öffnet und schließt das Menü. Bei offener Rückfrage schließt es nur diese (macht der Browser selbst).
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (mustAnswer()) e.preventDefault();       // Pflichtfenster lassen sich nicht wegdrücken
+  else if (!e.repeat && !$('dialog').open) game ? leaveGame() : closeMenu();
+});
 addEventListener('keydown', e => {
   if (!game || $('dialog').open || !DIRS[e.code] || e.ctrlKey || e.metaKey || e.altKey) return;
   e.preventDefault();
@@ -77,6 +91,22 @@ addEventListener('blur', releaseKeys);
 // ---------- Segeln ----------
 const tileAt = ({ x, y }) => world[key(x, y)];
 
+// Alle Tiles, die das Schiff belegt, wenn seine linke obere Ecke auf (x, y) liegt
+function shipTiles(x, y, { w, h } = currentShip()) {
+  const tiles = [];
+  for (let dy = 0; dy < h; dy++)
+    for (let dx = 0; dx < w; dx++) tiles.push([x + dx, y + dy]);
+  return tiles;
+}
+function placeUnderShip() {
+  for (const [x, y] of shipTiles(game.ship.x, game.ship.y)) {
+    const island = inMap(x, y) && placeAt.get(key(x, y));
+    if (island) return island;
+  }
+}
+// Mitte des Schiffs in Tile-Koordinaten
+const shipCenter = () => [game.ship.x + (currentShip().w - 1) / 2, game.ship.y + (currentShip().h - 1) / 2];
+
 function tryMove([dx, dy], now) {
   const ship = game.ship, from = tileAt(ship);
   const x = ship.x + dx, y = ship.y + dy;
@@ -85,34 +115,47 @@ function tryMove([dx, dy], now) {
     if (dx !== 1) return showMessage('There is no turning back. The only way is forward.');
     return moveTo(x, y, now);
   }
-  if (!inMap(x, y)) return showMessage(dx ? 'The Red Line lies beyond the horizon. You cannot go further.' : 'This is the edge of the map.');
-  switch (world[key(x, y)]) {
-    case RED: return showMessage('The Red Line blocks your way.');
-    case CALM_BELT: return showMessage('Calm Belt: no wind, no way through.');
-    case PASS:
-      return from === OCEAN ? askForGrandLine(x, y) : showMessage('The current is too strong. Reverse Mountain only runs one way.');
-    case TUNNEL:
-      return seaAt(x) === 0 ? askForNewWorld() : showMessage('The current pushes you back. This tunnel only runs one way.');
-  }
+  const tiles = shipTiles(x, y);
+  if (!tiles.every(([a, b]) => inMap(a, b)))
+    return showMessage(dx ? 'The Red Line lies beyond the horizon. You cannot go further.' : 'This is the edge of the map.');
+  const hits = type => tiles.some(([a, b]) => world[key(a, b)] === type);
+  const passage = hits(PASS) || hits(TUNNEL);
+  if (hits(RED)) return showMessage(passage ? 'Your ship does not fit. Line up with the passage.' : 'The Red Line blocks your way.');
+  if (hits(CALM_BELT)) return showMessage('Calm Belt: no wind, no way through.');
+  if (hits(PASS))
+    return from === OCEAN ? askForGrandLine(x, y) : showMessage('The current is too strong. Reverse Mountain only runs one way.');
+  if (hits(TUNNEL))
+    return seaAt(x) === 0 ? askForNewWorld() : showMessage('The current pushes you back. This tunnel only runs one way.');
   moveTo(x, y, now);
+}
+
+// Besuchte Inseln bekommen eine Flagge, eingenommene erst nach der Befreiung
+function markVisited(place) {
+  if (!place || place.crew || place.enemy || place.visited) return;
+  place.visited = true;
+  unsaved = true;
+  drawMiniBase();
 }
 
 function moveTo(x, y, now) {
   const ship = game.ship;
-  const left = islandAt.get(key(ship.x, ship.y));
+  const left = placeUnderShip();
   anim.fromX = ship.x; anim.fromY = ship.y; anim.movedAt = now;
   if (x === MAP_W) { x = 0; anim.fromX = -1; }       // die Welt ist rund: rechts raus, links rein
   if (x !== anim.fromX) anim.flip = x < anim.fromX;
   ship.x = x; ship.y = y;
   unsaved = true;
-  const reached = islandAt.get(key(x, y));
+  playWater();
+  const reached = placeUnderShip();
   if (left !== reached) {        // auf derselben großen Insel weiterfahren zählt nicht als Anlegen
-    if (left && shownIsland === left) hideIsland();
-    if (reached) { showIsland(reached); setLogPose(reached); dockedUntil = now + STEP_MS + ISLAND_STOP_MS; }
+    if (left && shownPlace === left) hidePlace();
+    if (reached) { playSound(piratesAt(reached) ? 'danger' : 'land'); markVisited(reached); showPlace(reached); setLogPose(reached); dockedUntil = now + STEP_MS + ISLAND_STOP_MS; }
   }
+  if (shownPlace && !inMySea(shownPlace)) hidePlace();
   updateHud();
   updateCourse();
   if (!autopilot.length) askForRoute();
+  if (reached !== left && canBattle(reached) && !$('dialog').open) askForBattle(reached);
 }
 
 // ---------- Übergänge: Reverse Mountain und der Tunnel zur New World ----------
@@ -149,7 +192,10 @@ function askForNewWorld() {
 }
 function diveToDeep() {
   const deep = islandOfKind('deep');
-  for (let x = game.ship.x + 1; x <= deep.x; x++) autopilot.push([x, deep.y]);
+  let { x, y } = game.ship;
+  while (y !== deep.y) autopilot.push([x, y += Math.sign(deep.y - y)]);      // erst vor den Tunnel ausrichten
+  while (x < deep.x) autopilot.push([++x, y]);
+
 }
 
 // ---------- Log Pose: zeigt immer zur nächsten Insel der gewählten Route ----------
@@ -195,7 +241,7 @@ function askForRoute() {
       label: `${ROUTE_NAMES[log.route]}: ${logTarget(log).name}`,
       action: () => {
         game.log = log;
-        const here = islandAt.get(key(game.ship.x, game.ship.y));
+        const here = placeUnderShip();
         if (here) setLogPose(here);
         unsaved = true;
         drawMiniBase();
@@ -229,7 +275,7 @@ const isOffRoute = i => !!game.log && i.sea === game.log.sea && i.route !== game
 function distanceToRoute() {
   const line = routeLines.find(isChosen);
   if (!line || !logTarget()) return 0;
-  const { x, y } = game.ship;
+  const [x, y] = shipCenter();
   let best = Infinity;
   for (let n = 1; n < line.points.length; n++) {
     const [ax, ay] = line.points[n - 1], [bx, by] = line.points[n];
@@ -250,27 +296,33 @@ function updateCourse() {
 }
 
 // ---------- Maus ----------
+// Ansehen lässt sich nur, was im selben Meer liegt: ein Ozean, die Grand Line oder die New World
+const inMySea = place => regionName(place.x, place.y) === regionName(game.ship.x, game.ship.y);
+
 // Klick auf Schiff oder Insel. Liegt das Schiff auf einer Insel, gehen beide Fenster auf.
 function hitTest(e) {
   const x = e.clientX + camera.x, y = e.clientY + camera.y;
   const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
   const sx = x - camera.shipX * TILE, sy = y - camera.shipY * TILE;
   return {
-    ship: sx >= 0 && sy >= 0 && sx < TILE && sy < TILE,
-    island: inMap(tx, ty) ? islandAt.get(key(tx, ty)) : undefined,
+    ship: sx >= 0 && sy >= 0 && sx < currentShip().w * TILE && sy < currentShip().h * TILE,
+    place: inMap(tx, ty) ? placeAt.get(key(tx, ty)) : undefined,
   };
 }
 const canvas = $('game'), ctx = canvas.getContext('2d');
 canvas.addEventListener('pointerdown', e => {
   if (!game || e.button !== 0) return;
   const hit = hitTest(e);
+  if (hit.ship || hit.place) playSound('click');
   if (hit.ship) showCrew(game);
-  if (hit.island) showIsland(hit.island);
+  if (!hit.place) return;
+  if (inMySea(hit.place)) showPlace(hit.place);
+  else showMessage('Too far away. You can only look at places in the sea you are in.');
 });
 canvas.addEventListener('pointermove', e => {
   if (!game) return;
   const hit = hitTest(e);
-  canvas.style.cursor = hit.ship || hit.island ? 'pointer' : '';
+  canvas.style.cursor = hit.ship || (hit.place && inMySea(hit.place)) ? 'pointer' : '';
 });
 
 // ---------- Anzeige ----------
@@ -281,12 +333,13 @@ function updateHud() {
   $('hudCrew').textContent = game.crew.name;
   $('hudCaptain').textContent = 'Captain ' + game.crew.members[0].name;
   $('hudBerry').textContent = formatBerry(game.berry);
+  $('hudAtk').textContent = `Crew ${game.crew.members.length}/${currentShip().crew}${game.crew.deckhands.count ? ` +${game.crew.deckhands.count}` : ''}, ${crewAtk()} ATK`;
   const target = logTarget();
   $('log').hidden = !target;
   if (target) {
-    const [tx, ty] = islandCenter(target);
+    const [tx, ty] = islandCenter(target), [cx, cy] = shipCenter();
     $('logTarget').textContent = 'Next: ' + target.name;
-    $('logArrow').style.transform = `rotate(${Math.atan2(ty - y, tx - x)}rad)`;
+    $('logArrow').style.transform = `rotate(${Math.atan2(ty - cy, tx - cx)}rad)`;
   }
 }
 
@@ -298,17 +351,51 @@ function sprite(draw, w = 16, h = 16) {
   draw((color, x, y, w = 1, h = 1) => { g.fillStyle = color; g.fillRect(x, y, w, h); });
   return c;
 }
-const shipSprite = sprite(p => {
+// Alle Schiffstypen in der Reihenfolge von SHIPS, Segel und Flagge je nach Besitzer
+const drawShips = (sail, shade, flag) => [
+sprite(p => {      // Sloop
   p('#4a2c17', 7, 1, 1, 10);          // Mast
-  p('#d8322a', 8, 1, 4, 2);           // Flagge
-  p('#fdf6e3', 3, 4, 10, 5);          // Segel
-  p('#d9cba8', 3, 8, 10, 1);
+  p(flag, 8, 1, 4, 2);           // Flagge
+  p(sail, 3, 4, 10, 5);          // Segel
+  p(shade, 3, 8, 10, 1);
   p('#8a5429', 0, 10, 2, 1);          // Rumpf
   p('#8a5429', 13, 10, 3, 1);
   p('#8a5429', 1, 11, 14, 2);
   p('#6b3e1d', 2, 13, 12, 1);
   p('#4a2c17', 3, 14, 10, 1);
-});
+}),
+sprite(p => {      // Caravel, zwei Tiles lang
+  for (const x of [9, 21]) {
+    p('#4a2c17', x, 0, 1, 11);
+    p(sail, x - 5, 3, 10, 6);
+    p(shade, x - 5, 8, 10, 1);
+  }
+  p(flag, 22, 0, 4, 2);
+  p('#8a5429', 0, 9, 4, 2); p('#8a5429', 27, 9, 5, 2);
+  p('#8a5429', 1, 11, 30, 2);
+  p('#6b3e1d', 2, 13, 27, 1);
+  p('#4a2c17', 4, 14, 23, 1);
+}, 32, 16),
+sprite(p => {      // Galleon, 2x2 Tiles
+  for (const [x, y, w] of [[6, 5, 9], [16, 2, 13], [26, 6, 9]]) {
+    const left = x - Math.floor(w / 2);
+    p('#4a2c17', x, y - 2, 1, 24 - y);
+    p(sail, left + 1, y + 1, w - 2, 6);
+    p(sail, left, y + 9, w, 7);
+    p(shade, left + 1, y + 6, w - 2, 1);
+    p(shade, left, y + 15, w, 1);
+  }
+  p(flag, 17, 0, 6, 3);
+  p('#8a5429', 0, 19, 7, 4); p('#8a5429', 26, 20, 6, 3);
+  p('#8a5429', 1, 23, 30, 3);
+  p('#e0b04a', 1, 24, 30, 1);
+  p('#6b3e1d', 2, 26, 28, 2);
+  for (const x of [6, 11, 16, 21, 26]) p('#24140a', x, 26, 2, 1);
+  p('#4a2c17', 4, 28, 24, 2);
+}, 32, 32),
+];
+const shipSprites = drawShips('#fdf6e3', '#d9cba8', '#d8322a');
+const pirateSprites = drawShips('#c8433a', '#8f231d', '#15151a');
 // Rundliche Insel über alle Tiles der Form; benachbarte Tiles wachsen zusammen
 function drawIsland(shape, [beach, grass, forest]) {
   const minX = Math.min(...shape.map(t => t[0])), minY = Math.min(...shape.map(t => t[1]));
@@ -329,6 +416,8 @@ function drawIsland(shape, [beach, grass, forest]) {
 }
 const ISLAND_COLORS = ['#efd58f', '#4fa64a', '#2f7d3a'];
 const GREY_COLORS = ['#8d94a0', '#6c7482', '#565e6c'];                   // nicht gewählte Route
+const RED_COLORS = ['#f0a58c', '#d23b30', '#7d1d18'];                    // von Piraten eingenommen
+const DULL_RED_COLORS = ['#9c8e8e', '#8a4a46', '#5e3230'];               // beides zusammen
 const finalSprite = drawIsland([[0, 0]], ['#fff0b8', '#f2b632', '#d8322a']);
 // Bubblegrove: mehrere kleine Inseln mit Blasen
 const gateSprite = sprite(p => {
@@ -354,11 +443,21 @@ const deepSprite = sprite(p => {
   p('#c08bff', 9, 4, 2, 6); p('#c08bff', 11, 6, 1, 2);
 });
 const KIND_SPRITES = { gate: gateSprite, deep: deepSprite, final: finalSprite };
+// Weiße Flagge auf besuchten Inseln
+const visitedFlag = sprite(p => {
+  p('#15151a', 5, 1, 9, 8);          // dunkler Rand, damit sie auf jeder Insel auffällt
+  p('#15151a', 4, 1, 3, 13);
+  p('#d9b98a', 5, 2, 1, 11);         // Mast
+  p('#ffffff', 6, 2, 7, 6);
+  p('#2f86d6', 8, 4, 3, 2);
+});
 const islandSprites = new Map();       // jede Form und Farbe wird nur einmal gezeichnet
 function islandImage(i) {
   if (i.kind) return KIND_SPRITES[i.kind];
-  const grey = isOffRoute(i), id = grey + JSON.stringify(islandShape(i));
-  if (!islandSprites.has(id)) islandSprites.set(id, drawIsland(islandShape(i), grey ? GREY_COLORS : ISLAND_COLORS));
+  const off = isOffRoute(i);
+  const colors = i.enemy ? (off ? DULL_RED_COLORS : RED_COLORS) : off ? GREY_COLORS : ISLAND_COLORS;
+  const id = colors[0] + JSON.stringify(islandShape(i));
+  if (!islandSprites.has(id)) islandSprites.set(id, drawIsland(islandShape(i), colors));
   return islandSprites.get(id);
 }
 const rockSprite = sprite(p => {
@@ -385,7 +484,7 @@ function drawMiniBase() {
     }
   for (const line of routeLines) strokeRoute(g, line.points, 1, 0, 0, 'rgba(255, 255, 255, .25)', 1);
   for (const i of game.islands) {
-    g.fillStyle = isOffRoute(i) ? '#7d8594' : '#ffe14d';
+    g.fillStyle = i.enemy ? '#e0281e' : i.visited ? '#ffffff' : isOffRoute(i) ? '#7d8594' : '#ffe14d';
     const { x, y, w, h } = islandBox(i);
     g.fillRect(x, y, w + 1, h + 1);
   }
@@ -412,8 +511,9 @@ function render(now) {
   const t = Math.min(1, (now - anim.movedAt) / STEP_MS);
   const sx = camera.shipX = anim.fromX + (ship.x - anim.fromX) * t;
   const sy = camera.shipY = anim.fromY + (ship.y - anim.fromY) * t;
-  const camX = camera.x = cameraAxis(sx, canvas.width, MAP_W);
-  const camY = camera.y = cameraAxis(sy, canvas.height, MAP_H);
+  const { w: shipW, h: shipH } = currentShip();
+  const camX = camera.x = cameraAxis(sx + (shipW - 1) / 2, canvas.width, MAP_W);
+  const camY = camera.y = cameraAxis(sy + (shipH - 1) / 2, canvas.height, MAP_H);
 
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#0b2239';
@@ -448,8 +548,18 @@ function render(now) {
   ctx.setLineDash([]);
   for (const i of game.islands) {
     const { x, y, w, h } = islandBox(i);
-    if (x + w > x0 && x <= x1 && y + h > y0 && y <= y1)
-      ctx.drawImage(islandImage(i), x * TILE - camX, y * TILE - camY, w * TILE, h * TILE);
+    if (x + w <= x0 || x > x1 || y + h <= y0 || y > y1) continue;
+    ctx.drawImage(islandImage(i), x * TILE - camX, y * TILE - camY, w * TILE, h * TILE);
+    if (i.visited) {
+      const [fx, fy] = islandTiles(i)[0];
+      ctx.drawImage(visitedFlag, fx * TILE - camX, fy * TILE - camY, TILE, TILE);
+    }
+  }
+
+  for (const s of game.ships) {
+    const { w, h } = SHIPS[s.level];
+    if (s.x + w > x0 && s.x <= x1 && s.y + h > y0 && s.y <= y1)
+      ctx.drawImage(pirateSprites[s.level], s.x * TILE - camX, s.y * TILE - camY, w * TILE, h * TILE);
   }
 
   // Ziel des Log Pose: pulsierender Ring
@@ -468,16 +578,16 @@ function render(now) {
   const px = Math.round(sx * TILE - camX), py = Math.round(sy * TILE - camY);
   ctx.strokeStyle = '#ffe14d';
   ctx.lineWidth = 2;
-  ctx.strokeRect(px + 1, py + 1, TILE - 2, TILE - 2);
+  ctx.strokeRect(px + 1, py + 1, shipW * TILE - 2, shipH * TILE - 2);
   ctx.save();
-  ctx.translate(px + TILE / 2, py);
+  ctx.translate(px + shipW * TILE / 2, py);
   if (anim.flip) ctx.scale(-1, 1);
-  ctx.drawImage(shipSprite, -TILE / 2, 0, TILE, TILE);
+  ctx.drawImage(shipSprites[game.shipLevel], -shipW * TILE / 2, 0, shipW * TILE, shipH * TILE);
   ctx.restore();
   if (tileAt(ship) === TUNNEL) {        // Luftblase um das Schiff
     ctx.strokeStyle = '#9be7ff';
     ctx.beginPath();
-    ctx.arc(px + TILE / 2, py + TILE / 2, TILE * .7, 0, Math.PI * 2);
+    ctx.arc(px + shipW * TILE / 2, py + shipH * TILE / 2, TILE * Math.hypot(shipW, shipH) * .5, 0, Math.PI * 2);
     ctx.stroke();
   }
 
@@ -485,7 +595,7 @@ function render(now) {
   const chosen = routeLines.find(isChosen);
   if (chosen) strokeRoute(miniCtx, chosen.points, 1, 0, 0, '#ffe14d', 1);
   if (target) {
-    miniCtx.fillStyle = '#ff4d3d';
+    miniCtx.fillStyle = '#ff6cf0';
     miniCtx.fillRect(target.x - 1, target.y - 1, 4, 4);
   }
   miniCtx.fillStyle = '#000';

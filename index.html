@@ -21,27 +21,29 @@
   <div id="hudCrew"></div>
   <div id="hudCaptain"></div>
   <div id="hudBerry" class="berry"></div>
+  <div id="hudAtk"></div>
 </div>
 </div>
 <div id="mini" class="box"><canvas id="minimap"></canvas></div>
 <div id="msg" class="box" hidden></div>
 
-<section id="islandPanel" class="box panel" hidden>
+<section id="placePanel" class="box panel" hidden>
   <button class="close" type="button" aria-label="Close">X</button>
-  <div class="label">Island</div>
-  <h2 id="islandName"></h2>
-  <!-- Platz für spätere Insel-Infos -->
-  <div id="islandInfo"></div>
+  <div class="label" id="placeLabel"></div>
+  <h2 id="placeName"></h2>
+  <div id="placeInfo"></div>
 </section>
 
 <section id="crewPanel" class="box panel" hidden>
   <button class="close" type="button" aria-label="Close">X</button>
   <div class="label">Crew</div>
   <h2 id="crewTitle"></h2>
-  <div class="label">Money</div>
-  <div id="crewBerry" class="berry"></div>
-  <div class="label">Members</div>
-  <ul id="crewMembers"></ul>
+  <div id="crewStats"></div>
+  <div class="label">Inventory</div>
+  <div id="inventory"></div>
+  <div class="label" id="crewRoom"></div>
+  <ul id="crewMembers" class="members"></ul>
+  <div id="deckhands" hidden></div>
 </section>
 
 <main id="menu">
@@ -50,6 +52,11 @@
   <div id="slotScreen" class="screen">
     <h2>Choose a save slot</h2>
     <div id="slots"></div>
+    <p id="resumeHint" class="label" hidden>Press Escape to go back to your game.</p>
+    <div class="audio">
+      <button type="button" data-audio="sound"></button>
+      <button type="button" data-audio="music"></button>
+    </div>
   </div>
 
   <form id="crewScreen" class="screen" autocomplete="off" hidden>
@@ -68,16 +75,27 @@
 <dialog id="dialog">
   <h2 id="dialogTitle"></h2>
   <p id="dialogText"></p>
+  <div id="dialogContent"></div>
   <div id="dialogButtons"></div>
 </dialog>
 
 <div id="toast" class="box" role="status" hidden></div>
 <div id="version"></div>
 
+<div id="gameAudio" class="audio">
+  <button type="button" data-audio="sound"></button>
+  <button type="button" data-audio="music"></button>
+</div>
+
 <script src="js/config.js"></script>
 <script src="js/world.js"></script>
 <script src="js/save.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/island.js"></script>
+<script src="js/fruits.js"></script>
+<script src="js/ships.js"></script>
+<script src="js/battle.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

@@ -17,23 +17,24 @@ input { width: 100%; padding: 10px; background: #061523; border: 1px solid #4b7b
 #crewHud { max-width: 270px; overflow-wrap: anywhere; }
 #hudCrew { font-size: 18px; font-weight: bold; }
 .berry { color: #ffe14d; }
-#crewBerry { margin-bottom: 16px; }
-.role { color: #9cc3e6; }
+.stats { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.stats b { font-size: 17px; }
+.role { color: #9cc3e6; white-space: nowrap; }
 #region { font-size: 18px; font-weight: bold; }
 #toMenu { margin-top: 6px; }
 #mini { right: 12px; top: 12px; padding: 6px; }
 #msg { left: 50%; bottom: 40px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); text-align: center; }
 
 /* Info-Fenster: Insel links, Crew rechts, gleich groß */
-.panel { top: 190px; width: 270px; height: min(360px, calc(100vh - 232px)); padding: 16px; overflow-y: auto; }
-#islandPanel { left: 12px; }
+.panel { color-scheme: dark; top: 190px; width: 340px; height: min(480px, calc(100vh - 232px)); padding: 16px; overflow-y: auto; }
+#placePanel { left: 12px; }
 #crewPanel { right: 12px; }
 .panel h2 { margin-bottom: 16px; }
 .label { color: #9cc3e6; font-size: 13px; }
 .close { float: right; padding: 2px 9px; }
-#crewMembers { list-style: none; margin: 6px 0 0; padding: 0; }
-#crewMembers li { display: flex; align-items: center; gap: 10px; padding: 4px 0; overflow-wrap: anywhere; }
-#crewMembers svg { flex: none; }
+.members { list-style: none; margin: 6px 0 0; padding: 0; }
+.members li { display: flex; align-items: center; gap: 10px; padding: 4px 0; overflow-wrap: anywhere; }
+.members svg, .members button { flex: none; }
 
 /* Hauptmenü */
 #menu {
@@ -64,6 +65,7 @@ input { width: 100%; padding: 10px; background: #061523; border: 1px solid #4b7b
 
 /* Rückfragen */
 dialog {
+  max-height: calc(100vh - 32px); overflow-y: auto; color-scheme: dark;
   width: min(440px, calc(100vw - 32px)); padding: 24px; color: #fff;
   background: #0b2239; border: 2px solid #ffe14d;
 }
@@ -78,3 +80,72 @@ dialog p { margin: 10px 0 18px; }
   position: fixed; inset: 0; opacity: 0; transition: opacity .4s; pointer-events: none;
   background: radial-gradient(circle, rgba(150, 160, 172, .35) 20%, rgba(150, 160, 172, .8) 100%);
 }
+
+/* Angebote im Inselfenster */
+button:disabled { background: #33475b; color: #a9b8c6; cursor: default; }
+#placeInfo h3 { margin: 16px 0 6px; padding-top: 10px; border-top: 1px solid #33506c; font-size: 16px; color: #ffe14d; }
+#placeInfo p { margin: 4px 0; }
+.warning { color: #ffb0a0; }
+.person { padding: 3px 0 5px; }
+.personHead { display: flex; align-items: center; gap: 10px; }
+.personHead svg { flex: none; }
+.personName { min-width: 0; overflow-wrap: anywhere; }
+.atk { margin-left: auto; white-space: nowrap; }
+.deal { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
+.deal button { flex: 1 1 auto; padding: 6px 8px; font-size: 13px; }
+
+/* Schiffskampf */
+.battle { margin: 12px 0 18px; }
+.battleSides { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; overflow-wrap: anywhere; }
+.battleSides > :last-child { text-align: right; }
+.battleAtk { font-size: 34px; font-weight: bold; }
+.battleBar { height: 18px; margin-top: 12px; background: #c8433a; }
+.battleBar div { height: 100%; width: 50%; background: #2f86d6; }
+.battleResult { font-size: 44px; font-weight: bold; text-align: center; margin-bottom: 8px; }
+.win { color: #ffe14d; }
+.loss { color: #ff8a7a; }
+.offers { margin-top: 16px; }
+.offers button { padding: 4px 12px; }
+
+/* Aufklappbare Angebote, Rauswerfen */
+#placeInfo summary { margin-top: 8px; padding: 9px 10px; background: #143654; color: #ffe14d; font-weight: bold; cursor: pointer; }
+#placeInfo summary:hover { background: #1b456b; }
+#placeInfo summary:focus-visible { outline: 2px solid #ffe14d; outline-offset: 1px; }
+#placeInfo details[open] { padding-bottom: 6px; }
+#placeInfo .deal + .label { margin-top: 14px; }
+.demote { flex: none; white-space: nowrap; padding: 3px 8px; font-size: 12px; background: #203a53; }
+.demote:hover { background: #a83232; }
+
+/* Haki */
+.atk { text-align: right; }
+.atkSum { white-space: nowrap; font-size: 12px; color: #9cc3e6; }
+.hakis { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2px; }
+.haki { padding: 1px 5px; font-size: 11px; line-height: 1.4; color: #fff; white-space: nowrap; }
+.armament { background: #4a4a58; }
+.observation { background: #1b6f86; }
+.conqueror { background: #a3262e; }
+
+/* Teufelsfrüchte und Inventar */
+.fruitIcon { display: inline-flex; flex: none; }
+.fruit { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: bold; }
+.hakis { align-items: center; }
+#inventory { margin: 4px 0 14px; }
+#inventory p { margin: 0; }
+.item { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 4px; padding: 6px 10px; text-align: left; }
+.eaten { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 8px 0 18px; font-size: 18px; }
+.eaten b { font-size: 26px; color: #ffe14d; }
+#dialogContent .members { margin-bottom: 16px; }
+
+/* Ton an/aus: im Spiel klein unten links, im Menü groß unter den Speicherständen */
+.audio { display: flex; gap: 8px; }
+.audio button { background: #1d5c99; }
+.audio button:hover { background: #2874bd; }
+.audio .off { background: #33475b; color: #a9b8c6; }
+#gameAudio { position: fixed; left: 12px; bottom: 8px; }
+#gameAudio button { padding: 3px 8px; font-size: 12px; }
+#slotScreen .audio { margin-top: 18px; }
+#slotScreen .audio button { flex: 1; padding: 10px; }
+#resumeHint { margin: 4px 0 0; }
+.death { margin: 14px 0 0; color: #ff8a7a; font-weight: bold; }
+#deckhands { display: flex; justify-content: space-between; margin-top: 12px; padding: 8px 10px; background: #143654; }
+#deckhands[hidden] { display: none; }

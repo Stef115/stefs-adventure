@@ -18,14 +18,17 @@ function showToast(text) {
 }
 
 // ---------- Rückfragen ----------
-// buttons: [{ label, action }]. Mit mustChoose lässt sich das Fenster nicht wegdrücken,
+// buttons: [{ label, action }], content ist ein optionales Element. Mit mustChoose lässt sich das Fenster nicht wegdrücken,
 // sonst zählt Escape als Nein.
 let dialogAnswered = true, dialogMustChoose = false;
-function ask({ title, text, buttons, mustChoose = false }) {
+const mustAnswer = () => dialogMustChoose && !dialogAnswered;
+function ask({ title, text = '', content, buttons, mustChoose = false }) {
   dialogAnswered = false;
   dialogMustChoose = mustChoose;
   $('dialogTitle').textContent = title;
   $('dialogText').textContent = text;
+  $('dialogText').hidden = !text;
+  $('dialogContent').replaceChildren(...(content ? [content] : []));
   $('dialogButtons').replaceChildren(...buttons.map(({ label, action }) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -37,47 +40,101 @@ function ask({ title, text, buttons, mustChoose = false }) {
     };
     return button;
   }));
-  $('dialog').showModal();
+  if (!$('dialog').open) $('dialog').showModal();
+  const first = $('dialogButtons').querySelector('button');
+  if (first) first.focus();
 }
 $('dialog').onclose = () => {
-  if (dialogMustChoose && !dialogAnswered) $('dialog').showModal();
+  if (mustAnswer() && !$('dialog').open) $('dialog').showModal();
 };
 
 // ---------- Info-Fenster ----------
-let shownIsland = null;
-function showIsland(island) {
-  shownIsland = island;
-  $('islandName').textContent = island.name;
-  $('islandPanel').hidden = false;
+let shownPlace = null;
+// Links: Insel oder fremdes Schiff (nur Schiffe haben eine crew)
+function showPlace(place) {
+  shownPlace = place;
+  $('placeLabel').textContent = place.crew ? 'Pirate ship' : place.enemy ? 'Occupied island' : 'Island';
+  $('placeName').textContent = place.name;
+  if (place.crew) renderShipInfo(place);
+  else renderIslandInfo(place);
+  $('placePanel').hidden = false;
 }
-function hideIsland() {
-  shownIsland = null;
-  $('islandPanel').hidden = true;
+function hidePlace() {
+  shownPlace = null;
+  $('placePanel').hidden = true;
 }
 
 const STICKMAN = `<svg width="22" height="30" viewBox="0 0 22 30" fill="none" stroke="#fff" stroke-width="2"
   stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="6" r="4"/><path d="M11 10v10M4 14h14M11 20l-5 8M11 20l5 8"/></svg>`;
 const formatBerry = berry => berry.toLocaleString('en-US') + ' Berry';
-function showCrew({ crew, berry }) {
-  $('crewTitle').textContent = crew.name;
-  $('crewBerry').textContent = formatBerry(berry);
-  $('crewMembers').replaceChildren(...crew.members.map((member, n) => {
-    const li = document.createElement('li');
-    li.innerHTML = STICKMAN;
-    li.append(member.name);        // als Text, nie als HTML
-    if (n === 0) {                 // members[0] ist der Main Character
-      const role = document.createElement('span');
-      role.className = 'role';
-      role.textContent = 'Captain';
-      li.append(role);
+// Geld und Gesamt-ATK einer Crew, für die eigene und für fremde
+function crewStats(berry, atk) {
+  const row = element('div', 'stats');
+  for (const [label, value, style] of [['Money', formatBerry(berry), 'berry'], ['Total ATK', atk, '']]) {
+    const cell = element('div');
+    cell.append(element('div', 'label', label), element('b', style, value));
+    row.append(cell);
+  }
+  return [row];
+}
+// Name, darunter Teufelsfrucht und Haki; rechts die ATK mit beidem, darunter die Rechnung
+function personName({ name, haki = [], fruit }) {
+  const cell = element('div', 'personName', name);
+  if (haki.length || fruit) {
+    const tags = element('div', 'hakis');
+    tags.append(...haki.map(type => {
+      const tag = element('span', 'haki ' + type, HAKI_NAMES[type]);
+      tag.title = HAKI_NAMES[type] + ' Haki: doubles ATK';
+      return tag;
+    }));
+    if (fruit) {
+      const tag = element('span', 'fruit');
+      tag.title = `${FRUITS[fruit].name} Devil Fruit: +${FRUITS[fruit].atk} ATK`;
+      tag.append(fruitIcon(fruit, 20), FRUITS[fruit].name);
+      tags.prepend(tag);
     }
-    return li;
+    cell.append(tags);
+  }
+  return cell;
+}
+function personAtk(person) {
+  const cell = element('div', 'atk', `${fullAtk(person)} ATK`);
+  const { atk, haki = [], fruit } = person;
+  const sum = atk + (haki.length ? ` × ${2 ** haki.length}` : '') + (fruit ? ` + ${FRUITS[fruit].atk}` : '');
+  if (haki.length || fruit) cell.append(element('div', 'atkSum', sum));
+  return cell;
+}
+function memberRow(member, isCaptain) {
+  const li = element('li');
+  li.innerHTML = STICKMAN;
+  li.append(personName(member));
+  if (isCaptain) li.append(element('span', 'role', 'Captain'));
+  li.append(personAtk(member));
+  return li;
+}
+function showCrew({ crew, berry, shipLevel }) {
+  $('crewTitle').textContent = crew.name;
+  $('crewStats').replaceChildren(...crewStats(berry, crewAtk()));
+  $('inventory').replaceChildren(...inventoryRows());
+  const { count, atk } = crew.deckhands;
+  $('deckhands').hidden = !count;
+  $('deckhands').replaceChildren(element('span', '', `Lower tier members: ${count}`), element('span', '', `${atk} ATK`));
+  $('crewRoom').textContent = `Members: ${crew.members.length} of ${SHIPS[shipLevel].crew} (${SHIPS[shipLevel].name})`;
+  $('crewMembers').replaceChildren(...crew.members.map((member, n) => {
+    const row = memberRow(member, n === 0);      // members[0] ist der Main Character
+    if (n > 0) {
+      const demoteButton = button('Demote', true, () => askToDemote(member));
+      demoteButton.className = 'demote';
+      demoteButton.setAttribute('aria-label', `Demote ${member.name}`);
+      row.append(demoteButton);
+    }
+    return row;
   }));
   $('crewPanel').hidden = false;
 }
 function hideCrew() { $('crewPanel').hidden = true; }
 
-$('islandPanel').querySelector('.close').onclick = hideIsland;
+$('placePanel').querySelector('.close').onclick = hidePlace;
 $('crewPanel').querySelector('.close').onclick = hideCrew;
 
 // ---------- Hauptmenü ----------
@@ -96,6 +153,7 @@ function openMenu() {
 }
 
 function renderSlots() {
+  $('resumeHint').hidden = !canResume();
   $('slots').replaceChildren();
   for (let slot = 1; slot <= SLOTS; slot++) {
     const { status, game: saved } = readSlot(slot);
@@ -162,7 +220,7 @@ $('crewScreen').onsubmit = e => {
 $('charScreen').onsubmit = e => {
   e.preventDefault();
   const name = readName($('charInput'));
-  if (name) startGame(newSlot, newGame($('crewInput').value.trim(), name), true);
+  if (name) startGame(newSlot, newGame($('crewInput').value.trim(), name), 'Safe travels');
 };
 $('crewScreen').querySelector('.back').onclick = () => showScreen('slotScreen');
 $('charScreen').querySelector('.back').onclick = () => showScreen('crewScreen');
