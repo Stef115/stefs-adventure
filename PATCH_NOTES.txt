@@ -2,6 +2,19 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.061
+-------------
+
+NEW
+- Beaten captains and legends can settle in your home port. You see them walking around
+  town.
+- Crew members can run a building. Each brings something different.
+- Make your town a Free Port, a Fortress or a Pirate Haven.
+
+CHANGED
+- Building levels need 3, 6 and 10 residents. What you already built stays.
+
+
 Version 0.06
 ------------
 

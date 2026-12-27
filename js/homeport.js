@@ -70,7 +70,7 @@ saveChecks.push((g, { num, text, list, people, weapon }) => {
     && (home.statue === undefined || Number.isInteger(home.statue) && home.statue > 0 && home.statue <= STATUE_PRICES.length)
     && Object.keys(home.buildings).length - (home.carried ? 1 : 0) <= townPlots(island) && num(home.guestIn) && num(home.offersIn)
     && people(home.guests) && home.guests.length <= GUESTS_MAX && home.guests.every(p => num(p.price))
-    && list(home.offers) && home.offers.length <= TOWN_LEVELS + 1 && home.offers.every(o => !!o && num(o.price) && isItem(o.item));
+    && list(home.offers) && home.offers.length <= TOWN_LEVELS + 2 && home.offers.every(o => !!o && num(o.price) && isItem(o.item));
 });
 
 // ---------- Regeln ----------
@@ -94,7 +94,7 @@ const homeArea = () => islandArea(homeIsland());
 const nextPrice = type => TOWN_PRICES[homeArea()][townLevel(type)];
 const nextGoods = type => game.home.carried === type ? 0 : TOWN_GOODS[homeArea()][townLevel(type)];
 const hasPlot = type => townLevel(type) > 0 || plotsUsed() < townPlots(homeIsland());
-const canBuildTown = type => homeIsOpen() && townLevel(type) < TOWN_LEVELS && hasPlot(type) && game.berry >= nextPrice(type) && goodsStock(TOWN[type].good) >= nextGoods(type);
+const canBuildTown = type => homeIsOpen() && tuned('townReady', true, townLevel(type) + 1) && townLevel(type) < TOWN_LEVELS && hasPlot(type) && game.berry >= nextPrice(type) && goodsStock(TOWN[type].good) >= nextGoods(type);
 
 function buildTown(type) {
   if (!canBuildTown(type)) return;
@@ -102,7 +102,7 @@ function buildTown(type) {
   game.berry -= nextPrice(type);
   home.buildings[type] = townLevel(type) + 1;
   if (type === 'tavern' && home.buildings.tavern === 1) home.guestIn = 60e3;       // der erste Gast kommt schnell
-  if (type === 'market') { home.offers = marketOffers(); home.offersIn = MARKET_MS[home.buildings.market - 1]; }
+  if (type === 'market') { restockMarket(); }
   if (type === 'shipyard' && island.services && !island.services.includes('shipyard')) island.services.push('shipyard');
   playSound('coin');
   playSound('townBuilt', .2);
@@ -140,11 +140,11 @@ function foundHome(island, name) {
 }
 
 // ---------- Größere Städte ziehen Angreifer an ----------
-const townDanger = island => isHome(island) ? 1 + townSize(game.home) * TOWN_DANGER : 1;
+const townDanger = island => isHome(island) ? tuned('townDanger', 1 + townSize(game.home) * TOWN_DANGER) : 1;
 tune('safeAtk', (atk, island) => Math.round(atk * townDanger(island) / 10) * 10);
 tune('raidTarget', (n, targets) => {
   const home = targets.findIndex(isHome);
-  return home >= 0 && Math.random() < townSize(game.home) * TOWN_FAME ? home : n;
+  return home >= 0 && townDanger(targets[home]) > 1 && Math.random() < townSize(game.home) * TOWN_FAME ? home : n;
 });
 // Die stärkeren Angreifer dürfen keine Quelle für ATK sein: man lernt von ihnen kaum mehr als von gewöhnlichen
 tune('battleGain', (gain, place, share) => !place.crew && place.own && townDanger(place) > 1 ? () => gainAtk(place.enemy.crew, share / townDanger(place) ** 3) : gain);
@@ -185,6 +185,11 @@ tune('service', (content, service) => {
 
 // ---------- Taverne und Schwarzmarkt ----------
 on('tick', () => { if (!homePanel.hidden) for (const update of homeClocks) update(); });
+function restockMarket() {
+  game.home.offers = marketOffers();
+  game.home.offersIn = MARKET_MS[townLevel('market') - 1];
+  emit('newOffers');
+}
 on('tick', passed => {
   if (!homeIsOpen()) return;
   const { home } = game, tavern = townLevel('tavern'), market = townLevel('market');
@@ -201,8 +206,7 @@ on('tick', passed => {
     refreshHome();
   }
   if (market && (home.offersIn -= passed) <= 0) {
-    home.offers = marketOffers();
-    home.offersIn = MARKET_MS[market - 1];
+    restockMarket();
     unsaved = true;
     refreshHome();
   }
@@ -211,9 +215,10 @@ function randomGuest(island, level) {
   const [min, max] = islandAtkRange(island), times = GUEST_ATK[level - 1];
   const [fighter] = armSome([randomFighter(islandArea(island), [Math.round((min + max) / 2 * times), Math.round(max * times)])]);
   if (!fighter.role && Math.random() < GUEST_ROLE_CHANCE) fighter.role = pick(Object.keys(ROLES));
-  return { ...fighter, price: hirePrice(fullAtk(fighter)) };
+  return tuned('guest', { ...fighter, price: hirePrice(fullAtk(fighter)) }, island);
 }
-const guestPrice = guest => typeof hireCost === 'function' ? hireCost(guest) : guest.price;
+const guestPrice = guest => Math.round(tuned('guestPrice', typeof hireCost === 'function' ? hireCost(guest) : guest.price) / 1000) * 1000;
+const offerPrice = offer => Math.round(tuned('marketPrice', offer.price) / 1000) * 1000;
 const atHome = () => !!game.home && placeUnderShip() === homeIsland();
 function hireGuest(guest) {
   if (!homeIsOpen() || !atHome() || crewIsFull() || !game.home.guests.includes(guest) || game.berry < guestPrice(guest)) return;
@@ -237,8 +242,9 @@ function nameFruit(item, offers) {
 }
 function marketOffers() {
   const level = townLevel('market'), area = homeArea(), offers = [], luck = () => .9 + Math.random() * .2;
-  for (let n = 0; n <= level; n++) {
-    if (n === 0 || n > 1 && Math.random() < MARKET_FRUIT_CHANCE) {
+  const { offers: count, fruits } = tuned('market', { offers: level + 1, fruits: 1 });      // so viele Angebote, davon mindestens so viele Früchte
+  for (let n = 0; n < count; n++) {
+    if (n < fruits || n > 1 && Math.random() < MARKET_FRUIT_CHANCE) {
       const types = Array.from({ length: level }, randomFruit), item = nameFruit({ fruit: types.includes('logia') ? 'logia' : types[0], known: true }, offers);
       offers.push({ item, price: Math.round(MARKET_FRUIT_PRICE[item.fruit] * MARKET_AREA[area] * (item.power ? MARKET_NAMED : 1) * luck() / 1e5) * 1e5 });
     } else {
@@ -261,9 +267,9 @@ function checkOffers() {
 function buyOffer(offer) {
   const { home } = game;
   checkOffers();
-  if (!homeIsOpen() || !atHome() || !home.offers.includes(offer) || game.berry < offer.price) return;
+  if (!homeIsOpen() || !atHome() || !home.offers.includes(offer) || game.berry < offerPrice(offer)) return;
   playSound('coin');
-  game.berry -= offer.price;
+  game.berry -= offerPrice(offer);
   home.offers = home.offers.filter(o => o !== offer);
   game.inventory.push(offer.item);
   showToast(`${offer.item.weapon ? offer.item.weapon.name : fruitTitle(offer.item)} is now in your inventory.`);
@@ -278,6 +284,7 @@ function leaveTown(g, type = bestBuilding(g.home)) {
   const { home } = g, island = g.islands.find(i => i.name === home.island), level = home.buildings[type];
   if (island) g.oldHomes = [{ name: home.name, island: home.island, sea: regionName(island.x, island.y), kind: goodsKind(island), land: islandLandscape(island), buildings: { ...home.buildings } }, ...g.oldHomes].slice(0, OLD_HOMES_MAX);
   g.homePack = level ? { type, level } : null;
+  emit('leaveTown', g, island && g.oldHomes[0]);
   g.home = null;
 }
 on('leaveSea', () => {
@@ -418,11 +425,11 @@ const TOWN_SPOTS = { tavern: [76, 102], market: [146, 102], forge: [232, 85], sh
 // Kleine Häuser in der Reihenfolge, in der die Stadt wächst
 const TOWN_HOUSES = [[112, 101], [186, 101], [104, 84], [206, 102], [136, 84], [50, 101], [166, 84], [88, 85], [200, 84], [120, 84], [226, 102], [66, 84], [184, 84], [268, 84], [130, 68], [214, 68], [152, 83], [286, 85], [118, 69], [226, 69], [142, 69], [204, 69], [78, 83]];
 const townArts = new Map();
-function townArt({ island, kind, land, buildings, statue = 0 }) {
-  const id = [island, kind, land, statue, ...Object.keys(TOWN).map(type => buildings[type] || 0)].join('|');
+function townArt({ island, kind, land, buildings, statue = 0, crowd = 0, charter = null }) {
+  const id = [island, kind, land, statue, crowd, charter, ...Object.keys(TOWN).map(type => buildings[type] || 0)].join('|');
   if (!townArts.has(id)) {
     if (townArts.size > 12) townArts.clear();
-    townArts.set(id, drawTown(island, land, buildings, statue));
+    townArts.set(id, drawTown(island, land, buildings, statue, crowd, charter));
   }
   return townArts.get(id);
 }
@@ -601,7 +608,8 @@ function drawStatue(p, fx, x, y, level) {
   if (level > 1) { fx.window(left + 1, y - 5, 2, 2, 'fire'); fx.window(left + wide - 3, y - 5, 2, 2, 'fire'); }
   fx.light(x, y - 24, [24, 34, 60][level - 1], 'warm');
 }
-function drawTown(name, land, buildings, statue) {
+// crowd: so viele Häuser mehr, charter: Art der Stadt, beides aus js/ashore.js
+function drawTown(name, land, buildings, statue, crowd, charter) {
   const biome = BIOMES[land], size = townSize({ buildings }), random = seeded(hashText(name) + 5), noise = makeNoise(random, 48, 16), fx = newEffects(biome, 6);
   const paved = size >= 2 ? size >= 6 ? 2 : 1 : 0;       // so viele Ebenen haben schon Pflaster und Mauern
   const tone = { ground: biome.ground.map(ink), rim: ink(mixColor(biome.ground[2], '#fffbe0', .35)), side: ink(biome.side), deep: ink(mixColor(biome.side, '#000000', .25)), sand: biome.sand.map(ink), wet: ink(mixColor(biome.sand[1], biome.cliff, .6)), cliff: ink(biome.cliff),
@@ -640,7 +648,7 @@ function drawTown(name, land, buildings, statue) {
     }
     const roofs = [ROOFS.red, ROOFS.orange, ROOFS.blue, ROOFS.green, ROOFS.slate], walls = [WALLS.cream, WALLS.white, WALLS.wood], big = TOWN_SPOTS;
     const wide = level => level ? 15 + level * 6 : 0, free = TOWN_HOUSES.filter(([x, y]) => Object.entries(big).every(([type, [bx, by]]) => Math.abs(bx - x) > wide(buildings[type]) / 1.2 || Math.abs(by - y) > 6));
-    const houses = free.slice(0, 2 + Math.round(size * 1.75));
+    const houses = free.slice(0, 2 + Math.round(size * 1.75) + crowd);
     houses.forEach(([x, y], n) => {
       const luck = seeded(hashText(name) + n * 31), roof = pickWith(luck, roofs), wall = pickWith(luck, walls), tall = size > 3 + n * .5 ? 16 : 9, w = 12 + Math.floor(luck() * 4);
       add(x, y, () => { if (n % 3 === 0) { p('#8d8278', x + 2, y - tall - 8, 3, 6); fx.smoke(x + 3, y - tall - 8); } townHouse(p, fx, x, y, w, tall, wall, roof); });
@@ -663,6 +671,7 @@ function drawTown(name, land, buildings, statue) {
       for (let n = 0; n < 15; n++) { p(n % 3 === 2 ? '#7b522c' : '#b98a55', x - 4 - (n >> 2), 106 + n, 9 + (n >> 1)); }
       p('#4a2c17', x - 8, 114, 2, 9); p('#4a2c17', x + 7, 114, 2, 9);
     }
+    emit('townDecor', p, fx, charter);
     if (size >= 8) for (const [x0, x1, y] of [[100, 172, 78], [180, 250, 78]]) for (let n = 0; n <= x1 - x0; n++) {
       const dy = Math.round(Math.sin(n / (x1 - x0) * Math.PI) * 6);
       p('#3a2415', x0 + n, y + dy); if (n % 7 === 3) { p(['#ff6a5c', '#ffd84a', '#6fd0f0', '#8cf0a0'][(n / 7 | 0) % 4], x0 + n, y + dy + 1, 3, 3); fx.window(x0 + n, y + dy + 1, 3, 2); }
@@ -687,7 +696,7 @@ function tintedTown(town, mood) {
   })();
 }
 // Die Beschreibung einer Stadt zum Malen, aus der eigenen Insel oder aus game.oldHomes
-const townOf = (home, island) => ({ island: home.island, buildings: home.buildings, statue: home.statue, kind: home.kind || goodsKind(island), land: home.land || islandLandscape(island) });
+const townOf = (home, island) => tuned('townLook', { island: home.island, buildings: home.buildings, statue: home.statue, kind: home.kind || goodsKind(island), land: home.land || islandLandscape(island) }, home);
 let townBuiltAt = -1e9;              // danach gibt es ein kleines Feuerwerk
 const FIREWORK_MS = 4500;
 // attacked: Piraten im Hafen · ship: Schiffsstufe, wenn das eigene Schiff hier liegt, sonst null
@@ -761,7 +770,7 @@ function paintTown(g, look, now, mood, { attacked = null, ship = null, since = I
       if (t < .12) { g.fillStyle = '#ffe08a'; g.fillRect(259, 104, 7, 4); }
       if (t > .93) { g.fillStyle = '#ffb52e'; g.fillRect(Math.round(x) - 4, Math.round(y) - 3, 10, 8); g.fillStyle = '#fff3c0'; g.fillRect(Math.round(x) - 2, Math.round(y) - 1, 6, 4); }
     }
-  } else if (size >= 4) boat('merchants', 0, 226, 127, true, dark);
+  } else if (size >= 4 || look.merchant) boat('merchants', 0, 226, 127, true, dark);
   if (mood === 'storm' && !calmMotion.matches) {
     g.fillStyle = 'rgba(206, 228, 246, .42)';
     for (let n = 0; n < 90; n++) { const y = wrapAt(luckAt(n, 1, 71) * 900 + now * (.3 + luckAt(n, 3, 71) * .15), TOWN_H + 20) - 10, x = wrapAt(luckAt(n, 2, 71) * 2000 + y * .3, TOWN_W); g.fillRect(Math.round(x), Math.round(y), 1, 6); }
@@ -779,19 +788,28 @@ function paintTown(g, look, now, mood, { attacked = null, ship = null, since = I
   }
 }
 shipArts.merchants = shipArts.player.map((_, level) => ({ side: drawShipSide({ sail: ['#fff3d0', '#f0cf8a', '#c99a52'], flag: '#3f8f5a', trim: '#7b4a24', emblem: ['.###.', '#####', '#####', '.###.'], mark: '#c97a2a' }, level) }));
+// Doppelt so groß auf die Leinwand c, damit darüber Leute mit erkennbaren Gesichtern Platz haben (js/ashore.js)
+const townCanvas = makeCanvas(TOWN_W, TOWN_H);
+function paintTownScene(c, look, now, mood, options) {
+  const g = c.getContext('2d');
+  paintTown(townCanvas.getContext('2d'), look, now, mood, options);
+  g.imageSmoothingEnabled = false;
+  g.drawImage(townCanvas, 0, 0, c.width, c.height);
+  emit('townFolk', g, look, now, mood, options);
+}
 // Ein stehendes Bild, für das Crew-Fenster und den Abschied
 function townPicture(home, island) {
-  const c = makeCanvas(TOWN_W, TOWN_H);
+  const c = makeCanvas(TOWN_W * 2, TOWN_H * 2);
   c.className = 'townPicture';
   c.setAttribute('role', 'img');
   c.setAttribute('aria-label', `Picture of ${home.name}`);
-  paintTown(c.getContext('2d'), townOf(home, island), 400, island ? skyMood() : 'dusk', { attacked: island?.enemy ? isMarine(island) ? 'marines' : 'pirates' : null });
+  paintTownScene(c, townOf(home, island), 400, island ? skyMood() : 'dusk', { attacked: island?.enemy ? isMarine(island) ? 'marines' : 'pirates' : null });
   return c;
 }
 
 // ---------- Eigenes Fenster ----------
 // Kein ask(), denn eine offene Rückfrage hält die Spielzeit an
-const homePanel = element('section', 'box panel'), homeContent = element('div'), homePicture = makeCanvas(TOWN_W, TOWN_H);
+const homePanel = element('section', 'box panel'), homeContent = element('div'), homePicture = makeCanvas(TOWN_W * 2, TOWN_H * 2);
 homePanel.id = 'homePanel';
 homePanel.hidden = true;
 homePicture.className = 'townPicture';
@@ -802,7 +820,12 @@ homePicture.className = 'townPicture';
   homePanel.append(close, homeContent);
   $('crewPanel').after(homePanel);
 }
-let homeView = 'town';               // 'town', 'tavern' oder 'market'
+let homeView = 'town';               // Schlüssel aus HOME_VIEWS
+const HOME_VIEWS = {                 // show: steht er zur Auswahl? label und picture für den Knopf, content baut den Inhalt
+  town: { show: () => true, label: () => 'Town', picture: 'homeport', content: () => buildingsView(homeIsland()) },
+  tavern: { show: () => townLevel('tavern') > 0, label: () => `Tavern (${game.home.guests.length})`, picture: 'tavern', content: () => tavernView() },
+  market: { show: () => townLevel('market') > 0, label: () => `Black Market (${game.home.offers.length})`, picture: 'market', content: () => marketView() },
+};
 let homeClocks = [], homeShown = '', newGuests = false;
 function openHome(view = 'town') {
   homeView = view;
@@ -817,9 +840,9 @@ function hideHome() { homePanel.hidden = true; }
 // Alles, was die Knöpfe verändert: nur dann wird das Fenster neu gebaut, sonst ginge beim Klicken etwas verloren
 function homeState() {
   const { home, berry } = game;
-  if (!home) return JSON.stringify([myTerritories().map(i => [i.name, !!i.enemy]), game.homePack]);
+  if (!home) return JSON.stringify([myTerritories().map(i => [i.name, !!i.enemy]), game.homePack, tuned('homeState', [])]);
   return JSON.stringify([home, homeIsOpen(), atHome(), crewIsFull(), Object.keys(TOWN).map(type => [canBuildTown(type), goodsStock(TOWN[type].good)]), forgedAtk(), guardAtk(),
-    hasStatueSite(), canBuildStatue(), home.guests.map(guest => berry >= guestPrice(guest)), home.offers.map(offer => berry >= offer.price)], (key, value) => key === 'guestIn' || key === 'offersIn' ? undefined : value);
+    hasStatueSite(), canBuildStatue(), home.guests.map(guest => berry >= guestPrice(guest)), home.offers.map(offer => berry >= offerPrice(offer)), tuned('homeState', [])], (key, value) => key === 'guestIn' || key === 'offersIn' ? undefined : value);
 }
 function refreshHome() { updateHomeButton(); if (!homePanel.hidden && homeState() !== homeShown) showHome(); }
 function showHome() { keepFocus(homePanel, drawHome); }
@@ -827,7 +850,7 @@ function drawHome() {
   homeClocks = [];
   const { home } = game;
   if (home) checkOffers();
-  if (!home || !townLevel(homeView)) homeView = 'town';
+  if (!home || !HOME_VIEWS[homeView].show()) homeView = 'town';
   if (homeView === 'tavern') newGuests = false;
   homeContent.replaceChildren(homeLine('label', () => `Home port · You have ${formatBerry(game.berry)}`), ...(home ? townView() : foundingView()));
   homeShown = homeState();
@@ -839,7 +862,7 @@ function paintHome(now) {
   const island = homeIsland();
   if (!island) return;
   homePaintedAt = now;
-  paintTown(homePicture.getContext('2d'), townOf(game.home, island), calmMotion.matches ? 400 : now, skyMood(), { attacked: island.enemy ? isMarine(island) ? 'marines' : 'pirates' : null, ship: atHome() ? game.shipLevel : null, since: now - townBuiltAt });
+  paintTownScene(homePicture, townOf(game.home, island), calmMotion.matches ? 400 : now, skyMood(), { attacked: island.enemy ? isMarine(island) ? 'marines' : 'pirates' : null, ship: atHome() ? game.shipLevel : null, since: now - townBuiltAt });
 }
 on('drawMini', (_, now) => { if (!homePanel.hidden && now - homePaintedAt > (calmMotion.matches ? 2000 : 80)) paintHome(now); });
 
@@ -860,27 +883,27 @@ function nearestWith(good) {
   return game.islands.filter(i => !i.own && inMySea(i) && i.kind !== 'deep' && emperorAt(i) < 0 && landGoods(i).includes(good)).sort((a, b) => seatDistance(a, from) - seatDistance(b, from))[0];
 }
 function townView() {
-  const { home } = game, island = homeIsland(), title = element('h2', '', home.name), rename = button('Rename', true, askForHomeName), tabs = element('div', 'homeTabs'), guests = home.guests.length;
+  const { home } = game, island = homeIsland(), title = element('h2', '', home.name), rename = button('Rename', true, askForHomeName), tabs = element('div', 'homeTabs');
   rename.className = 'demote';
   title.append(rename);
-  const views = [['town', 'Town'], ['tavern', `Tavern (${guests})`], ['market', `Black Market (${home.offers.length})`]].filter(([view]) => view === 'town' || townLevel(view));
-  tabs.append(...views.map(([view, label]) => {
-    const b = button(label, true, () => { homeView = view; showHome(); });
-    b.prepend(icon(view === 'town' ? 'homeport' : view));
+  const views = Object.keys(HOME_VIEWS).filter(view => HOME_VIEWS[view].show());
+  tabs.append(...views.map(view => {
+    const b = button(HOME_VIEWS[view].label(), true, () => { homeView = view; showHome(); });
+    b.prepend(icon(HOME_VIEWS[view].picture));
     b.setAttribute('aria-pressed', view === homeView);
     if (view === homeView) b.className = 'chosen';
     return b;
   }));
   return [title, homePicture,
-    ...(island.enemy ? [element('p', 'warning', `The ${island.enemy.name} are attacking! All business stops until they are beaten.${guardAtk() ? ' Your Division is on its way.' : ' Sail home and fight, or found a Division to guard your islands.'} Your buildings are safe.`)] : []),
-    ...(views.length > 1 ? [tabs] : []), ...(homeView === 'tavern' ? tavernView() : homeView === 'market' ? marketView() : buildingsView(island))];
+    ...(island.enemy ? [element('p', 'warning', `The ${island.enemy.name} are attacking! All business stops until they are beaten.${guardAtk() ? ' Your Division is on its way.' : ' Sail home and fight, or found a Division to guard your islands.'} Your buildings and everybody who lives here are safe.`)] : []),
+    ...(views.length > 1 ? [tabs] : []), ...HOME_VIEWS[homeView].content()];
 }
 function buildingsView(island) {
   const size = townSize(game.home), grid = element('div', 'buildings'), plots = townPlots(island), show = button('Show on map', true, () => showOnMap(island)), foot = element('div', 'deal');
   grid.append(...Object.keys(TOWN).map(buildingCard));
-  foot.append(show);
+  foot.append(show, ...tuned('townButtons', []));
   if (hasStatueSite()) grid.append(statueCard());
-  return [grid, element('p', '', `On ${island.name}. Building plots in use: ${plotsUsed()} of ${plots}.${size ? ` Attackers are ${plainGoods(townDanger(island))} times as strong here: ${guardAtk() >= safeTotal() ? 'your Division keeps them away.' : guardAtk() ? 'your Division needs more ATK to keep them away.' : 'you need a Division on guard.'}` : ' A big town attracts attackers.'}`), foot];
+  return [grid, element('p', '', `On ${island.name}. Building plots in use: ${plotsUsed()} of ${plots}.${size ? ` Attackers are ${townDanger(island) > 1 ? `${plainGoods(townDanger(island))} times as strong` : 'no stronger'} here${townDanger(island) > 1 ? '' : ' than elsewhere'}: ${guardAtk() >= safeTotal() ? 'your Division keeps them away.' : guardAtk() ? 'your Division needs more ATK to keep them away.' : 'you need a Division on guard.'}` : ' A big town attracts attackers.'}`), foot];
 }
 function buildingCard(type) {
   const { name, good, effect } = TOWN[type], level = townLevel(type), card = element('div', level ? 'building' : 'building empty'), head = element('div', 'personHead'), deal = element('div', 'deal'), { home } = game;
@@ -888,6 +911,7 @@ function buildingCard(type) {
   stars.setAttribute('aria-label', `Level ${level} of ${TOWN_LEVELS}`);
   head.append(icon(type), element('b', 'personName', name), stars);
   card.append(head, element('p', '', level ? effect(level) + (type === 'forge' && forgedAtk() ? ` Now: +${forgedAtk()} ATK.` : '') : effect(1)));
+  card.append(...tuned('buildingLines', [], type));
   if (home.carried === type) card.append(element('p', 'label', 'Brought along: needs no plot and no goods.'));
   if (level === TOWN_LEVELS) { card.append(element('p', 'win', 'Highest level')); return card; }
   const goods = nextGoods(type), stock = goodsStock(good);
@@ -901,6 +925,7 @@ function buildingCard(type) {
     if (near) { const b = button(near.name, true, () => showOnMap(near)); b.className = 'mapLink'; b.title = `Show ${near.name} on the map`; line.append('Try ', b); }
     card.append(line);
   }
+  card.append(...tuned('buildingNeeds', [], level + 1));
   deal.append(button(`${level ? `Level ${level + 1}` : 'Build'}: ${formatBerry(nextPrice(type))}`, canBuildTown(type), () => buildTown(type)));
   card.append(deal);
   return card;
@@ -930,16 +955,16 @@ function tavernView() {
 }
 function marketView() {
   const { offers } = game.home, ready = homeIsOpen() && atHome();
-  return [
+  return tuned('marketView', [
     homeLine('label', () => homeIsOpen() ? `New offers: ${clockText(game.home.offersIn)}` : 'The dealers hide while the town is under attack.'), ...sailHomeHint('buy something'),
     ...(offers.length ? offers.flatMap(offer => {
-      const { item, price } = offer, { weapon, fruit } = item, buy = () => buyOffer(offer);
+      const { item } = offer, price = offerPrice(offer), { weapon, fruit } = item, buy = () => buyOffer(offer);
       if (weapon) return shopOffer(weaponTag(weapon), `+${weapon.atk} ATK`, 'A rare weapon with a name of its own.', price, ready, buy);
       const name = element('span', 'personName', fruitTitle(item));
       name.prepend(fruitIcon(fruit, 24, item.power), ' ');
       return shopOffer(name, `+${FRUITS[fruit].atk} ATK`, item.power && typeof powerText === 'function' ? powerText(item) : 'The dealer knows exactly what it is.', price, ready, buy);
     }) : [element('p', '', 'Sold out. Wait for new offers.')]),
-  ];
+  ], ready);
 }
 
 // ---------- Gründen und benennen ----------
@@ -955,6 +980,7 @@ function foundingView() {
   return [element('h2', '', 'Found your home port'),
     element('p', '', 'One of your islands becomes your home and grows into a harbor town, building by building. Bigger islands have room for more buildings. You can only choose once in each sea.'),
     ...(pack ? [element('p', 'fresh', `Your ${TOWN[pack.type].name} (level ${pack.level}) is waiting on board and needs no plot.`)] : []),
+    ...tuned('foundingNotes', []),
     ...(spots.length ? [list] : [element('p', 'warning', 'You own no island here yet. Raise your flag on one first.')])];
 }
 const cutName = text => text.trim().slice(0, HOME_NAME).trim();
@@ -995,7 +1021,7 @@ homeButton.id = 'toHome';
 $('toCrew').after(homeButton);
 function updateHomeButton() {
   const { home, homePack } = game, text = home && !homeIsOpen() ? 'Home (attack)' : home && newGuests ? 'Home (new)' : 'Home';
-  homeButton.hidden = !home && !homePack && !myTerritories().length || !shows('home');
+  homeButton.hidden = !home && !homePack && !myTerritories().length && !tuned('homeWaiting', false) || !shows('home');
   homeButton.title = home ? `${home.name}, your home port` : 'Found your home port';
   if (homeButton.textContent !== text) homeButton.textContent = text;
 }

@@ -18,12 +18,16 @@ const TIPS = {
     title: 'You can found a home port', used: g => !!g.home || !!g.homePack || g.oldHomes.length > 0, when: () => !homeButton.hidden,
     text: 'One of your islands can grow into a town that brings strong people, rare goods and better weapons. You choose it only once in each sea.', show: () => openHome(),
   },
+  ashore: {
+    title: 'People for your town', used: g => ownPeople(g).length > g.crew.members.length + divisionPeople(g).length, when: () => homeIsOpen(),
+    text: 'Beaten pirate captains and legends can settle in your town, and it needs them to grow. Your crew can run its buildings.', show: () => openHome('people'),
+  },
   legends: {
     title: 'Legends', used: g => Object.values(g.legends).some(r => r.met), when: () => shows('legends'),
     text: 'Famous people travel these seas. Each has a gift that nobody else has, and may join you if you earn it.', show: () => showGuidePart($('legendsTitle')),
   },
   fruits: {
-    title: 'A Devil Fruit with a name', used: g => ownPeople(g).some(m => m.mastery || m.awake), when: () => ownPeople(game).some(m => m.power),
+    title: 'A Devil Fruit with a name', used: g => ownPeople(g).some(m => m.mastery || m.awake), when: () => [...game.crew.members, ...divisionPeople(game)].some(m => m.power),
     text: 'It exists only once and has its own special move. Win fights round by round with that move, and one day the fruit awakens.', show: () => showGuidePart(powerBox.firstChild),
   },
   rooms: {

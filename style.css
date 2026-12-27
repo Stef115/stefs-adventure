@@ -512,3 +512,17 @@ p:has(> .empireSign) { display: flex; align-items: center; gap: 8px; }
 .homeDeal { margin-bottom: 10px; }
 #homeBox p { margin: 4px 0 8px; }
 #homeBox .deal { margin: 4px 0 8px; }
+#homePanel h3 { margin: 12px 0 4px; font-size: 15px; color: #ffe14d; }
+.homeTabs button { white-space: nowrap; }
+.charters { grid-template-columns: repeat(3, 1fr); }
+.autoSettle { display: block; margin: 4px 0 8px; font-size: 13px; color: #c4dcf0; cursor: pointer; }
+.autoSettle input[type=checkbox] { display: inline; width: auto; margin: 0 6px 0 0; padding: 0; vertical-align: -2px; accent-color: #e0b04a; }
+.residents { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
+.resident { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; }
+.resident .label, .resident .bounty, .resident .legendTitle { font-size: 12px; }
+.resident .demote { flex: none; margin: 0; }
+#homePanel .masterLine { display: flex; align-items: center; gap: 8px; }
+.masterLine b { font-size: 13px; }
+.masterNote { flex: 1 0 100%; font-size: 13px; }
+#dialogContent .masterNote p { margin: 2px 0; }
+@media (max-width: 620px) { .charters, .residents { grid-template-columns: 1fr; } }
