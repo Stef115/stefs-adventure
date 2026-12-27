@@ -6,6 +6,9 @@
 const OUTPOST_LOSS = 10;             // so viel Prozent schwächer macht jeder verlorene Außenposten ...
 const OUTPOST_HERITAGE = 5, HERITAGE_MAX = 15;       // ... und so viel stärker jeder geerbte, höchstens aber um 15
 const WEAKEST_EMPEROR = 70;          // schwächer wird keiner. Bei 5 bis 6 Außenposten reichen also 3, bei einem Erben bis zu 5
+// Ein Kaiser kämpft mindestens mit diesem Anteil der ATK des Spielers, sonst wäre er für eine sehr starke Crew kein Kampf mehr.
+// Je 10 % Schwächung sinkt der Anteil um 3 Punkte: von 65 % (mit allen Außenposten) auf 56 %. So lohnen sich Außenposten immer.
+const EMPEROR_SHARE = 65, EMPEROR_SHARE_LOSS = .3;
 // Farbe und Zeichen je Kaiser, das Zeichen unterscheidet sie auch ohne Farben
 const EMPIRE_LOOKS = [
   { color: '#ffb3c7', ink: '#7a1f3d', sign: ['..#..', '.###.', '#####', '.###.', '..#..'] },      // Raute
@@ -29,6 +32,12 @@ function empireOf(emperor, islands = game.islands) {
   const strength = Math.max(WEAKEST_EMPEROR, 100 + Math.min(HERITAGE_MAX, inherited * OUTPOST_HERITAGE) - lost * OUTPOST_LOSS);
   return { outposts, held, lost, inherited, strength };
 }
+
+// In Prozent der ATK, mit der man ihn angreift
+const emperorShare = ({ enemy }) => Math.round(EMPEROR_SHARE + ((enemy.strength ?? 100) - 100) * EMPEROR_SHARE_LOSS);
+tune('defense', (atk, place) => isEmperor(place) ? Math.max(atk, Math.round(attackAtk(place) * emperorShare(place) / 100)) : atk);
+const shareText = place => `An Emperor always fights with at least ${emperorShare(place)}% of your ATK.`;
+tune('battleText', (text, place) => isEmperor(place) ? `${text}${shareText(place)} ` : text);
 
 // Verteilt alle Inseln außer den Marinebasen: jeder Kaiser bekommt gleich viele (höchstens eine mehr), möglichst nah an seinem Sitz.
 // Bei alten Spielständen zählen Inseln des Spielers als schon verloren.
@@ -164,6 +173,7 @@ on('place', place => {
     const heirs = heirsText(n), others = livingEmperors().filter(e => e !== n);
     $('placeInfo').firstChild.after(
       empireLine(n, '', `${EMPERORS[n].name}: ${emperorPower(n)}, ${empireReason(n)}.`),
+      element('p', 'label', `${shareText(place)}${empireOf(n).strength > WEAKEST_EMPEROR ? ' Every outpost you take lowers this.' : ''}`),
       ...(heirs ? [element('p', 'label', heirs)] : []),
       ...(others.length ? [element('p', 'label', 'The other Emperors:'), ...others.map(e => empireLine(e, '', `${EMPERORS[e].name}: ${emperorPower(e)}`))] : []));
   }
