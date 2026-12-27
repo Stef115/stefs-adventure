@@ -333,3 +333,19 @@ button.miniPoster:hover { background: linear-gradient(#fff0cb, #ecd29a); }
 @keyframes fromRight { from { opacity: 0; translate: 18px 0; } }
 @keyframes appear { from { opacity: 0; } }
 @keyframes stampIn { from { opacity: 0; scale: 1.6; } }
+
+/* Zweite Runde Bilder: Steckbriefe mit Hintergrund, Zeichen an Zügen und Räumen */
+.poster { position: relative; background:
+  linear-gradient(94deg, transparent 49.6%, rgba(122, 82, 38, .22) 49.8% 50%, rgba(255, 246, 214, .5) 50.2%, transparent 50.6%), linear-gradient(1deg, transparent 61.8%, rgba(122, 82, 38, .2) 62% 62.2%, rgba(255, 246, 214, .45) 62.4%, transparent 62.8%),
+  radial-gradient(ellipse 60px 34px at 12% 92%, rgba(140, 92, 40, .28), transparent), radial-gradient(ellipse 46px 60px at 96% 18%, rgba(140, 92, 40, .24), transparent), radial-gradient(ellipse at center, #f5e6bf 55%, #dcc08a 100%); }
+.poster::before { content: ''; position: absolute; left: 50%; top: 4px; width: 9px; height: 9px; margin-left: -4px; border-radius: 50%; background: radial-gradient(circle at 3px 3px, #f4f7fa, #7d8794 60%, #3a414c); box-shadow: 1px 2px 2px rgba(0, 0, 0, .55); }
+.posterPicture { padding: 0; }
+.posterPicture .posterArt { width: 100%; height: auto; }
+/* Zeichen stehen in der Zeile und machen sie nicht höher */
+:is(.moves, .specials, .picks, .threat, #rooms b, .ancestors > .label) .icon { margin: -6px 5px -4px 0; }
+.specials .icon { margin-left: -2px; }
+.moves button b { white-space: nowrap; }
+.threatNow .icon { margin: -6px 5px -4px 0; }
+:disabled > .icon, :disabled b .icon { opacity: .5; }
+p:has(> .empireSign) { display: flex; align-items: center; gap: 8px; }
+.empireSign { flex: none; }

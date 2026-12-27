@@ -339,7 +339,7 @@ const SEA_KING_ATK = { ocean: [6, 250], grand: [250, 1500], newWorld: [700, 1200
 function openSeaKing({ x, y }) {
   const area = hereArea(), [weakest, strongest] = SEA_KING_ATK[area], [low, high] = SEA_KING_SHARE;
   const atk = Math.round(Math.max(weakest, Math.min(strongest, crewAtk() * (low + (high - low) * Math.random()))));
-  const name = pick(SEA_KINGS), reward = lootIn(SEA_LOOT[area].crate) * 2, art = seaArt.seaKing;
+  const name = pick(SEA_KINGS), reward = lootIn(SEA_LOOT[area].crate) * 2, art = seaKingArt(name);
   const place = { x, y, level: 1, name, crew: [{ name, atk, role: null, haki: [], fruit: null }], berry: 0, art, plans: SEA_KING_PLANS, noRetreat: true, finish(won, view, share) {
     if (won) {
       const gained = train(wildlifeGain(atk) * 8 * share);

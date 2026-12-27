@@ -133,6 +133,7 @@ on('deal', refreshEmpires);
 on('crown', refreshEmpires);
 on('win', ({ enemy, view }) => {
   const { lines, heritage } = takeNews();
+  if (enemy.faction === 'emperor') playSound('emperorFall', 1.5);
   if (enemy.faction === 'emperor') lines.unshift(!livingEmperors().length ? 'The last Emperor has fallen! Nobody rules the New World anymore.'
     : `${enemy.crew[0].name} has fallen!${heritage ? ` The other Emperors take over ${plural(heritage, 'outpost')}.` : ' There is nothing left to inherit.'}`);
   view.append(...lines.map(line => element('p', 'fresh', line)));
@@ -150,7 +151,7 @@ function empireSign(n) {
 }
 function empireLine(n, className, text) {
   const line = element('p', className, text);
-  line.prepend(empireSign(n), ' ');
+  line.prepend(portrait({ name: EMPERORS[n].name }), empireSign(n), ' ');
   return line;
 }
 on('place', place => {
@@ -200,7 +201,7 @@ on('miniBase', g => {
 });
 on('drawMap', (g, camX, camY) => {
   for (const [island, n] of empireIslands()) {
-    const [tx, ty] = islandTiles(island)[0], x = tx * TILE - camX - 9, y = ty * TILE - camY - 14;
+    const [tx, ty] = islandTiles(island)[0], x = tx * TILE - camX - 17, y = ty * TILE - camY - 16;
     if (x > -TILE && y > -TILE && x < canvas.width && y < canvas.height) g.drawImage(empireArt[n].banner, x, y);
   }
 });

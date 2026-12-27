@@ -87,20 +87,33 @@ function waterKind(x, y) {
   return t === RED ? null : (y < CY ? 'n' : 's') + (x < CX ? 'w' : 'e');
 }
 const WATER_SIZE = 512;
-const waterTiles = new Map();
+// Eine Wasserkachel zu malen dauert länger als ein Bild. Deshalb entsteht sie in Streifen: das Hauptmenü malt nebenbei schon alle vor.
+const waterTiles = new Map(), waterWork = new Map();       // fertige Kacheln und angefangene
+const WATER_STRIP = 16;              // so viele Zeilen auf einmal
 function waterTile(kind) {
-  if (!waterTiles.has(kind)) {
+  while (!waterTiles.has(kind)) paintWaterStrip(kind);
+  return waterTiles.get(kind);
+}
+function prepareWater(ms = 4) {
+  const until = performance.now() + ms, next = Object.keys(WATER_TONES).find(kind => !waterTiles.has(kind));
+  while (next && !waterTiles.has(next) && performance.now() < until) paintWaterStrip(next);
+}
+function paintWaterStrip(kind) {
+  if (!waterWork.has(kind)) {
     const random = seeded(hashText(kind)), big = makeNoise(random, 7, 13), small = makeNoise(random, 28, 60), web = makeNoise(random, 14, 26), tones = WATER_TONES[kind];
     // Aus 4 Farben werden 7 Stufen, dazwischen ein feines Raster
     const steps = Array.from({ length: 7 }, (_, n) => ink(n % 2 ? mixColor(tones[n >> 1], tones[(n >> 1) + 1], .5) : tones[n / 2])), light = steps.map((_, n) => steps[Math.min(6, n + 1)]);
-    waterTiles.set(kind, pixelArt(WATER_SIZE, WATER_SIZE, (px, y) => {
+    waterWork.set(kind, { canvas: makeCanvas(WATER_SIZE, WATER_SIZE), y: 0, colorAt: (px, y) => {
       const x = px & ~1, n = big(x / WATER_SIZE * 7, y / WATER_SIZE * 13) * .7 + small(x / WATER_SIZE * 28, y / WATER_SIZE * 60) * .3;
       const step = Math.max(0, Math.min(6, Math.round((n - .24) * 13 + dither(x >> 1, y) * .22 - .4)));
       // helle Adern, wie Licht, das sich im Wasser bricht
       return Math.abs(web(x / WATER_SIZE * 14, y / WATER_SIZE * 26) - .5) < .012 && n > .46 ? light[step] : steps[step];
-    }));
+    } });
   }
-  return waterTiles.get(kind);
+  const work = waterWork.get(kind), { canvas, y, colorAt } = work;
+  canvas.getContext('2d').drawImage(pixelArt(WATER_SIZE, WATER_STRIP, (px, row) => colorAt(px, y + row)), 0, y);
+  work.y += WATER_STRIP;
+  if (work.y >= WATER_SIZE) { waterTiles.set(kind, canvas); waterWork.delete(kind); }
 }
 // Wellenkämme, die in 8 Bildern auftauchen und wieder verschwinden
 const CREST_FRAMES = 8;
@@ -788,13 +801,14 @@ const SHIP_LOOKS = {
 const SHIP_TOP = 18;                   // so weit ragen Masten über die Tiles hinaus
 const SHIP_SIDE = 6;                   // Platz links und rechts
 function drawHullSide(p, look, { x0, length, deck, keel, rise, castle }) {
+  const [rail, shade, plank, dark, bottomTone] = look.hull || ['#d39a5b', '#6a3f1e', '#8f592d', '#774722', '#3d2210'];
   for (let n = 0; n < length; n++) {
     const u = n / (length - 1) * 2 - 1;        // -1 = Heck, 1 = Bug
     const top = deck - Math.round(rise * u * u * (u > 0 ? 1.2 : 1)) - (castle && u < -.55 ? castle : 0);
     const bottom = keel - Math.round(Math.abs(u) ** (u > 0 ? 3 : 7) * (keel - deck) * .8);
     for (let y = top; y <= bottom; y++) {
       const d = y - top;
-      p(d === 0 ? '#d39a5b' : d === 1 ? '#6a3f1e' : d === 3 ? look.trim : y > bottom - 2 ? '#3d2210' : (d % 3 ? '#8f592d' : '#774722'), x0 + n, y);
+      p(d === 0 ? rail : d === 1 ? shade : d === 3 ? look.trim : y > bottom - 2 ? bottomTone : (d % 3 ? plank : dark), x0 + n, y);
     }
   }
 }
@@ -867,6 +881,7 @@ const drawShipSide = (look, level) => withPoses(air => sprite(p => {
     for (let x = 16; x < 54; x += 7) { p('#1d0f07', o + x, t + 52, 4, 3); p('#1d0f07', o + x + 3, t + 56, 3, 2); }
     for (const x of [3, 8, 13]) p('#ffd76a', o + x, t + 43, 3, 3);
   }
+  look.extra?.(p, o, t);               // Schmuck der Flaggschiffe (js/effects.js)
 }, SHIPS[level].w * 32 + SHIP_SIDE * 2, SHIPS[level].h * 32 + SHIP_TOP));
 
 // Segel von vorne oder hinten: unten leicht ausgeschnitten, von vorne in der Mitte hell, von hinten dunkel

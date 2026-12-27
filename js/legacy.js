@@ -143,6 +143,7 @@ on('newGame', (g, { legacy }) => {
   g.generation = saved.generation + 1;
   if (gift) gift.give(g);
   wakeHeirlooms(g);
+  playSound('heir');
 });
 on('game', g => {
   g.ancestors ??= [];
@@ -212,5 +213,5 @@ on('crewWindow', () => {
     deal.append(button('Hand over to an heir', true, askToHandOver));
     parts.push(deal);
   }
-  ancestorBox.replaceChildren(element('div', 'label', 'Inherited Will'), ...parts);
+  ancestorBox.replaceChildren(titled(icon('heir'), element('div', 'label', 'Inherited Will')), ...parts);
 });

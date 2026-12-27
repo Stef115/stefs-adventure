@@ -22,7 +22,7 @@ const bountyTag = person => element('div', 'bounty', bountyOf(person) ? `Bounty:
 
 function posterView(person, looks) {
   const poster = element('div', 'poster'), picture = element('div', 'posterPicture');
-  picture.append(portrait(person, looks));
+  picture.append(posterPortrait(person, looks));
   poster.append(element('div', 'posterWanted', 'WANTED'), picture, element('div', 'posterAlive', 'DEAD OR ALIVE'),
     element('div', 'posterName', person.name), element('div', 'posterBounty', formatBerry(bountyOf(person))), element('div', 'posterMarine', 'MARINE'));
   return poster;
@@ -101,6 +101,7 @@ function askForHunt(ship) {
     buttons,
     mustChoose: true,
   });
+  if (threatOf(ship)) playSound('threat', .5);
 }
 function escapeHunt(ship, toll) {
   removeShip(ship);
