@@ -24,6 +24,14 @@ CHANGED
 FIXED
 - Messages no longer push each other away before you can read them.
 - Large numbers are written the same way in more places.
+- Playing in two windows no longer overwrites newer progress with an older save.
+- A new game can no longer replace a save that another window just made.
+- A rewound round in a Buster Call stays undone, even after a break or a reload.
+- The chance to win against Lords and sky guards no longer counts the dish from your
+  last fight.
+- Heirs with a red Poneglyph find the way to the sky only once they visit the stone.
+- Closing the page while fighting a legend now costs the same as a retreat.
+- "Show me" on the Devil Fruit tip opens the list again.
 
 
 Version 0.067
