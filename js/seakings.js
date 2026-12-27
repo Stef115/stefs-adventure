@@ -171,7 +171,7 @@ tune('fightFoot', (parts, fight) => {
 });
 // Der laufende Kampf, Runde für Runde. Der Stand liegt auch im Spielstand, falls jemand die Seite schließt.
 let lordFight = null;
-on('planned', fight => {
+for (const event of ['planned', 'rewound']) on(event, fight => {
   if (!fight.lord || fight.trial) return;
   lordFight = fight;
   game.lords[fight.lord].now = { health: Math.max(1, fight.foe), scars: [...fight.scars] };
@@ -195,6 +195,7 @@ function tryLordFight(place, picks) {
 function lordOdds(place, fights = LORD_ODDS_FIGHTS) {
   if (crewAtk() >= place.crew[0].atk * SAFE_WIN) return 1;
   const picks = suggestPicks(place.threat, ownSpecials());
+  pemaDish = null;                     // das Gericht vom letzten Kampf zählt nicht mehr
   let won = 0;
   for (let n = 0; n < fights; n++) won += tryLordFight(place, picks);
   const [min, max] = WIN_CHANCE_LIMITS;
