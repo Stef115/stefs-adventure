@@ -346,7 +346,7 @@ lordsTitle.id = 'lordsTitle';
 on('crewWindow', () => {
   const won = LORD_IDS.filter(id => game.lords[id].stars), grid = element('div', 'albumGrid lordGrid');
   lordsTitle.parentNode.hidden = !shows('lords');
-  lordsTitle.textContent = `Lords of the Deep (${won.length} of ${LORD_IDS.length} trophies)`;
+  lordsTitle.textContent = `Lords of the Deep (${won.length} of ${LORD_IDS.length})`;
   grid.append(...LORD_IDS.map(id => {
     const r = game.lords[id], b = button('', true, () => showLord(id));
     b.className = `albumCard ${r.met ? 'met' : ''} ${r.stars ? 'crew' : ''}`;

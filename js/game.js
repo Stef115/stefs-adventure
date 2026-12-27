@@ -486,6 +486,7 @@ function updateHud() {
   $('hudCaptain').textContent = 'Captain ' + game.crew.members[0].name;
   $('hudBerry').textContent = formatBerry(game.berry);
   $('hudAtk').textContent = `Crew ${game.crew.members.length}/${currentShip().crew}${game.crew.deckhands.count ? ` +${game.crew.deckhands.count}` : ''}, ${crewAtk().toLocaleString('en-US')} ATK`;
+  $('hudAtk').title = `Members: ${game.crew.members.length} of ${currentShip().crew}${game.crew.deckhands.count ? `\nLower tier members: ${game.crew.deckhands.count}` : ''}`;
   const attacked = attackedIslands();
   $('hudAlert').hidden = !attacked.length;
   $('hudAlert').textContent = attacked.length ? `Under attack: ${listNames(attacked)}` : '';

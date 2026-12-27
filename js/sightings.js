@@ -361,7 +361,7 @@ function openSeaKing({ x, y }) {
   playSound('seaKing');
   (reopenFight = () => ask({
     title: `The ${name} rises!`,
-    text: `A Sea King with ${atk} ATK blocks your way. Your crew has ${crewAtk()} ATK. ${chanceText(Math.round(winChance(atk) * 100))} Beating it is the best training there is. If you lose, it only costs some Berry.`,
+    text: `A Sea King with ${atk.toLocaleString('en-US')} ATK blocks your way. Your crew has ${crewAtk().toLocaleString('en-US')} ATK. ${chanceText(Math.round(winChance(atk) * 100))} Beating it is the best training there is. If you lose, it only costs some Berry.`,
     content: copyCanvas(art, 'seaPicture'),
     buttons: [...fightButtons(place, 'Fight'), { label: 'Turn around slowly' }],
     mustChoose: true,

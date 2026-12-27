@@ -329,7 +329,7 @@ function battleView(place) {
   function draw(t, won) {
     scene.draw(t, won);
     const count = Math.min(1, t / .4);
-    for (const { number, atk } of numbers) number.textContent = Math.round(atk * count);
+    for (const { number, atk } of numbers) number.textContent = Math.round(atk * count).toLocaleString('en-US');
     const clash = Math.max(0, Math.min(1, (t - .4) / .4)), end = Math.max(0, (t - .8) / .2);
     const swing = 50 + Math.sin(clash * Math.PI * 5) * 30 * Math.sin(clash * Math.PI);
     ours.style.width = swing + ((won ? 100 : 0) - swing) * end + '%';
@@ -367,7 +367,7 @@ function loseBattle(enemy, view, deadly = false, place = null) {
   const deadAtk = dead && atkBefore - fullCrewAtk();
   afterDeal();
   view.prepend(element('div', 'battleResult loss', 'Loss'));
-  if (dead) view.append(element('p', 'death', `${dead.name} ${deadly ? 'saved your life, but did not survive' : 'died in the battle'}. You lose ${deadAtk} ATK.`));
+  if (dead) view.append(element('p', 'death', `${dead.name} ${deadly ? 'saved your life, but did not survive' : 'died in the battle'}. You lose ${deadAtk.toLocaleString('en-US')} ATK.`));
   if (healed) view.append(element('p', '', `Your Doctor used ${POTIONS_PER_RESCUE} potions and saved everybody.`));
   emit('lose', { place, enemy, view, dead, rescue, over: false });
   ask({
@@ -390,7 +390,7 @@ function gameOver(enemy, view, place = null) {
   const done = game.islands.filter(i => i.visited).length;
   ask({
     title: `The ${enemy.name} beat you`,
-    text: `Your adventure with ${game.crew.name} ends here. You reached ${fullCrewAtk()} ATK and visited ${done} ${done === 1 ? 'island' : 'islands'}.`,
+    text: `Your adventure with ${game.crew.name} ends here. You reached ${fullCrewAtk().toLocaleString('en-US')} ATK and visited ${done} ${done === 1 ? 'island' : 'islands'}.`,
     content: view,
     mustChoose: true,
     buttons: tuned('gameOverButtons', [{ label: 'Back to the menu', action: leaveGame }]),

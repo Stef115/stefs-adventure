@@ -3,6 +3,7 @@
 // eigenen Datei und lässt sich entfernen, indem man die Datei und ihr <script>-Tag löscht.
 // Ereignisse: game(g) neuer oder geladener Spielstand, fehlende Felder ergänzen · start · tick(ms, now) Spielzeit · step(now, place) gefahrenes Tile
 //   dock(island) · win({ place, enemy, gained, view, strength }) strength = ATK der Gegner / eigene · lose({ place, enemy, view, rescue, over }) · deal · hud · crewWindow
+//   crewPart(part) ein Bereich des Crew-Fensters soll gezeigt werden · signLights(light, camX, camY) es ist dunkel, light(x, y, r) macht eine Stelle hell
 //   close Spiel verlassen, zurück ins Hauptmenü
 //   place(place) Fenster einer Insel oder eines Schiffs neu aufgebaut · crown(island) ein Kaiser ist erschienen · miniBase(ctx) Inseln der Minikarte gemalt
 //   divisionShip(ctx, n, x, y, w, now) Schiff der Division n auf der Karte gemalt · divisionWon(division, island) Insel von Gegnern erobert
