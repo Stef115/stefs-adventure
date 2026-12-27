@@ -315,7 +315,7 @@ function commandBattle(place, picks) {
 // Wer die Seite mitten im Kampf schließt, hat sich zurückgezogen. game.fighting ist der Name des Gegners.
 on('start', () => {
   if (!game.fighting) return;
-  const place = [...game.ships, ...game.islands].find(p => piratesAt(p)?.name === game.fighting), lost = Math.floor(game.berry * retreatCost());
+  const place = [...game.ships, ...game.islands].find(p => piratesAt(p)?.name === game.fighting), lost = Math.floor(game.berry * retreatCost(place));
   emit('leftFight', game.fighting);
   delete game.fighting;
   if (!place) return;

@@ -13,6 +13,7 @@ const BEARERS_AT_ONCE = 3;                           // so viele kreuzen höchst
 const BEARER_BACK_MS = [60e3, 120e3], BEARER_STAY_MS = [360e3, 540e3], BEARER_RETRY_MS = 6e3;
 const BEARER_FLOOR = [0, 800, 4000];                 // wer erst in einem späteren Meer auftaucht, hat dort mindestens so viel ATK
 const BEARER_LOOT = { ocean: 2e6, grand: 12e6, newWorld: 40e6 };
+const BEARER_TOLL = .2;                              // so viel Berry kostet eine Niederlage gegen sie, mehr nie: niemand stirbt, das Spiel ist nie vorbei
 const BLADE_RUMOUR = .4;                             // Chance je neu angelaufener Insel, vom nächsten Schiff zu hören
 
 // sea: 0 Ozeane, 1 Grand Line, 2 New World · kind: wie sie im Portrait aussieht (js/portraits.js) · glow, steel, grip: Farben
@@ -198,6 +199,8 @@ tune('battleContent', (content, place) => {
   return box;
 });
 tune('fight', (setup, place) => place.bearer && place.crew ? { ...setup, quirk: BLADES[place.bearer].quirk } : setup);
+tune('lossWarning', (text, place) => place.bearer && place.crew ? ` Lose and they take ${Math.round(berryLost(BEARER_TOLL * 100))}% of your Berry, but nobody dies.` : text);
+tune('retreatCost', (share, place) => place?.bearer ? share / 2 : share);      // sonst wäre ein Rückzug nie besser als eine Niederlage
 // Der Träger gibt nur die Klinge her und zieht weiter, seine Leute verhalten sich wie alle Besiegten
 tune('captives', (people, enemy) => enemy.bearer ? people.slice(1) : people);
 on('win', ({ place, view }) => {

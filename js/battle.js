@@ -38,7 +38,7 @@ function lossWarning(place, chance) {
 const rescueBy = () => tuned('rescue', canUsePotions() ? 'potions' : hasRole('doctor') ? 'doctor' : null);
 const nobodyDies = () => tuned('nobodyDies', hasRole('doctor'));      // nach einer Niederlage in den Ozeanen
 // Auf der Grand Line und in der New World ist nach einer Niederlage gegen Piraten oder die Marine das Spiel vorbei
-const isDeadly = place => world[key(place.x, place.y)] !== OCEAN;
+const isDeadly = place => world[key(place.x, place.y)] !== OCEAN && !place.bearer;      // Träger berühmter Klingen (js/blades.js) beenden das Spiel nie
 
 const chanceText = percent => `Your chance to win ${percent < 100 ? 'a quick battle ' : ''}is ${percent}%.`;
 let reopenFight = null;              // öffnet das Fenster vor dem Kampf noch einmal, für "Back" in der Auswahl der Züge
@@ -358,13 +358,13 @@ function sacrificeDoctor() {
 
 function loseBattle(enemy, view, deadly = false, place = null) {
   playSound('lose');
-  const lost = berryLost(), atkBefore = fullCrewAtk(), rescue = deadly ? rescueBy() : null;
+  const toll = place?.bearer && BEARER_TOLL, lost = toll ? roundBerry(berryLost(game.berry * toll)) : berryLost(), atkBefore = fullCrewAtk(), rescue = deadly ? rescueBy() : null;
   enemy.berry += lost;            // wer sie später besiegt, holt sich alles zurück
   game.berry -= lost;
   enemy.lostAtk = fullCrewAtk();
   const healed = rescue === 'potions';
   if (healed) game.potions -= POTIONS_PER_RESCUE;
-  const dead = !deadly ? loseMember() : rescue === 'doctor' ? sacrificeDoctor() : null;
+  const dead = toll ? null : !deadly ? loseMember() : rescue === 'doctor' ? sacrificeDoctor() : null;
   const deadAtk = dead && atkBefore - fullCrewAtk();
   afterDeal();
   view.prepend(element('div', 'battleResult loss', 'Loss'));
@@ -373,7 +373,7 @@ function loseBattle(enemy, view, deadly = false, place = null) {
   emit('lose', { place, enemy, view, dead, rescue, over: false });
   ask({
     title: `The ${enemy.name} beat you`,
-    text: lost ? tuned('lossText', `They took all your money: ${formatBerry(lost)}.`, lost) : 'You had no Berry left to lose.',
+    text: lost && toll ? `They took ${formatBerry(lost)}, but nobody died. Win the next time, and you get it back.` : lost ? tuned('lossText', `They took all your money: ${formatBerry(lost)}.`, lost) : 'You had no Berry left to lose.',
     content: view,
     mustChoose: true,
     buttons: [{ label: 'Continue' }],

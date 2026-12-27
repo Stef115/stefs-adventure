@@ -12,6 +12,10 @@ NEW
 - If several of your blades could darken, you choose which one.
 - An heir keeps a famous blade as dark as it was.
 
+CHANGED
+- Losing to the bearer of a famous blade never ends your game. They take 20% of your
+  Berry, and nobody dies. A retreat costs half of that.
+
 
 Version 0.068
 -------------
