@@ -142,6 +142,7 @@ on('newGame', (g, { legacy }) => {
   g.generation = saved.generation + 1;
   if (gift) gift.give(g);
   wakeHeirlooms(g);
+  playSound('heir');
 });
 on('game', g => {
   g.ancestors ??= [];
@@ -211,5 +212,7 @@ on('crewWindow', () => {
     deal.append(button('Hand over to an heir', true, askToHandOver));
     parts.push(deal);
   }
-  ancestorBox.replaceChildren(element('summary', '', `Inherited Will${ancestors.length ? ` (${ancestors.length})` : ''}`), ...parts);
+  const summary = element('summary');
+  summary.append(icon('heir'), ` Inherited Will${ancestors.length ? ` (${ancestors.length})` : ''}`);
+  ancestorBox.replaceChildren(summary, ...parts);
 });

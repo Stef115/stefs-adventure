@@ -12,6 +12,7 @@ function raiseFlag(island) {
   if (!canClaim(island) || placeUnderShip() !== island) return;
   claimIsland(island, PEACEFUL_INCOME);
   playSound('coin');
+  playSound('outpost', .1);
   showToast(`${island.name} is yours now and earns ${formatBerry(islandIncome(island))} per minute!`);
   openService = 'territory';
   afterDeal();

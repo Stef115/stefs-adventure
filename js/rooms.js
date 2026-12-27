@@ -51,6 +51,7 @@ function buildRoom(type, old) {
     game.rooms[game.rooms.indexOf(old)] = { type };
     ROOMS[old.type].removed?.();
   } else game.rooms.push({ type });
+  playSound('build', .3);
   showToast(`Your ship now has a ${ROOMS[type].name.toLowerCase()}!`);
   afterDeal();
 }
@@ -68,6 +69,7 @@ function refitRoom(room) {
   if (!room.used || !canPay(refit)) return;
   payShipyard(refit);
   delete room.used;
+  playSound('build', .3);
   showToast(`Your ${name.toLowerCase()} is ready again!`);
   afterDeal();
 }
@@ -85,7 +87,7 @@ function roomOffers() {
   const parts = [title, element('p', '', `In use: ${game.rooms.length} of ${slots}${hasRole('shipwright') ? ' (all prices are lower thanks to your Shipwright)' : ''}`)];
   for (const [type, { name, price, refit, text }] of Object.entries(ROOMS)) {
     const room = hasRoom(type), head = element('div', 'personHead'), deal = element('div', 'deal');
-    head.append(element('b', 'personName', name), element('div', 'atk', room ? room.used ? 'Used up' : 'On board' : cost(price)));
+    head.append(...pictureOf(type), element('b', 'personName', name), element('div', 'atk', room ? room.used ? 'Used up' : 'On board' : cost(price)));
     if (room?.used) deal.append(button(`Refit: ${cost(refit)}`, canPay(refit), () => refitRoom(room)));
     if (!room && game.rooms.length < slots) deal.append(button('Build', canPay(price), () => buildRoom(type)));
     else if (!room) deal.append(...game.rooms.map(old => button(`Replace your ${ROOMS[old.type].name.toLowerCase()}`, canPay(price), () => askToReplace(type, old))));
@@ -106,7 +108,7 @@ on('crewWindow', () => {
   const slots = roomSlots(game);
   $('rooms').hidden = !slots;
   $('rooms').replaceChildren(element('summary', '', `Ship rooms (${game.rooms.length} of ${slots})`), ...(game.rooms.length
-    ? game.rooms.flatMap(room => [element('b', '', ROOMS[room.type].name), ...ROOMS[room.type].status(room)])
+    ? game.rooms.flatMap(room => [titled(pictureOf(room.type)[0] || '', element('b', '', ROOMS[room.type].name)), ...ROOMS[room.type].status(room)])
     : [element('p', '', 'None yet. You can build one at a shipyard.')]));
   const pair = trainees();
   for (const row of $('crewMembers').children) {
@@ -233,6 +235,7 @@ on('win', ({ view, strength }) => {
     student.haki = Object.keys(HAKI_NAMES).filter(haki => haki === lesson.haki || student.haki?.includes(haki));
     teacher.taught = student.taught = true;
     endLesson();
+    playSound('trained', 1.4);
     view.append(element('p', 'win masterful', `The training is over: ${student.name} learned ${HAKI_NAMES[lesson.haki]} Haki and now has ${fullAtk(student)} ATK! Both fight with you again.`));
   }
   afterDeal();
@@ -246,6 +249,7 @@ tune('lossWarning', (text, place) => isDeadly(place) && sickbayReady() ? ' Lose 
 on('lose', ({ rescue, view }) => {
   if (rescue !== 'sickbay') return;
   hasRoom('sickbay').used = true;
+  playSound('rescue', 1);
   view.append(element('p', '', 'Your sick bay saved everybody. It is used up now, so refit it at a shipyard.'));
   afterDeal();
 });

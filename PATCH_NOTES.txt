@@ -2,6 +2,25 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.057
+-------------
+
+NEW
+- New faces for everybody: strong people show their Haki, Devil Fruit, weapon and rank.
+- The four Emperors have their own faces and flagships.
+- Every move has its own effect in round fights, and there are five different Sea Kings.
+- Icons for moves, threats and ship rooms.
+- New quiet sounds for special moves, rooms, training, outposts, heirs and fallen
+  Emperors.
+
+CHANGED
+- New wanted posters.
+
+FIXED
+- Much less stutter right after loading.
+- Flags no longer cover forts.
+
+
 Version 0.056
 -------------
 
