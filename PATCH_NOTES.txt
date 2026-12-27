@@ -15,6 +15,10 @@ NEW
 - Things at sea: sail to floating crates, wrecks, people on rafts, merchant boats,
   ghost ships, whirlpools and Sea Kings before they disappear.
 - Treasure maps: find the X in open water and dive for the treasure.
+- New music: every ocean, the Grand Line, the New World, Merrow Deep, the menu and
+  battles have their own tunes.
+- New sounds for cannons, boarding, cover, special moves and everything you find at
+  sea, plus wind, gulls near islands and distant thunder in the New World.
 
 CHANGED
 - The world is more than twice as big: 315 instead of 191 islands, more than twice as

@@ -154,7 +154,7 @@ function commandBattle(place) {
     if (r.dealt) float(`-${r.dealt}`, 296, '#ffe14d');
     if (r.taken) float(`-${r.taken}`, 90, '#ff8a7a');
     if (r.healed) float(`+${r.healed}`, 60, '#7dff9a');
-    playSound(special ? 'magic' : 'battle');
+    playRoundSound(r);
     report.className = `report ${{ win: 'win', braced: 'win', lose: 'loss', charge: 'loss' }[r.result] || ''}`;
     report.textContent = describeRound(r, captain, place.plans);
     draw();
@@ -184,7 +184,7 @@ function commandBattle(place) {
     if (busy || over) return;
     busy = true;
     delete game.fighting;
-    playSound('battle');
+    playSound('cannons');
     const lost = Math.floor(game.berry * RETREAT_COST);
     over = { won: false, done: true };
     game.berry -= lost;
