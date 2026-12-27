@@ -29,6 +29,7 @@ const THREATS = {
 };
 // Der Stärkste mit einer passenden Teufelsfrucht bestimmt die Eigenheit, sonst haben Marines ab der Grand Line Seastone
 function threatOf(place) {
+  if (place.threat !== undefined) return place.threat;      // bringt der Gegner selbst mit (js/seakings.js)
   const { crew } = piratesAt(place), carriers = crew.filter(m => m.fruit && Object.hasOwn(THREATS, m.fruit));
   if (carriers.length) {
     const who = carriers.reduce((best, m) => fullAtk(m) > fullAtk(best) ? m : best);
@@ -43,7 +44,7 @@ const ownSpecials = (people = fighters()) => Object.keys(SPECIALS).filter(id => 
 // ours und own: ATK und besondere Züge, falls nicht die eigene Crew kämpft
 function battleChance(place, ours = attackAtk(place), own = ownSpecials()) {
   const threat = threatOf(place), theirs = defenseAtk(place);
-  return !threat || threat.met(own) ? winChance(theirs, ours) : Math.min(WIN_CHANCE_LIMITS[1], winChance(theirs, ours * threat.quick));
+  return tuned('battleChance', !threat || threat.met(own) ? winChance(theirs, ours) : Math.min(WIN_CHANCE_LIMITS[1], winChance(theirs, ours * (threat.quick || 1))), place);
 }
 
 // ---------- Anzeige ----------
@@ -54,7 +55,7 @@ function threatBox(place, brief = false) {
   if (!threat) return tuned('threatBox', [], place);
   const own = ownSpecials(), met = threat.met(own), box = element('div', `threat ${met ? 'met' : ''}`);
   box.append(...pictureOf(threat.id), element('b', '', `${threat.name}:`), ` ${brief ? threat.short : threat.text(threat.who)} `,
-    element('span', met ? 'win' : 'loss', met ? threat.answer(threat.counters(own)) : `${threat.missing}${brief ? '' : ` In a quick battle, only ${Math.round(threat.quick * 100)}% of your ATK counts.`}`));
+    element('span', met ? 'win' : 'loss', met ? threat.answer(threat.counters(own)) : `${threat.missing}${brief || !threat.quick ? '' : ` In a quick battle, only ${Math.round(threat.quick * 100)}% of your ATK counts.`}`));
   return tuned('threatBox', [box], place);
 }
 

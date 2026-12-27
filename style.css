@@ -526,3 +526,25 @@ p:has(> .empireSign) { display: flex; align-items: center; gap: 8px; }
 .masterNote { flex: 1 0 100%; font-size: 13px; }
 #dialogContent .masterNote p { margin: 2px 0; }
 @media (max-width: 620px) { .charters, .residents { grid-template-columns: 1fr; } }
+
+/* Lords of the Deep */
+.lordPicture { display: block; width: 288px; height: 200px; max-width: 100%; object-fit: contain; margin: 0 auto; image-rendering: pixelated; border-bottom: 2px solid #8fd0f0; background: linear-gradient(transparent 70%, rgba(80, 160, 210, .25)); }
+.lordPicture.unknown { filter: drop-shadow(0 0 1px #5a86ac); }
+.lordParts { grid-template-columns: repeat(3, 1fr); margin-bottom: 16px; }
+.lordParts button:disabled { opacity: .7; }
+.lordParts .counterTag { background: #a8432e; }
+#dialogContent .lordAim { margin: 12px 0 6px; font-size: 14px; }
+#dialogContent .lordMeet .fresh { margin: 8px 0 0; }
+.lordMeet .legendTerms { margin-top: 6px; }
+.lordGrid { grid-template-columns: repeat(4, 1fr); margin: 10px 0 14px; }
+.lordHead { width: 56px; height: 56px; image-rendering: pixelated; }
+.albumCard:not(.met) .lordHead { filter: drop-shadow(0 0 1px #5a86ac); }
+.trophyName { color: #ffd766; }
+.trophyCard { display: flex; align-items: center; gap: 14px; margin: 12px 0 16px; padding: 10px; border: 1px solid #ffd13c; border-radius: 4px; background: linear-gradient(90deg, rgba(200, 146, 42, .4), rgba(200, 146, 42, .1)); }
+#dialogContent .trophyCard p { margin: 4px 0 0; }
+.trophyShip { flex: none; zoom: 2; image-rendering: pixelated; }
+dialog:has(.lordMeet) { width: min(600px, calc(100vw - 32px)); }
+@media (max-width: 460px) { .lordParts { grid-template-columns: 1fr; } }
+.fightFoot:has(.lordTarget) { flex-wrap: wrap; }
+.lordTarget ~ .label { flex: 1; min-width: 200px; }
+.lordTarget { flex-basis: 100%; color: #ffd766; font-size: 14px; }

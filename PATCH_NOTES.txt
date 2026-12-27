@@ -2,6 +2,17 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.062
+-------------
+
+NEW
+- Seven Lords of the Deep, each with its own look and trick.
+- Choose a body part to break. Scars stay forever and make the next fight easier.
+- Seven trophies, visible on your ship, with up to three stars. Your bounty rises for
+  each first one.
+- A logbook in the crew window shows scars, trophies and hints.
+
+
 Version 0.061
 -------------
 

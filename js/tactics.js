@@ -51,6 +51,7 @@ const EMPEROR_QUIRKS = [
 // ---------- Regeln, ohne Anzeige: so lassen sie sich auch simulieren ----------
 // effects, news, omen und autos gehören zu den Teufelsfrüchten (js/powers.js)
 // threat: Eigenheit des Gegners aus THREATS (js/threats.js) · broken: für den ganzen Kampf aufgehoben · opened: nur für den nächsten Angriff
+// charges: eigene Runden für den großen Schlag statt CHARGE_ROUNDS
 // gifts: was besondere Leute an Bord im Kampf bewirken, siehe LEGENDS (js/legends.js) und playRound · foeHealth: mit so viel fängt der Gegner an
 function newFight({ ours, theirs, love, charger = null, quirk = {}, observation = false, specials = 0, threat = null, gifts = {}, foeHealth = 100, ...extra }) {
   const fight = { ...extra, effects: [], news: [], gifts, later: null, past: null, rhythm: [], still: false, poison: 0, saved: false, fed: false, us: 100, foe: foeHealth, round: 0, spirit: SPIRIT_START + (gifts.spirit || 0), next: 1, used: [], power: (ours / theirs) ** POWER_EXPONENT, love: quirk.love || love, charger, quirk, observation, threat, broken: false, opened: false, edge: FOE_EDGE * (1 + SPECIAL_EDGE * specials) * (1 + giftEdge(gifts)) };
@@ -58,13 +59,14 @@ function newFight({ ours, theirs, love, charger = null, quirk = {}, observation 
   return fight;
 }
 const specialCost = (fight, id) => SPECIALS[id].cost + (fight.threat?.dearer?.includes(id) ? 1 : 0);
+const chargesIn = (fight, round) => !!fight.charger && (fight.charges || CHARGE_ROUNDS).includes(round);
 const isSoft = fight => !!fight.threat?.soft && !fight.broken && !fight.opened;      // schluckt gerade einen Teil der normalen Angriffe
 // Zug des Gegners für die nächste Runde und was der Ausguck davon meldet
 function planRound(fight) {
   fight.round++;
   const { quirk, gifts } = fight, roll = () => Math.random() < .3 && fight.love ? fight.love : pick(MOVE_LIST);
   const report = plan => Math.random() < fight.trust ? plan : pick(MOVE_LIST.filter(move => move !== plan));
-  fight.charging = !!fight.charger && CHARGE_ROUNDS.includes(fight.round);
+  fight.charging = chargesIn(fight, fight.round);
   fight.plan = fight.later?.plan || roll();
   fight.trust = (quirk.blind ? (fight.observation ? LOOKOUT : quirk.blind) : fight.observation ? OBSERVATION : LOOKOUT) + (gifts.sharp || 0);
   fight.hint = report(fight.plan);
@@ -72,7 +74,7 @@ function planRound(fight) {
   if (!gifts.foresight) return;
   // Der Ausguck sieht auch schon die Runde danach. Züge und Schläge, die eine Frucht erzwingt oder verhindert, stehen schon fest.
   const forced = fight.force?.[0], plan = forced ? (forced === 'love' ? fight.love : forced) : roll();
-  const charging = !!fight.charger && CHARGE_ROUNDS.includes(fight.round + 1) && !fight.steal && !(fight.lull && forced);
+  const charging = chargesIn(fight, fight.round + 1) && !fight.steal && !(fight.lull && forced);
   fight.later = { plan, hint: forced ? plan : report(plan), charging };
 }
 // move: ein Zug aus MOVES oder ein Schlüssel aus SPECIALS. Gibt zurück, was passiert ist.
@@ -132,8 +134,8 @@ tune('fightButtons', (buttons, place) => canCommand(place)
   ? [{ label: 'Fight round by round', action: () => commandBattle(place) }, { ...buttons[0], label: 'Quick battle' }]
   : buttons);
 
-const retreatCost = () => tuned('retreatCost', RETREAT_COST);
-const rematchNow = place => !!place.own || tuned('rematchNow', false);      // darf man nach einem Rückzug gleich wieder angreifen?
+const retreatCost = place => tuned('retreatCost', RETREAT_COST, place);
+const rematchNow = place => !!place.own || !!place.lord || tuned('rematchNow', false);      // darf man nach einem Rückzug gleich wieder angreifen?
 const fightLoves = enemy => MOVE_LIST[hashText(enemy.name) % MOVE_LIST.length];        // jede Bande hat einen Lieblingszug
 const specialName = (id, who) => id === 'weapon' ? who.weapon.name : SPECIALS[id].name;
 // picks: die mitgenommenen besonderen Züge, ohne Angabe wählt der Spieler sie vorher aus
@@ -237,7 +239,7 @@ function commandBattle(place, picks) {
     busy = true;
     delete game.fighting;
     playSound('cannons');
-    const lost = Math.floor(game.berry * retreatCost());
+    const lost = Math.floor(game.berry * retreatCost(place));
     over = { won: false, done: true };
     game.berry -= lost;
     enemy.berry += lost;
@@ -246,7 +248,7 @@ function commandBattle(place, picks) {
     emit('retreat', { place, enemy, health: fight.foe });
     afterDeal();
     const again = canRematch(enemy);
-    ask({ title: 'You got away', text: `Your ship is battered, but everybody is alive.${lost ? ` The ${enemy.name} took ${formatBerry(lost)} you threw overboard.` : ''}${place.own || place.hunter ? '' : again ? tuned('retreatText', '', enemy) : ' They only fight you again once your crew is stronger.'}`, buttons: [{ label: 'Continue' }], mustChoose: true });
+    ask({ title: 'You got away', text: `Your ship is battered, but everybody is alive.${lost ? ` ${place.lord ? '' : 'The '}${enemy.name} took ${formatBerry(lost)} you threw overboard.` : ''}${place.own || place.hunter ? '' : place.lord ? lordRetreatText(place) : again ? tuned('retreatText', '', enemy) : ' They only fight you again once your crew is stronger.'}`, buttons: [{ label: 'Continue' }], mustChoose: true });
   }
 
   function draw(focus) {
@@ -256,7 +258,7 @@ function commandBattle(place, picks) {
     }
     if (fight.threat) {
       const calmed = fight.threat.soft && !isSoft(fight);
-      threat.className = `threatNow ${calmed ? 'win' : ''}`;
+      threat.className = `threatNow ${calmed || fight.threat.gone ? 'win' : ''}`;
       threat.textContent = `${fight.threat.name}: ${calmed ? (fight.broken ? 'broken! Your attacks hit with full force.' : 'open! Your next attack hits with full force.') : fight.threat.short}`;
       threat.prepend(...pictureOf(fight.threat.id));
     }
@@ -289,7 +291,7 @@ function commandBattle(place, picks) {
     if (own.length) specials.firstChild.title = edgeText(picks.length) + giftText(fight.gifts);
     const away = button('Retreat', playing && fight.round > 1, retreat);
     away.title = 'Everybody survives a retreat.';
-    foot.replaceChildren(...(place.noRetreat ? [] : [away, element('span', 'label', `${fight.round > 1 ? '' : 'From round 2 on. '}Everybody lives, but you lose ${Math.round(retreatCost() * 100)}% of your Berry${rematchNow(place) || place.hunter ? '' : ' and need a stronger crew to try again'}.`)]));
+    foot.replaceChildren(...(place.noRetreat ? [] : [away, element('span', 'label', `${fight.round > 1 ? '' : 'From round 2 on. '}Everybody lives, but you lose ${Math.round(retreatCost(place) * 100)}% of your Berry${rematchNow(place) || place.hunter ? '' : ' and need a stronger crew to try again'}.`)]));
     foot.prepend(...tuned('fightFoot', [], fight, playing, () => { rewindRound(fight); playSound('magic'); report.className = 'report win'; report.textContent = `Round ${fight.round} never happened. This time, you know what they will do.`; draw(true); }));
     if (focus && playing && !view.contains(document.activeElement)) moves.children[lastMove].focus({ preventScroll: true });
   }
