@@ -1,7 +1,7 @@
 // ---------- Krieg der Kaiser: jeder besitzt mehrere Inseln der New World ----------
 // island.realm = Nummer des Kaisers (wie in EMPERORS), dem ein Außenposten zusteht. Er verliert ihn, solange dort die Flagge des Spielers weht
 // (auch während eines Angriffs), niemand wohnt oder die Marine sitzt. Ziehen wieder Piraten ein, gehört er ihm von selbst wieder.
-// island.inherited = true: hat er von einem gestürzten Kaiser geerbt. Alles andere wird daraus berechnet, siehe updateEmpires.
+// island.bequest = true: hat er von einem gestürzten Kaiser geerbt. Alles andere wird daraus berechnet, siehe updateEmpires.
 // Beim Kaiser selbst: enemy.strength in Prozent und enemy.base = ATK seiner Leute bei 100 %.
 const OUTPOST_LOSS = 10;             // so viel Prozent schwächer macht jeder verlorene Außenposten ...
 const OUTPOST_HERITAGE = 5, HERITAGE_MAX = 15;       // ... und so viel stärker jeder geerbte, höchstens aber um 15
@@ -25,7 +25,7 @@ const nearestEmperor = (island, islands) => livingEmperors(islands).sort((a, b) 
 
 function empireOf(emperor, islands = game.islands) {
   const outposts = islands.filter(i => i.realm === emperor), held = outposts.filter(isOccupiedByPirates);
-  const lost = outposts.length - held.length, inherited = outposts.filter(i => i.inherited).length;
+  const lost = outposts.length - held.length, inherited = outposts.filter(i => i.bequest).length;
   const strength = Math.max(WEAKEST_EMPEROR, 100 + Math.min(HERITAGE_MAX, inherited * OUTPOST_HERITAGE) - lost * OUTPOST_LOSS);
   return { outposts, held, lost, inherited, strength };
 }
@@ -35,7 +35,7 @@ function empireOf(emperor, islands = game.islands) {
 function foundEmpires(islands) {
   const emperors = livingEmperors(islands), seats = emperors.map(n => seatOf(n, islands));
   const free = islands.filter(i => inNewWorld(i) && !i.red && !(isMarine(i) && !i.own));
-  for (const island of islands) { delete island.realm; delete island.inherited; }
+  for (const island of islands) { delete island.realm; delete island.bequest; }
   if (!seats.length) return;
   free.forEach((island, n) => { island.realm = n % seats.length; });
   // tauschen, solange es die Wege zu den Sitzen verkürzt
@@ -71,8 +71,8 @@ function updateEmpires(islands) {
     if (island.realm !== undefined && !living.includes(island.realm)) {
       const heir = isOccupiedByPirates(island) ? nearestEmperor(island, islands) : undefined;
       delete island.realm;
-      delete island.inherited;
-      if (heir !== undefined) { island.realm = heir; island.inherited = true; heritage++; }
+      delete island.bequest;
+      if (heir !== undefined) { island.realm = heir; island.bequest = true; heritage++; }
     } else if (island.realm === undefined && living.length && inNewWorld(island) && isOccupiedByPirates(island)) island.realm = nearestEmperor(island, islands);
   }
   for (const n of living) {
@@ -88,8 +88,8 @@ on('game', g => {
   if (!g.empires) { foundEmpires(g.islands); g.empires = true; }
   updateEmpires(g.islands);
 });
-saveChecks.push((g, { num, list }) => g.islands.every(({ realm, inherited, enemy }) =>
-  (realm === undefined || !!EMPERORS[realm] && Number.isInteger(realm)) && (inherited === undefined || inherited === true)
+saveChecks.push((g, { num, list }) => g.islands.every(({ realm, bequest, enemy }) =>
+  (realm === undefined || !!EMPERORS[realm] && Number.isInteger(realm)) && (bequest === undefined || bequest === true)
   && (enemy?.base === undefined || list(enemy.base) && enemy.base.length === enemy.crew.length && enemy.base.every(num))
   && (enemy?.strength === undefined || num(enemy.strength))));
 

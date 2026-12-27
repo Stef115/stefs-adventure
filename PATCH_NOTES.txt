@@ -2,6 +2,22 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.052
+-------------
+
+NEW
+- War of the Emperors: the four Emperors now rule their own empires in the New World.
+  Look for their colors and symbols on the map and the minimap.
+- Every outpost you take makes its Emperor 10% weaker, down to 70%.
+- When an Emperor falls, the others inherit the remaining outposts and grow stronger.
+  Choose your order wisely!
+- An Emperor's window shows their strength, the reason for it and who would inherit.
+
+CHANGED
+- An Emperor who beat you accepts a new challenge as soon as they get weaker.
+- Islands you already own in the New World count as lost outposts.
+
+
 Version 0.051
 -------------
 
