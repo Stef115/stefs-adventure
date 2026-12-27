@@ -3,8 +3,8 @@
 const piratesAt = place => place && (place.crew ? place : place.enemy);
 // ATK der Piraten im Kampf: auf ihrer Insel mit Heimvorteil, auf dem Schiff ohne
 const defenseAtk = place => Math.round(sumAtk(piratesAt(place).crew) * (place.crew || place.own ? 1 : 1 + HOME_ADVANTAGE));
-// Auf der eigenen Insel kämpft die Wache mit
-const attackAtk = place => crewAtk() + (place.own ? guardAtk(place) : 0);
+// Auf der eigenen Insel kämpfen die Divisions mit, die gerade Wache halten
+const attackAtk = place => crewAtk() + (place.own ? guardAtk() : 0);
 // Wer gewonnen hat (Piraten oder Leute auf Inseln), kämpft erst wieder, wenn die eigene Crew stärker ist als damals
 const canRematch = foe => foe.lostAtk === undefined || fullCrewAtk() > foe.lostAtk;
 function canBattle(place) {
@@ -38,17 +38,20 @@ const nobodyDies = () => tuned('nobodyDies', hasRole('doctor'));      // nach ei
 const isDeadly = place => world[key(place.x, place.y)] !== OCEAN;
 
 const chanceText = percent => `Your chance to win ${percent < 100 ? 'a quick battle ' : ''}is ${percent}%.`;
+let reopenFight = null;              // öffnet das Fenster vor dem Kampf noch einmal, für "Back" in der Auswahl der Züge
 function askForBattle(place) {
   releaseKeys();
+  reopenFight = () => askForBattle(place);
   const enemy = piratesAt(place), atk = defenseAtk(place), ours = attackAtk(place), chance = battleChance(place);
   ask({
     title: place.crew ? `Attack the ${enemy.name}?` : place.own ? `Defend ${place.name}?` : isEmperor(place) ? `Challenge ${enemy.crew[0].name}?` : `${isMarine(place) ? 'Capture' : 'Free'} ${place.name}?`,
     text: (place.crew ? '' : place.own ? `The ${enemy.name} are attacking your island. ` : isEmperor(place) ? `${enemy.crew[0].name} is one of the four Emperors and rules this island with the ${enemy.name}. ` : `The ${enemy.name} ${isMarine(place) ? 'run a marine base on' : 'have taken'} this island. `)
-      + `Your crew has ${ours} ATK${ours > crewAtk() ? ' together with your guards' : ''}, theirs has ${atk}${place.crew || place.own ? '' : ' with their home advantage'}. ${chanceText(Math.round(chance * 100))} `
+      + `Your crew has ${ours} ATK${ours > crewAtk() ? ' together with your Division' : ''}, theirs has ${atk}${place.crew || place.own ? '' : ' with their home advantage'}. ${chanceText(Math.round(chance * 100))} `
       + `${lootText(enemy)}${lossWarning(place, chance)}`,
     content: threatBox(place)[0],
     buttons: [...fightButtons(place, 'Yes, attack'), { label: 'No, leave them' }],
   });
+  if (threatOf(place)) playSound('threat', .5);
 }
 
 // Alle Arten zu kämpfen, andere Dateien können über tune('fightButtons') welche ergänzen
@@ -56,7 +59,8 @@ const fightButtons = (place, label) => tuned('fightButtons', [{ label, action: (
 
 function startBattle(place) {
   const enemy = piratesAt(place);
-  const won = Math.random() < battleChance(place);
+  const chance = battleChance(place), won = Math.random() < chance;
+  if (chance < 1 && !place.noRetreat) { game.fighting = enemy.name; unsaved = true; }      // wer jetzt die Seite schließt, hat sich zurückgezogen (js/tactics.js)
   const { view, draw } = battleView(place);
   playSound('battle');
   ask({ title: 'Battle!', content: view, buttons: [], mustChoose: true });
@@ -72,6 +76,7 @@ function startBattle(place) {
 // place.finish: Kämpfe mit eigenem Ausgang, z. B. gegen den Rivalen
 function endBattle(place, won, view, share = 1) {
   const enemy = piratesAt(place);
+  delete game.fighting;
   if (place.finish) place.finish(won, view, share);
   else if (won) winBattle(place, view, share);
   else if (isDeadly(place) && !rescueBy()) gameOver(enemy, view, place);
@@ -103,7 +108,9 @@ function battleScene(place) {
   const foeScale = place.crew ? 1 : Math.min(2, (SCENE_H - 14) / foe.height, 150 / foe.width);
   const foeW = foe.width * foeScale, foeH = foe.height * foeScale, foeY = Math.min(SCENE_H - foeH - 2, Math.round((SCENE_H + 8 - foeH) / 2)), life = place.crew ? null : islandArt(place);
   const ourEnd = 164 - ship.width, foeEnd = place.crew ? 216 : 372 - foeW;
-  const muzzle = { ours: [ourEnd + ship.width - 12, SCENE_LINE - 10], theirs: place.crew ? [foeEnd + 12, SCENE_LINE - 10] : [foeEnd + foeW * .42, foeY + foeH / 2 - 4] };
+  // Vor der Insel eines Kaisers liegt sein Flaggschiff (js/effects.js). Meerestiere speien aus dem Maul.
+  const flagship = isEmperor(place) ? emperorShip(emperorNumber(place)) : null, look = threatLook(place);
+  const muzzle = { ours: [ourEnd + ship.width - 12, SCENE_LINE - 10], theirs: place.art ? [foeEnd + 14, SCENE_LINE - 62] : place.crew || flagship ? [(flagship ? 214 : foeEnd) + 12, SCENE_LINE - 10] : [foeEnd + foeW * .42, foeY + foeH / 2 - 4] };
 
   // Rauch oder Funken: ein Haufen Quadrate, die mit age (0 bis 1) aufsteigen und verblassen
   function puff(x, y, age, size, color, rise = 14) {
@@ -199,7 +206,9 @@ function battleScene(place) {
       this.paint(t, { won, end: Math.max(0, (t - .76) / .24), come: 1 - (1 - Math.min(1, t / .25)) ** 2, shots: SCENE_SHOTS });
     },
     // t läuft weiter, solange die Szene zu sehen ist (1 = eine Kampfdauer). push schiebt die Schiffe aufeinander zu.
-    paint(t, { won = false, end = 0, come = 1, shots = [], ourPush = 0, foePush = 0 }) {
+    // foeDive: 0 bis 1, so tief taucht der Gegner ab. effect: der Zug dieser Runde und effectAge, wie weit er ist. foeState: siehe fightAura.
+    // Schüsse mit unseen sieht man nicht, sie erschüttern nur das Bild.
+    paint(t, { won = false, end = 0, come = 1, shots = [], ourPush = 0, foePush = 0, foeDive = 0, effect = null, effectAge = 1, foeState }) {
       g.globalAlpha = 1;
       g.setTransform(1, 0, 0, 1, 0, 0);
       drawScenery(g, back, t * BATTLE_MS, 26);
@@ -215,8 +224,10 @@ function battleScene(place) {
       const bob = n => Math.round(Math.sin(t * 16 + n) * 1.2);
       const ourX = -ship.width + (ourEnd + ship.width) * come + shake(true) + ourPush;
       const foeX = place.crew ? SCENE_W + (foeEnd - SCENE_W) * come + shake(false) - foePush : foeEnd + shake(false) * .6;
-      const posed = (art, n) => (art.pose ? art.pose(2, Math.floor(t * 15 + n) % 2) : art);
-      if (place.crew) drawBoat(posed(foe, 1), foeX, SCENE_LINE + bob(2) * (won && end ? 0 : 1), true, won ? end : 0, t);
+      const posed = (art, n, wind = 2) => (art.pose ? art.pose(wind, Math.floor(t * 15 + n) % 2) : art), roars = place.art && !end && (foeState?.charging || foePush > 3 || shots.some(s => !s.ours && t >= s.at && t < s.at + .12));
+      const flagX = SCENE_W + (214 - SCENE_W) * come + shake(false) - foePush, foeSpot = flagship ? { x: flagX + flagship.width / 2, w: flagship.width, h: flagship.height } : { x: foeX + foeW / 2, w: foeW, h: Math.min(foeH, 80), ...(place.art && { focus: { x: foeX + 16, y: SCENE_LINE - 60 } }) };
+      const at = { ours: { x: ourX + ship.width / 2, w: ship.width, h: ship.height }, foe: foeSpot, line: SCENE_LINE };
+      if (place.crew) drawBoat(posed(foe, 1, roars ? 3 : 2), foeX, SCENE_LINE + bob(2) * (won && end ? 0 : 1), true, won ? end : foeDive, t);
       else {
         const off = SHELF_PAD - ISLAND_PAD;
         g.save();                          // flaches Wasser nur bis zum Horizont
@@ -228,6 +239,7 @@ function battleScene(place) {
         g.drawImage(life.foam, Math.round(foeX), Math.round(foeY), Math.round(foeW), Math.round(foeH));
         g.globalAlpha = 1;
       }
+      if (flagship) drawBoat(posed(flagship, 1), flagX, SCENE_LINE + bob(2) * (won && end ? 0 : 1), true, won ? end : 0, t);
       drawBoat(posed(ship, 0), ourX, SCENE_LINE + bob(0) * (won || !end ? 1 : 0), false, won ? 0 : end, t);
       if (come < 1 || ourPush > 2) {       // Bugwelle, solange das Schiff Fahrt macht
         g.fillStyle = '#ffffff';
@@ -236,15 +248,16 @@ function battleScene(place) {
       }
       if (dim) { g.fillStyle = dim; g.fillRect(-4, -4, SCENE_W + 8, SCENE_H + 8); }
 
-      for (const { at, ours, miss } of shots) {
-        const age = t - at, [x0, y0] = ours ? muzzle.ours : muzzle.theirs, side = ours ? 1 : -1;
-        if (age < 0) continue;
-        if (age < .018) {              // Mündungsfeuer
+      if (!(won && end)) fightAura(g, at, t, look, foeState);
+      for (const { at, ours, miss, unseen } of shots) {
+        const age = t - at, [x0, y0] = ours ? muzzle.ours : muzzle.theirs, side = ours ? 1 : -1, wet = !ours && !!place.art;
+        if (age < 0 || unseen) continue;
+        if (age < .018 && !wet) {              // Mündungsfeuer
           g.fillStyle = 'rgba(255, 200, 90, .3)'; g.fillRect(Math.round(x0 - 14), Math.round(y0 - 9), 28, 18); g.fillRect(Math.round(x0 - 9), Math.round(y0 - 13), 18, 26);
           g.fillStyle = '#ffb52e'; g.fillRect(Math.round(x0 - 5 + side * 2), Math.round(y0 - 4), 10, 8); g.fillRect(Math.round(x0 - 3 + side * 9), Math.round(y0 - 2), 7, 4);
           g.fillStyle = '#fff6c8'; g.fillRect(Math.round(x0 - 2 + side * 3), Math.round(y0 - 2), 7, 4);
         }
-        puff(x0 + side * 4, y0, age / .13, 9, '#e8edf2');
+        puff(x0 + side * 4, y0, age / .13, 9, wet ? '#8fd8f0' : '#e8edf2');
         const [tx, ty] = ours ? muzzle.theirs : muzzle.ours, x1 = miss ? tx - side * 26 : tx + side * 14, y1 = miss ? SCENE_LINE + 4 : ty - 8;
         const fly = age / SHOT_FLIGHT;
         if (fly < 1) {
@@ -256,15 +269,19 @@ function battleScene(place) {
             g.fillRect(px - 1, py - 1, 3, 3);
           }
           const [px, py] = ball(fly);
-          g.fillStyle = '#15151a'; g.fillRect(px - 2, py - 1, 5, 3); g.fillRect(px - 1, py - 2, 3, 5);
-          g.fillStyle = '#7b8290'; g.fillRect(px - 1, py - 1, 1, 1);
+          if (wet) for (let n = 5; n >= 0; n--) { const [wx, wy] = ball(Math.max(0, fly - n * .05)); g.fillStyle = ['#ffffff', '#c8f2ff', '#8fd8f0', '#5fb8dc', '#3f96c0', '#2f7fa8'][n]; g.fillRect(wx - 5 + (n >> 1), wy - 4 + (n >> 1), 10 - n, 9 - n); }      // Wasserstrahl
+          else {
+            g.fillStyle = '#15151a'; g.fillRect(px - 2, py - 1, 5, 3); g.fillRect(px - 1, py - 2, 3, 5);
+            g.fillStyle = '#7b8290'; g.fillRect(px - 1, py - 1, 1, 1);
+          }
         } else {
           const hit = (age - SHOT_FLIGHT) / .1;
-          if (miss) splash(x1, y1, hit * .8);
+          if (miss || wet) splash(x1, y1 + (wet && !miss ? 12 : 0), hit * .8);
           else blast(x1, y1, hit * .9);
         }
       }
 
+      if (effect && !end) moveEffect(g, at, effectAge, effect);
       if (end > 0) {
         const x = won ? foeX : ourX, w = won ? foeW : ship.width, onLand = won && !place.crew;
         const base = onLand ? foeY + foeH / 2 + 8 : SCENE_LINE - 4, strength = Math.min(1, end * 2.5);
@@ -292,7 +309,7 @@ function battleView(place) {
   const scene = battleScene(place);
   const sides = element('div', 'battleSides');
   const numbers = [
-    [game.crew.name, attackAtk(place), place.own ? 'ATK with guards' : 'Total ATK'],
+    [game.crew.name, attackAtk(place), place.own && guardAtk() ? 'ATK with your Division' : 'Total ATK'],
     [enemy.name, defenseAtk(place), place.crew ? 'Total ATK' : 'ATK at home'],
   ].map(([name, atk, label]) => {
     const side = element('div'), number = element('div', 'battleAtk', '0');
@@ -380,19 +397,20 @@ function winBattle(place, view, share = 1) {
   playSound('win');
   const enemy = piratesAt(place), marine = isMarine(place), defended = !!place.own, strength = defenseAtk(place) / attackAtk(place);
   game.berry += enemy.berry;
-  const gained = gainAtk(enemy.crew, share);
+  const gained = tuned('battleGain', () => gainAtk(enemy.crew, share), place, share)();
   if (place.crew) {              // besiegtes Schiff verschwindet von der Karte
     removeShip(place);
   } else {                       // befreite Insel lässt sich ab jetzt nutzen
     delete place.enemy;
     if (!defended) claimIsland(place);
+    if (!defended && enemy.faction !== 'emperor') playSound('outpost', 1.6);
     markVisited(place);
     bringArchaeologist(place);
     showPlace(place);
   }
   afterDeal();
   view.prepend(element('div', 'battleResult win', 'Win'));
-  if (!marine) view.append(offerList(enemy.faction === 'emperor' ? [] : enemy.crew.filter(member => Math.random() < joinChance(fullAtk(member))), enemy.crew));
+  if (!marine) view.append(offerList(tuned('joiners', enemy.faction === 'emperor' ? [] : enemy.crew.filter(member => Math.random() < joinChance(fullAtk(member))), enemy), enemy.crew));
   emit('win', { place, enemy, gained, view, marine, defended, strength });
   ask({
     title: `You beat the ${enemy.name}`,

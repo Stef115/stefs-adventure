@@ -29,28 +29,29 @@ input { width: 100%; padding: 10px; background: #061523; border: 1px solid var(-
 #crewHud { max-width: 270px; overflow-wrap: anywhere; }
 #hudCrew { font-size: 18px; font-weight: bold; color: #fff3cf; }
 .berry { color: #ffe14d; }
-.stats { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.stats { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .stats b { font-size: 17px; }
 .role { color: #9cc3e6; white-space: nowrap; }
 #region { font-size: 18px; font-weight: bold; color: #fff3cf; }
 #region, #hudCrew { margin-bottom: 3px; padding-bottom: 2px; border-bottom: 1px solid rgba(224, 176, 74, .35); text-shadow: 0 2px rgba(0, 0, 0, .5); }
 #pos { color: #b9d3ea; }
-#toMenu { margin-top: 6px; }
+.hudButtons { display: flex; gap: 6px; margin-top: 6px; }
 #mini { right: 12px; top: 12px; padding: 6px; }
 #minimap { width: 264px; height: 205px; image-rendering: auto; border-radius: 2px; box-shadow: 0 0 0 1px var(--line); }
 #msg { left: 50%; bottom: 40px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); text-align: center; }
 
 /* Info-Fenster: Insel links, Crew rechts, gleich groß */
 .panel, dialog, #menu { scrollbar-width: thin; scrollbar-color: #b08a3c rgba(0, 0, 0, .25); }
-.panel { color-scheme: dark; top: 190px; width: 340px; height: min(480px, calc(100vh - 232px)); padding: 16px; overflow-y: auto; }
+/* So hoch wie der Inhalt, höchstens bis zum unteren Rand. --hud ist die Höhe der Anzeige oben links (js/game.js). */
+.panel { --top: max(190px, var(--hud, 0px)); color-scheme: dark; top: var(--top); width: clamp(340px, 30vw, 400px); max-height: min(900px, calc(100vh - var(--top) - 42px)); padding: 16px; overflow-y: auto; }
 #placePanel { left: 12px; }
-#crewPanel { right: 12px; top: 240px; height: min(480px, calc(100vh - 282px)); }
+#crewPanel, #divisionPanel { --top: 240px; right: 12px; }
 .panel h2 { margin-bottom: 14px; padding-bottom: 8px; border-bottom: 2px solid; border-image: linear-gradient(90deg, var(--gold), rgba(124, 90, 32, .5) 70%, transparent) 1; color: #fff3cf; text-shadow: 0 2px rgba(0, 0, 0, .5); }
 .label { color: #9cc3e6; font-size: 13px; }
 .close { float: right; padding: 2px 9px; background: #203a53; }
 .close:hover { background: #a83232; }
 .members { list-style: none; margin: 6px 0 0; padding: 0; }
-.members li { display: flex; align-items: center; gap: 10px; padding: 5px 0; overflow-wrap: anywhere; }
+.members li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 5px 0; overflow-wrap: anywhere; }
 .members li + li { border-top: 1px solid rgba(156, 195, 230, .13); }
 .members button { flex: none; }
 .portrait { flex: none; width: 32px; height: 36px; }
@@ -88,9 +89,10 @@ body:has(#menu:not([hidden])) :is(#top, #mini, #gameAudio) { visibility: hidden;
 .back { background: #203a53; }
 
 #toast {
-  z-index: 2; top: 142px; left: 50%; transform: translateX(-50%); max-width: 90vw;
+  z-index: 2; inset: max(142px, var(--hud, 0px)) auto auto 50%; margin: 0; color: #fff; transform: translateX(-50%); width: max-content; max-width: clamp(280px, calc(100vw - 764px), 460px);
   padding: 12px 20px; text-align: center; border-color: #ffe14d; overflow-wrap: anywhere;
 }
+body:has(dialog[open]) #toast { top: 12px; }      /* nicht mitten auf dem offenen Fenster */
 #version { text-shadow: 0 0 3px #000, 0 0 3px #000; position: fixed; z-index: 2; right: 12px; bottom: 8px; font-size: 12px; pointer-events: none; }
 
 /* Log Pose im HUD */
@@ -123,8 +125,11 @@ button:disabled { background: #33475b; color: #a9b8c6; cursor: default; }
 #placeInfo p { margin: 4px 0; }
 .warning { color: #ffb0a0; }
 .person { padding: 3px 0 5px; }
-.personHead { display: flex; align-items: center; gap: 10px; }
-.personName { min-width: 0; overflow-wrap: anywhere; }
+.personHead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.personName { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+/* Zweite Zeile unter Name und ATK, auch wenn danach noch Knöpfe angehängt werden */
+:is(.members li, .personHead) > .hakis { order: 1; flex: 1 0 100%; margin: 0; }
+.hakis .atkSum { margin-left: auto; }
 .atk { margin-left: auto; white-space: nowrap; }
 .deal { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
 .deal button { flex: 1 1 auto; padding: 6px 8px; font-size: 13px; }
@@ -144,13 +149,17 @@ button:disabled { background: #33475b; color: #a9b8c6; cursor: default; }
 .offers button { padding: 4px 12px; }
 
 /* Aufklappbare Angebote, Rauswerfen */
-#placeInfo summary, .legacy summary { margin-top: 8px; padding: 6px 10px; border-radius: 3px; background: linear-gradient(#1c4a73, #143654); box-shadow: var(--bevel); color: #ffe14d; font-weight: bold; cursor: pointer; }
-#placeInfo summary:hover, .legacy summary:hover { background: linear-gradient(#25598a, #1b456b); }
-#placeInfo summary:focus-visible, .legacy summary:focus-visible { outline: 2px solid #ffe14d; outline-offset: 1px; }
+:is(#placeInfo, .legacy, #crewPanel) summary { margin-top: 8px; padding: 6px 10px; border-radius: 3px; background: linear-gradient(#1c4a73, #143654); box-shadow: var(--bevel); color: #ffe14d; font-weight: bold; cursor: pointer; }
+:is(#placeInfo, .legacy, #crewPanel) summary:hover { background: linear-gradient(#25598a, #1b456b); }
+:is(#placeInfo, .legacy, #crewPanel) summary:focus-visible { outline: 2px solid #ffe14d; outline-offset: 1px; }
 #placeInfo details[open] { padding-bottom: 6px; }
 #placeInfo .deal + .label { margin-top: 14px; }
 .demote { flex: none; white-space: nowrap; padding: 3px 8px; font-size: 12px; background: #203a53; }
 .demote:hover { background: #a83232; }
+#crewPanel summary { margin-top: 5px; padding: 4px 10px; }
+#crewPanel details[open] { padding-bottom: 8px; }
+.alarm { float: right; color: #ff9a7a; font-size: 13px; line-height: 21px; }
+.atk .demote { display: block; margin: 5px 0 0 auto; }
 
 /* Haki */
 .atk { text-align: right; }
@@ -165,7 +174,7 @@ button:disabled { background: #33475b; color: #a9b8c6; cursor: default; }
 .fruitIcon { display: inline-flex; flex: none; }
 .fruit { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: bold; }
 .hakis { align-items: center; }
-#inventory { margin: 4px 0 14px; }
+#inventory { margin: 4px 0; }
 #inventory p { margin: 0; }
 .item { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 4px; padding: 6px 10px; text-align: left; }
 .eaten { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 8px 0 18px; font-size: 18px; }
@@ -183,7 +192,7 @@ button:disabled { background: #33475b; color: #a9b8c6; cursor: default; }
 #slotScreen .audio button { flex: 1; padding: 10px; }
 #resumeHint { margin: 4px 0 0; }
 .death { margin: 14px 0 0; color: #ff8a7a; font-weight: bold; }
-#deckhands { display: flex; justify-content: space-between; margin-top: 12px; padding: 8px 10px; background: #143654; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(224, 176, 74, .3); }
+#deckhands { display: flex; justify-content: space-between; margin-top: 8px; padding: 8px 10px; background: #143654; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(224, 176, 74, .3); }
 #deckhands[hidden] { display: none; }
 
 /* Kartenmodus */
@@ -204,9 +213,8 @@ button:disabled { background: #33475b; color: #a9b8c6; cursor: default; }
 /* Rollen */
 .personName .role { font-size: 12px; font-weight: normal; color: #9cc3e6; }
 .personName .role.special { color: #ffe14d; }
-#crewRoles { margin: 4px 0 14px; font-size: 13px; }
+#crewRoles { margin: 4px 0; font-size: 13px; }
 #crewRoles p { margin: 2px 0; }
-#rolesLabel { margin-top: 14px; }
 
 .fresh { color: #ffd84a; }
 
@@ -224,15 +232,44 @@ button.miniPoster:hover { background: linear-gradient(#fff0cb, #ecd29a); }
 .posterName { margin: 4px 0; font: bold 20px/1.2 Rockwell, Georgia, serif; text-transform: uppercase; overflow-wrap: anywhere; }
 .posterBounty { font: bold 18px/1.3 Rockwell, Georgia, serif; }
 .posterMarine { margin-top: 2px; font: bold 11px/1.3 Rockwell, Georgia, serif; letter-spacing: 2px; text-align: right; }
+.posterRank { margin: -2px 0 2px; font: bold 13px/1.3 Rockwell, Georgia, serif; letter-spacing: 2px; text-transform: uppercase; color: #a3281c; }
+
+/* Kopfgeld als Rang */
+.ownPoster .poster { margin-bottom: 8px; }
+.ownPoster .label { text-align: center; }
+.ofRank4 { border: 5px solid #aeb8c4; }
+.ofRank5, .ofRank6, .ofRank7 { border: 5px solid #e0b04a; }
+.ofRank8 { border: 5px solid #fff0a0; background: radial-gradient(ellipse at center, #fff3b8 45%, #e2ae3a 100%); }
+.rank { margin-bottom: 14px; }
+.rank p { margin: 4px 0; }
+.rank .rankName { font-size: 17px; color: #ffe14d; }
+.rank .rankBounty { margin-left: auto; color: #e8c98a; }
+.rank .trainingBar, .rise .trainingBar { margin: 6px 0; }
+.rank summary { margin: 8px 0; cursor: pointer; color: #ffe14d; font-size: 13px; }
+.deed { font-size: 13px; color: #ffd84a; }
+#dialogContent .deed { margin: 0 0 12px; font-size: 15px; font-weight: bold; }
+.rankList { margin: 4px 0 12px; padding-left: 20px; font-size: 14px; }
+.rankList.gain { color: #a8f0b8; }
+.rankList.danger { color: #ffb0a0; }
+.notable { font-size: 12px; font-weight: normal; }
+.newspaper { margin: 4px 0 14px; padding: 8px 14px 10px; text-align: center; color: #1f1b16; background: #ece6d6; border: 1px solid #8d8470; }
+.paperName { font: 12px/1.6 Georgia, serif; letter-spacing: 3px; text-transform: uppercase; border-bottom: 3px double #1f1b16; }
+.paperHead { margin: 6px 0 4px; font: bold 25px/1.1 Georgia, serif; overflow-wrap: anywhere; }
+.paperText { font: 14px/1.35 Georgia, serif; overflow-wrap: anywhere; }
+.posterWall { position: relative; zoom: .7; }
+.posterWall .poster { position: relative; }
+.posterWall .oldPoster { position: absolute; top: 14px; bottom: 0; left: 50%; margin: 0 0 0 -144px; transform: rotate(-7deg); filter: brightness(.7); }
+.rankStamp { position: absolute; top: 64%; left: 50%; padding: 2px 10px; white-space: nowrap; font: bold 24px/1.2 Rockwell, Georgia, serif; text-transform: uppercase; color: #c22418; background: rgba(245, 230, 191, .82); border: 4px solid #c22418; border-radius: 4px; transform: translate(-50%, -50%) rotate(-12deg); }
+.dockTalk { font-style: italic; }
 
 /* Waffen und Gebiete */
 .weapon { display: inline-flex; align-items: center; gap: 5px; padding: 1px 6px; font-size: 12px; font-weight: normal; color: #dbe8f4; background: #2b4a68; border-radius: 2px; }
 .weapon.rare { color: #2b1a00; background: linear-gradient(#ffe08a, #dfa32c); font-weight: bold; }
 .weapon button { padding: 0 5px; font-size: 11px; line-height: 15px; }
 .item .atk { margin-left: auto; }
-#hudAlert { color: #ff9a7a; font-weight: bold; }
+#hudAlert { padding: 0; text-align: left; color: #ff9a7a; font-weight: bold; background: none; box-shadow: none; }
+#hudAlert:hover { text-decoration: underline; }
 #territories p { margin: 4px 0; }
-#territories { margin-bottom: 12px; }
 .deal + .personHead { margin-top: 14px; }
 .claim { margin-bottom: 14px; }
 
@@ -280,12 +317,19 @@ button.miniPoster:hover { background: linear-gradient(#fff0cb, #ecd29a); }
 .swatches { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
 .swatches button { width: 34px; height: 34px; padding: 0; display: grid; place-items: center; }
 .swatches .chosen { outline: 3px solid #ffe14d; outline-offset: 1px; }
+dialog .swatches { gap: 5px; }
+dialog .swatches button { width: 32px; }
 .symbolIcon { width: 21px; height: 21px; }
 .flagEditor { margin-bottom: 16px; }
-.flagButton { margin: -6px 0 14px; }
+#crewStats { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+#crewStats .stats { flex: 1 0 100%; }
+#crewStats .bounty { margin: 0; font-size: 13px; }
 
 /* Schritte vor einem neuen Spiel */
 #setupContent { margin: 0 0 6px; }
+/* Auf niedrigen Bildschirmen soll "Set sail" ohne Scrollen zu sehen sein */
+@media (max-height: 880px) { #menu:has(#setupScreen:not([hidden])) { padding: 8px 16px; } #menu:has(#setupScreen:not([hidden])) h1 { display: none; } }
+@media (max-height: 760px) { .flagPreview { width: 225px; height: 126px; } .flagEditor .swatches { margin-bottom: 8px; } }
 
 /* Sichtungen und Schatzkarten */
 .seaPicture { width: 128px; height: 128px; margin: 0 auto 16px; object-fit: contain; }
@@ -299,7 +343,6 @@ button.miniPoster:hover { background: linear-gradient(#fff0cb, #ecd29a); }
 .empireSign { display: inline-block; width: 21px; height: 21px; image-rendering: pixelated; vertical-align: middle; border: 1px solid #ffffff; }
 
 /* Räume auf dem Schiff */
-#rooms { margin-bottom: 14px; }
 #rooms p { margin: 4px 0; }
 #rooms b { display: block; margin-top: 6px; }
 #placeInfo .room { margin: 12px 0; }
@@ -311,14 +354,34 @@ button.miniPoster:hover { background: linear-gradient(#fff0cb, #ecd29a); }
 .weapon:has(.sealed) { flex-wrap: wrap; }
 .slot .open.ended { background: #4a2b2b; }
 .slot .open.ended:hover { background: #6a3a3a; }
-.ancestors { margin-top: 14px; }
 .ancestors p { margin: 4px 0; }
+
+/* Divisions */
+#divisionPanel p { margin: 4px 0; }
+#divisionPanel h3 { margin: 16px 0 4px; padding-top: 10px; border-top: 1px solid #33506c; font-size: 16px; color: #ffe14d; }
+#divisionPanel .deal { margin: 6px 0; }
+.divisionShip { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.divisionShip canvas { flex: none; max-width: 110px; }
+.divisionStatus { padding: 8px 10px; background: #143654; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(224, 176, 74, .3); }
+.divisionStatus .trainingBar { margin: 6px 0; }
+.target { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
+.target + .target { border-top: 1px solid rgba(156, 195, 230, .13); }
+.target button { flex: none; margin-left: auto; padding: 6px 8px; font-size: 13px; }
+.reports { margin: 0; padding-left: 18px; font-size: 13px; }
+.reports li { margin: 4px 0; overflow-wrap: anywhere; }
+#divisionRows { margin-bottom: 14px; }
+#divisionRows p { margin: 4px 0; }
+#divisionHud { width: 100%; margin-top: 6px; padding: 3px 8px; font-size: 13px; text-align: left; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
 /* Kurze Übergänge, wenn etwas aufgeht. Wer weniger Bewegung eingestellt hat, sieht alles sofort. */
 @media (prefers-reduced-motion: no-preference) {
   dialog[open] { animation: rise .18s ease-out; }
+  .posterWall .poster:not(.oldPoster) { animation: nailed .4s .15s ease-in backwards; }
+  .rankStamp { animation: stamped .25s 1.7s ease-in backwards; }
+  @keyframes nailed { from { opacity: 0; transform: translateY(-60px) rotate(9deg) scale(1.25); } }
+  @keyframes stamped { from { opacity: 0; transform: translate(-50%, -50%) rotate(-12deg) scale(3); } }
   dialog[open]::backdrop { animation: appear .18s; }
   #placePanel { animation: fromLeft .18s ease-out; }
-  #crewPanel { animation: fromRight .18s ease-out; }
+  #crewPanel, #divisionPanel { animation: fromRight .18s ease-out; }
   #toast { animation: drop .22s ease-out; }
   #msg, #mapBar { animation: appear .18s; }
   .screen { animation: rise .22s ease-out; }
@@ -333,3 +396,19 @@ button.miniPoster:hover { background: linear-gradient(#fff0cb, #ecd29a); }
 @keyframes fromRight { from { opacity: 0; translate: 18px 0; } }
 @keyframes appear { from { opacity: 0; } }
 @keyframes stampIn { from { opacity: 0; scale: 1.6; } }
+
+/* Zweite Runde Bilder: Steckbriefe mit Hintergrund, Zeichen an Zügen und Räumen */
+.poster { position: relative; background:
+  linear-gradient(94deg, transparent 49.6%, rgba(122, 82, 38, .22) 49.8% 50%, rgba(255, 246, 214, .5) 50.2%, transparent 50.6%), linear-gradient(1deg, transparent 61.8%, rgba(122, 82, 38, .2) 62% 62.2%, rgba(255, 246, 214, .45) 62.4%, transparent 62.8%),
+  radial-gradient(ellipse 60px 34px at 12% 92%, rgba(140, 92, 40, .28), transparent), radial-gradient(ellipse 46px 60px at 96% 18%, rgba(140, 92, 40, .24), transparent), radial-gradient(ellipse at center, #f5e6bf 55%, #dcc08a 100%); }
+.poster::before { content: ''; position: absolute; left: 50%; top: 4px; width: 9px; height: 9px; margin-left: -4px; border-radius: 50%; background: radial-gradient(circle at 3px 3px, #f4f7fa, #7d8794 60%, #3a414c); box-shadow: 1px 2px 2px rgba(0, 0, 0, .55); }
+.posterPicture { padding: 0; }
+.posterPicture .posterArt { width: 100%; height: auto; }
+/* Zeichen stehen in der Zeile und machen sie nicht höher */
+:is(.moves, .specials, .picks, .threat, #rooms b, .ancestors > .label) .icon { margin: -6px 5px -4px 0; }
+.specials .icon { margin-left: -2px; }
+.moves button b { white-space: nowrap; }
+.threatNow .icon { margin: -6px 5px -4px 0; }
+:disabled > .icon, :disabled b .icon { opacity: .5; }
+p:has(> .empireSign) { display: flex; align-items: center; gap: 8px; }
+.empireSign { flex: none; }
