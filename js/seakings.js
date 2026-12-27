@@ -615,14 +615,14 @@ function trophySkull(p, x, y) {
   for (const side of [-1, 1]) for (let n = 0; n < 5; n++) p(horn, x + side * (4 + n), y - n, 1, 2);
   p(OUTLINE, x - 5, y - 1, 11, 7); p(OUTLINE, x - 3, y + 5, 7, 4); p('#fffaea', x - 4, y, 9, 5); p('#fffaea', x - 2, y + 5, 5, 2); p('#d8d0b8', x - 4, y + 4, 9); p('#d02030', x - 3, y + 2, 2, 2); p('#d02030', x + 2, y + 2, 2, 2); p(OUTLINE, x - 1, y + 6); p(OUTLINE, x + 1, y + 6);
 }
-function trophiesFront(p, { x, half, top, bottom, mast }, fromBehind) {
+function trophiesFront(p, { x, half, top, bottom, mast, lamp = .28 }, fromBehind) {
   const has = id => game.lords[id].stars, both = (c, dx, y, w, h = 1) => { p(c, x + dx, y, w, h); p(c, x - dx - w, y, w, h); }, hull = bottom - top;
   if (has('storm') && fromBehind) for (let n = -2; n <= 2; n++) { const high = 8 - Math.abs(n) * 2; p(OUTLINE, x + n * 3 - 1, top + 5 - high, 3, high); p(n % 2 ? trimOf('storm', '#c89a2a') : '#ffe14d', x + n * 3, top + 6 - high, 1, high - 1); }
   if (has('anvil')) for (const y of [.45, .65]) { both(OUTLINE, half - 5, top + Math.round(hull * y) - 1, 4, 5); both('#8d9a8c', half - 4, top + Math.round(hull * y), 3, 3); both('#d2dac6', half - 4, top + Math.round(hull * y), 2); }
   if (has('tow')) for (let n = 0; n < hull * .7; n++) { const dx = Math.round(Math.sin(n * .8) * 1.5); p(OUTLINE, x - half - 2 + dx, top + 2 + n, 5); p(n % 3 ? '#b03a52' : '#e86a70', x - half - 1 + dx, top + 2 + n, 3); if (n % 3 === 1) p(trimOf('tow', '#ffd0b8'), x - half + dx, top + 2 + n); }
   if (has('twins')) for (let c = 2; c < half - 2; c += 4) { both(OUTLINE, c - 1, top + Math.round(hull * .35), 4, 5); both('#ffffff', c, top + Math.round(hull * .35) + 1, 2, 2); both('#ffffff', c, top + Math.round(hull * .35) + 3, 1); }
   if (has('grumble') && !fromBehind) for (let n = 0; n < 8; n++) { both(OUTLINE, 3 + (n >> 1), top + Math.round(hull * .55) + n, 4 - (n >> 2)); both(n > 5 ? trimOf('grumble', '#fbf3dc') : '#fbf3dc', 4 + (n >> 1), top + Math.round(hull * .55) + n, 2 - (n >> 2)); }
-  if (has('lantern') && !fromBehind) { const y = top + Math.round(hull * .28); p('rgba(255, 236, 130, .3)', x - 5, y - 2, 10, 9); p(OUTLINE, x - 3, y - 1, 6, 7); p(trimOf('lantern', '#ffb52e'), x - 2, y, 4, 5); p('#fff6c0', x - 1, y + 1, 2, 3); }
+  if (has('lantern') && !fromBehind) { const y = top + Math.round(hull * lamp); p('rgba(255, 236, 130, .3)', x - 5, y - 2, 10, 9); p(OUTLINE, x - 3, y - 1, 6, 7); p(trimOf('lantern', '#ffb52e'), x - 2, y, 4, 5); p('#fff6c0', x - 1, y + 1, 2, 3); }
   if (has('last')) trophySkull(p, x, Math.max(4, mast + 5));
 }
 tune('shipLook', look => game && LORD_IDS.some(id => game.lords[id].stars) ? { ...look, extra: trophiesSide, extraFront: trophiesFront } : look);

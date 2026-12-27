@@ -258,7 +258,7 @@ const drawDreamFront = (look, stage, figure, fromBehind) => withPoses(air => spr
   sails.forEach(([width, high], n) => { drawSailFlat(p, grand && !n ? topLook(look) : look, x, Math.max(1, y), width, high, fromBehind, n === sails.length - 1, air); y += high + 1; });
   drawPennant(p, look, x - 1, 0, air);
   if (stage > 1) for (const c of grand ? [-18, 16] : [16]) { p('#5d3a1e', x + c, top - 4, 1, 8); p('#ffe08a', x + c - 1, top - 7, 4, 4); p('#fffbe0', x + c, top - 6, 2, 2); }
-  look.extraFront?.(p, { x, half, top, bottom, mast: 0 }, fromBehind);
+  look.extraFront?.(p, { x, half, top, bottom, mast: 0, lamp: .7 }, fromBehind);
 }, 76, 82));
 const dreamArt = (look, stage, figure) => ({ side: drawDreamSide(look, stage, figure), up: drawDreamFront(look, stage, figure, true), down: drawDreamFront(look, stage, figure, false) });
 tune('ownShips', (ships, look) => game?.dream ? [...ships.slice(0, -1), dreamArt(look, game.dream.stage, game.dream.figure)] : ships);
