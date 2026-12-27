@@ -81,6 +81,7 @@ function huntPlayer(now) {
   const ship = region && placeShip(region, shipBlocker(game.islands, game.ships, game.ship).blocked, usedCrewNames(), 3000, near, 'marines');
   if (!ship) return;               // gerade kein Platz, beim nächsten Tile wieder
   game.hunt = randInt(...HUNT_MS);
+  ship.hunter = true;            // nach einem Rückzug verliert es die Spur
   addShip(ship);
   startEncounter('hunt', () => askForHunt(ship), now);
 }
@@ -88,7 +89,7 @@ function askForHunt(ship) {
   releaseKeys();
   const atk = sumAtk(ship.crew), chance = winChance(atk), toll = Math.floor(game.berry * ESCAPE_COST);
   const buttons = [
-    { label: 'Fight', action: () => startBattle(ship) },
+    ...fightButtons(ship, 'Fight'),
     { label: toll ? `Escape: lose ${formatBerry(toll)}` : 'Escape', action: () => escapeHunt(ship, toll) },
   ];
   if (chance < .5) buttons.reverse();          // der vernünftige Knopf steht vorne

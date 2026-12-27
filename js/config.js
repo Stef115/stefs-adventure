@@ -1,5 +1,5 @@
 // ---------- Einstellungen: hier kannst du herumspielen ----------
-const VERSION = '0.041';
+const VERSION = '0.05';
 
 const MAP_W = 201, MAP_H = 153;      // Kartengröße in Tiles (ungerade, damit es eine Mitte gibt)
 const TILE = 32;                     // Tile-Größe in Pixeln

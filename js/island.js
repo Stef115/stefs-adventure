@@ -149,10 +149,10 @@ const crewIsFull = () => game.crew.members.length >= currentShip().crew;
 // Nach einem Sieg: die eigene ATK der Besiegten (ohne Haki und Frucht) kommt gleichmäßig verteilt zur Crew dazu,
 // der Rest ab dem Captain. Von Schwächeren lernt man weniger: siehe LEARN_EXPONENT.
 // Vor addMember aufrufen: wer erst danach mitkommt, behält einfach seine eigenen Werte.
-function gainAtk(beaten) {
+function gainAtk(beaten, share = 1) {
   const { members } = game.crew;
   const own = beaten.reduce((sum, member) => sum + member.atk, 0);
-  const gain = Math.max(1, Math.round(own * Math.min(1, sumAtk(beaten) / crewAtk()) ** LEARN_EXPONENT));
+  const gain = Math.max(1, Math.round(own * Math.min(1, sumAtk(beaten) / crewAtk()) ** LEARN_EXPONENT * share));
   members.forEach((member, n) => member.atk += Math.floor(gain / members.length) + (n < gain % members.length ? 1 : 0));
   return gain;
 }
@@ -353,6 +353,7 @@ function afterDeal() {
   updateHud();
   if (shownPlace) showPlace(shownPlace);
   if (!$('crewPanel').hidden) showCrew(game);
+  emit('deal');
 }
 
 // ---------- Inhalt des Inselfensters ----------

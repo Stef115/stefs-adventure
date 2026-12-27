@@ -34,6 +34,7 @@ function startGame(slot, saved, greeting = 'Welcome back') {
   const here = placeUnderShip();
   if (here) { markVisited(here); bringArchaeologist(here); showPlace(here); }
   if (greeting) showToast(`Logged in! ${greeting}, ${game.crew.members[0].name}!`);
+  emit('start');
   unsaved = true;
   saveNow();
   if (tileAt(game.ship) === PASS) driftToGrandLine(game.ship.x, game.ship.y);   // mitten in der Strömung gespeichert
@@ -178,11 +179,13 @@ function moveTo(x, y, now) {
     if (reached) { if (!canBattle(reached)) playSound(piratesAt(reached) ? 'danger' : 'land'); markVisited(reached); bringArchaeologist(reached); checkOceans = true; showPlace(reached); setLogPose(reached); dockedUntil = now + STEP_MS + ISLAND_STOP_MS; }
   }
   if (shownPlace && !inMySea(shownPlace)) hidePlace();
+  if (reached && reached !== left && !reached.crew) emit('dock', reached);
   updateHud();
   updateCourse();
   if (!autopilot.length) askForRoute();
   if (reached !== left && canBattle(reached) && !$('dialog').open) { playSound('encounter'); askForBattle(reached); }
   else if (!reached && !$('dialog').open) huntPlayer(now);
+  if (!autopilot.length && !$('dialog').open && !inEncounter()) emit('step', now, reached);
 }
 
 // ---------- Übergänge: Reverse Mountain und der Tunnel zur New World ----------
@@ -452,6 +455,7 @@ function updateHud() {
     $('logTarget').textContent = 'Next: ' + target.name;
     $('logArrow').style.transform = `rotate(${Math.atan2(ty - cy, tx - cx)}rad)`;
   }
+  emit('hud');
 }
 
 function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
@@ -719,6 +723,8 @@ function render(now) {
       drawShip(isMarine(s) ? 'marines' : 'pirates', s.level, 'side', s.x % 2 === 0, s.x * TILE - camX, s.y * TILE - camY, time);
   }
 
+  emit('drawMap', ctx, camX, camY, time);
+
   // Ziel des Log Pose: pulsierender Ring
   const target = logTarget();
   if (target) {
@@ -747,6 +753,7 @@ function render(now) {
     ctx.stroke();
   }
   drawSky(camX, camY, time);
+  emit('drawOver', ctx, camX, camY, time);
   drawEncounter(now);
 
   miniCtx.drawImage(miniBase, 0, 0);
@@ -756,6 +763,7 @@ function render(now) {
     miniCtx.fillStyle = '#ff6cf0';
     miniCtx.fillRect(target.x - 1, target.y - 1, 4, 4);
   }
+  emit('drawMini', miniCtx, now);
   miniCtx.fillStyle = '#000';
   miniCtx.fillRect(ship.x - 3, ship.y - 3, 7, 7);
   miniCtx.fillStyle = '#fff';
@@ -777,6 +785,7 @@ function loop(now) {
     }
     runEncounter(now);
     if (becomesWanted() && !autopilot.length && !$('dialog').open) announcePoster();
+    if (!autopilot.length && !$('dialog').open && !inEncounter()) emit('idle', now);
     if (now - anim.movedAt >= STEP_MS && now >= dockedUntil && !$('dialog').open && !inEncounter()) {
       if (autopilot.length) {
         releaseKeys();

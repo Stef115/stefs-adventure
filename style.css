@@ -218,3 +218,25 @@ button.miniPoster:hover { background: linear-gradient(#fff0cb, #ecd29a); }
 #territories { margin-bottom: 12px; }
 .deal + .personHead { margin-top: 14px; }
 .claim { margin-bottom: 14px; }
+
+/* Kampf Runde für Runde */
+.tactics { margin-bottom: 6px; }
+.health { position: relative; height: 18px; margin: 4px 0; border-radius: 3px; overflow: hidden; background: #071626; box-shadow: 0 0 0 1px var(--line), 0 0 0 2px var(--gold-dark); }
+.health div { height: 100%; transition: width .35s; }
+.health.us div { background: linear-gradient(#5aaaf0, #1f629f); }
+.health.foe div { margin-left: auto; background: linear-gradient(#e2645a, #a82e26); }
+.health span { position: absolute; inset: 0; text-align: center; font-size: 12px; line-height: 18px; text-shadow: 0 1px 2px #000; }
+#dialogContent .report { min-height: 42px; margin: 12px 0 8px; }
+#dialogContent .lookout { min-height: 42px; margin: 0 0 10px; color: #cfe4f7; }
+.moves { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.moves button { display: flex; flex-direction: column; align-items: center; padding: 9px 4px; }
+.moves span { font-size: 12px; color: #c4dcf0; }
+.specials { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.specials .label { width: 100%; }
+.specials button { padding: 5px 8px; font-size: 13px; background: #6b4a9c; }
+.specials button:hover:not(:disabled) { background: #8560bd; }
+.specials button:disabled { background: #33475b; }
+.specials .used { text-decoration: line-through; }
+.fightFoot { display: flex; align-items: center; gap: 10px; }
+.fightFoot button { flex: none; padding: 5px 10px; font-size: 13px; background: #203a53; }
+#dialogContent .masterful { margin: 14px 0; font-weight: bold; }

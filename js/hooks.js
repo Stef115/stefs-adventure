@@ -1,0 +1,14 @@
+// ---------- Anschlüsse für einzelne Features ----------
+// Ein Feature hängt sich mit on(...) an Ereignisse und mit tune(...) an Werte des Spiels. So steht es komplett in seiner
+// eigenen Datei und lässt sich entfernen, indem man die Datei und ihr <script>-Tag löscht.
+// Ereignisse: game(g) neuer oder geladener Spielstand, fehlende Felder ergänzen · start · tick(ms, now) Spielzeit · step(now, place) gefahrenes Tile
+//   dock(island) · win({ place, enemy, gained, view }) · lose({ place, enemy, view, over }) · deal · hud · crewWindow
+//   drawMap(ctx, camX, camY, now) unter dem eigenen Schiff · drawOver(ctx, camX, camY, now) über allem · drawMini(ctx, now) · idle(now) kein Fenster offen
+// Werte: siehe die Aufrufe von tuned(...)
+const listeners = {}, tuners = {};
+const on = (event, action) => { (listeners[event] ||= []).push(action); };
+const emit = (event, ...data) => { for (const action of listeners[event] || []) action(...data); };
+const tune = (name, change) => { (tuners[name] ||= []).push(change); };
+const tuned = (name, value, ...data) => (tuners[name] || []).reduce((v, change) => change(v, ...data), value);
+// Prüfungen für importierte Spielstände: jede gibt true zurück, wenn ihr Teil in Ordnung ist
+const saveChecks = [];

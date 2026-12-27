@@ -61,5 +61,6 @@ function isCompleteGame(g) {
     && list(g.ships) && g.ships.every(s => on(s) && !!SHIPS[s.level] && pirates(s))
     && g.islands.every(i => on(i) && text(i.name) && (!i.enemy || pirates(i.enemy)) && (!i.own || own(i.own))
       && (!i.services || list(i.services) && i.services.every(s => Object.hasOwn(SERVICE_NAMES, s)) && people(i.people)))
-    && ['gate', 'deep', 'final'].every(kind => g.islands.some(i => i.kind === kind));
+    && ['gate', 'deep', 'final'].every(kind => g.islands.some(i => i.kind === kind))
+    && saveChecks.every(check => check(g, { num, text, list, on, weapon, person, people, pirates }));
 }

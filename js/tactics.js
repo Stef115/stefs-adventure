@@ -1,0 +1,249 @@
+// ---------- Kampf Runde für Runde ----------
+// Jede Runde wählen beide Seiten einen Zug: Kanonen schlagen Entern, Entern schlägt Deckung, Deckung schlägt Kanonen.
+// Der Ausguck sagt vorher, was der Gegner wohl vorhat. Dazu kommen besondere Züge der Crew, sie kosten Spirit.
+// Das Verhältnis der ATK entscheidet weiterhin am meisten: wer nur dem Ausguck folgt, gewinnt etwa so oft wie im schnellen Kampf.
+const MOVES = {
+  cannons: { name: 'Cannons', beats: 'board', plan: 'fire all cannons', text: 'beat boarding' },
+  board: { name: 'Board', beats: 'cover', plan: 'board your ship', text: 'beats cover' },
+  cover: { name: 'Take cover', beats: 'cannons', plan: 'take cover and wait', text: 'beats cannons' },
+};
+const MOVE_LIST = Object.keys(MOVES);
+// Schaden, den man austeilt und einsteckt, je nachdem, wer den besseren Zug hatte
+const CLASH = { win: [1.35, .45], tie: [.85, .85], lose: [.45, 1.35], charge: [.8, 2.1], braced: [.5, .7] };
+const ROUND_DAMAGE = 24;             // Schaden pro Runde bei gleich starken Gegnern, jede Seite hat 100
+const ROUND_LUCK = [.4, 1.6];
+const POWER_EXPONENT = .9;           // wie stark das Verhältnis der ATK den Schaden verändert
+const FOE_EDGE = 1.35;               // gleicht aus, dass der Spieler den Ausguck und seine Crew hat
+const LOOKOUT = .55, OBSERVATION = .7;      // so oft hat der Ausguck recht, mit Observation Haki öfter
+const SPIRIT_START = 1, SPIRIT_MAX = 4;
+const CHARGE_ROUNDS = [3, 7, 11];    // in diesen Runden holen starke Captains zu einem großen Schlag aus
+const RETREAT_COST = .2;             // Anteil des Geldes, den man beim Rückzug über Bord wirft
+const MASTERFUL = 60, MASTERFUL_GAIN = 1.25;       // wer mit so viel Kraft gewinnt, lernt mehr
+
+// Besondere Züge, je einmal pro Kampf. deal und take ersetzen die Werte aus CLASH, wenn sie angegeben sind.
+const SPECIALS = {
+  conqueror: { name: "Conqueror's Burst", cost: 2, deal: 1.3, take: 0, text: 'The enemies freeze in fear and cannot strike.', has: m => m.haki?.includes('conqueror') },
+  armament: { name: 'Armored Strike', cost: 1, deal: 1.4, take: .8, text: 'A blackened fist breaks through everything.', has: m => m.haki?.includes('armament') },
+  logia: { name: 'Elemental Form', cost: 1, deal: .8, take: 0, text: 'Attacks pass right through you this round.', has: m => m.fruit === 'logia' },
+  zoan: { name: 'Beast Charge', cost: 1, deal: 1.7, take: 1, text: 'A wild charge that hits hard.', has: m => m.fruit === 'zoan' },
+  paramecia: { name: 'Strange Trick', cost: 1, deal: .5, take: .3, next: 1.6, text: 'Confuses them, your next attack is much stronger.', has: m => m.fruit === 'paramecia' },
+  weapon: { name: 'Finishing Blow', cost: 2, deal: 2, take: .8, text: 'The full power of a rare weapon.', has: m => m.weapon?.rare },
+  doctor: { name: 'Patch Up', cost: 1, deal: 0, take: .6, heal: 30, text: 'Your Doctor restores 30 health.', has: m => m.role === 'doctor' },
+  cook: { name: 'Battle Feast', cost: 1, deal: .5, take: .6, next: 1.3, heal: 12, text: 'A snack restores 12 health, your next attack is stronger.', has: m => m.role === 'cook' },
+  shipwright: { name: 'Iron Hull', cost: 1, deal: .4, take: .2, heal: 8, text: 'Your Shipwright blocks almost everything and repairs 8 health.', has: m => m.role === 'shipwright' },
+  archaeologist: { name: 'Weak Point', cost: 1, deal: .4, take: .7, next: 2, text: 'Your Archaeologist finds a weak point: your next attack counts double.', has: m => m.role === 'archaeologist' },
+};
+// Eigenheiten der vier Kaiser, in der Reihenfolge von EMPERORS
+const EMPEROR_QUIRKS = [
+  { text: 'Every clash she wins restores her strength.', drain: 8 },
+  { text: 'He loves to board, and he hits hard when he does.', love: 'board', boardPower: 1.35 },
+  { text: 'His thousand lanterns blind your lookout.', blind: .38 },
+  { text: 'His fire grows hotter every round.', grow: .1 },
+];
+
+// ---------- Regeln, ohne Anzeige: so lassen sie sich auch simulieren ----------
+function newFight({ ours, theirs, love, charger = null, quirk = {}, observation = false }) {
+  const fight = { us: 100, foe: 100, round: 0, spirit: SPIRIT_START, next: 1, used: [], power: (ours / theirs) ** POWER_EXPONENT, love: quirk.love || love, charger, quirk, observation };
+  planRound(fight);
+  return fight;
+}
+// Zug des Gegners für die nächste Runde und was der Ausguck davon meldet
+function planRound(fight) {
+  fight.round++;
+  const { quirk } = fight;
+  fight.charging = !!fight.charger && CHARGE_ROUNDS.includes(fight.round);
+  fight.plan = Math.random() < .3 && fight.love ? fight.love : pick(MOVE_LIST);
+  const trust = quirk.blind ? (fight.observation ? LOOKOUT : quirk.blind) : fight.observation ? OBSERVATION : LOOKOUT;
+  fight.trust = trust;
+  fight.hint = Math.random() < trust ? fight.plan : pick(MOVE_LIST.filter(move => move !== fight.plan));
+}
+// move: ein Zug aus MOVES oder ein Schlüssel aus SPECIALS. Gibt zurück, was passiert ist.
+function playRound(fight, move) {
+  const special = SPECIALS[move], { quirk } = fight, luck = () => ROUND_LUCK[0] + (ROUND_LUCK[1] - ROUND_LUCK[0]) * Math.random();
+  const result = special ? 'special' : fight.charging ? (move === 'cover' ? 'braced' : 'charge') : MOVES[move].beats === fight.plan ? 'win' : MOVES[fight.plan].beats === move ? 'lose' : 'tie';
+  let [deal, take] = special ? [special.deal, special.take] : CLASH[result];
+  if (special && fight.charging && take > 0) take *= 1.5;
+  if (special) { fight.spirit -= special.cost; fight.used.push(move); }
+  else if (result === 'win' || result === 'braced') fight.spirit = Math.min(SPIRIT_MAX, fight.spirit + 1);
+  if (deal >= .45) { deal *= fight.next; fight.next = 1; }      // die Verstärkung wartet auf einen echten Angriff
+  if (special?.next) fight.next = special.next;
+  let foePower = FOE_EDGE * (1 + (quirk.grow || 0) * (fight.round - 1));
+  if (quirk.boardPower && fight.plan === 'board' && !fight.charging) foePower *= quirk.boardPower;
+  const dealt = Math.round(ROUND_DAMAGE * deal * fight.power * luck()), taken = Math.round(ROUND_DAMAGE * take * foePower / fight.power * luck());
+  const healed = Math.min(100 - fight.us, special?.heal || 0);
+  fight.foe = Math.max(0, fight.foe - dealt);
+  // Wer den Gegner in derselben Runde besiegt, geht selbst nicht mehr unter
+  fight.us = Math.max(fight.foe ? 0 : 1, fight.us + healed - taken);
+  if (quirk.drain && fight.foe && result === 'lose') fight.foe = Math.min(100, fight.foe + quirk.drain);
+  const report = { result, move, plan: fight.plan, charging: fight.charging, dealt, taken, healed };
+  if (fight.us && fight.foe) planRound(fight);
+  return report;
+}
+
+// ---------- Anzeige ----------
+const canCommand = place => winChance(defenseAtk(place), attackAtk(place)) < 1;       // wer sowieso sicher gewinnt, braucht keine Runden
+tune('fightButtons', (buttons, place) => canCommand(place)
+  ? [{ label: 'Fight round by round', action: () => commandBattle(place) }, { ...buttons[0], label: 'Quick battle' }]
+  : buttons);
+
+const fightLoves = enemy => MOVE_LIST[hashText(enemy.name) % MOVE_LIST.length];        // jede Bande hat einen Lieblingszug
+function commandBattle(place) {
+  const enemy = piratesAt(place), captain = enemy.crew[0], crew = game.crew.members;
+  const emperor = isEmperor(place) ? EMPERORS.findIndex(e => e.name === captain.name) : -1;
+  const fight = newFight(tuned('fight', {
+    ours: attackAtk(place), theirs: defenseAtk(place), love: fightLoves(enemy),
+    charger: captain.haki?.length || captain.fruit || captain.weapon?.rare || emperor >= 0 ? captain.name : null,
+    quirk: EMPEROR_QUIRKS[emperor] || {}, observation: crew.some(m => m.haki?.includes('observation')),
+  }, place));
+  const view = element('div', 'battle tactics'), scene = battleScene(place);
+  const bars = element('div', 'battleSides'), report = element('p', 'report'), lookout = element('p', 'lookout');
+  const moves = element('div', 'moves'), specials = element('div', 'specials'), foot = element('div', 'fightFoot');
+  const sides = [[game.crew.name, attackAtk(place), 'us'], [enemy.name, defenseAtk(place), 'foe']].map(([name, atk, side]) => {
+    const box = element('div'), bar = element('div', `health ${side}`), fill = element('div'), value = element('span');
+    bar.append(fill, value);
+    box.append(element('div', '', name), bar, element('div', 'label', `${atk} ATK`));
+    bars.append(box);
+    return { side, fill, value };
+  });
+  view.append(scene.canvas, bars, report, lookout, moves, specials, foot);
+  report.textContent = `Cannons beat boarding, boarding beats cover, cover beats cannons.${fight.quirk.text ? ` ${captain.name}: ${fight.quirk.text}` : ''}`;
+  report.setAttribute('role', 'status');
+
+  // Szene: läuft durch, solange das Fenster diesen Kampf zeigt
+  const started = performance.now(), calm = calmMotion.matches;
+  let action = null, busy = false, over = null, floats = [];
+  const clock = () => (performance.now() - started) / BATTLE_MS;
+  (function frame() {
+    if (!view.isConnected && performance.now() - started > 500 || over?.done) return;
+    const t = calm ? .3 : clock(), come = calm ? 1 : 1 - (1 - Math.min(1, t / .25)) ** 2;
+    const age = action ? (t - action.at) / action.length : 1, lunge = age < 1 ? Math.sin(Math.max(0, age) * Math.PI) : 0;
+    const end = over ? Math.min(1, calm ? 1 : (t - over.at) / .3) : 0;
+    scene.paint(t, { come, end, won: over?.won, shots: action?.shots || [], ourPush: action?.ourPush ? lunge * 34 : 0, foePush: action?.foePush ? lunge * 34 : 0 });
+    drawFloats(t);
+    if (over && end >= 1) { over.done = true; over.finish(); return; }
+    requestAnimationFrame(frame);
+  })();
+  function drawFloats(t) {
+    const { g } = scene;
+    g.font = 'bold 15px Consolas, monospace';
+    g.textAlign = 'center';
+    for (const { at, text, x, color } of floats) {
+      const age = (t - at) / .45;
+      if (age < 0 || age > 1) continue;
+      g.globalAlpha = Math.min(1, (1 - age) * 2);
+      g.fillStyle = '#0a1626';
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.fillText(text, x + dx, 44 - age * 22 + dy);
+      g.fillStyle = color;
+      g.fillText(text, x, 44 - age * 22);
+    }
+    g.globalAlpha = 1;
+  }
+
+  function act(move) {
+    if (busy || over) return;
+    busy = true;
+    const r = playRound(fight, move), t = clock(), special = SPECIALS[move], ourShots = move === 'cannons' || special?.deal > .5, foeShots = r.plan === 'cannons' || r.charging;
+    const volley = (ours, count, hits) => Array.from({ length: count }, (_, n) => ({ at: t + .02 + n * .035 + (ours ? 0 : .02), ours, miss: n >= hits }));
+    action = {
+      at: t, length: .3, ourPush: move === 'board', foePush: r.plan === 'board' && !r.charging && place.crew,
+      shots: [...(ourShots ? volley(true, 4, r.dealt > ROUND_DAMAGE ? 4 : r.dealt > 8 ? 2 : 1) : []), ...(foeShots && r.taken ? volley(false, r.charging ? 6 : 4, r.taken > ROUND_DAMAGE ? 4 : 2) : [])],
+    };
+    const float = (text, x, color) => floats.push({ at: t + .1, text, x, color });
+    if (r.dealt) float(`-${r.dealt}`, 296, '#ffe14d');
+    if (r.taken) float(`-${r.taken}`, 90, '#ff8a7a');
+    if (r.healed) float(`+${r.healed}`, 60, '#7dff9a');
+    playSound(special ? 'magic' : 'battle');
+    report.className = `report ${{ win: 'win', braced: 'win', lose: 'loss', charge: 'loss' }[r.result] || ''}`;
+    report.textContent = describeRound(r, captain, enemy);
+    draw();
+    const wait = calm ? 0 : fight.us && fight.foe ? 520 : 900;
+    setTimeout(() => {
+      busy = false;
+      if (fight.us && fight.foe) return draw(true);
+      finish(!fight.foe);
+    }, wait);
+  }
+  function finish(won) {
+    over = { won, at: clock(), finish: () => {
+      const masterful = won && fight.us >= MASTERFUL;
+      for (const box of [report, lookout, moves, specials, foot]) box.remove();
+      if (masterful) view.append(element('p', 'win masterful', `Masterful victory! Your crew learns ${Math.round((MASTERFUL_GAIN - 1) * 100)}% more.`));
+      emit('commanded', { place, won, health: fight.us, rounds: fight.round });
+      endBattle(place, won, view, masterful ? MASTERFUL_GAIN : 1);
+    } };
+  }
+  // Rückzug: der Gegner schießt noch einmal hinterher. Wer das übersteht, verliert nur einen Teil des Geldes.
+  function retreat() {
+    if (busy || over) return;
+    busy = true;
+    fight.us = Math.max(0, fight.us - Math.round(ROUND_DAMAGE * .8 / fight.power * (.75 + Math.random() * .5)));
+    playSound('battle');
+    draw();
+    if (!fight.us) return finish(false);
+    const lost = Math.floor(game.berry * RETREAT_COST);
+    over = { won: false, done: true };
+    game.berry -= lost;
+    enemy.berry += lost;
+    enemy.lostAtk = crewAtk();
+    if (place.hunter) removeShip(place);
+    emit('retreat', { place, enemy });
+    afterDeal();
+    if (place.fled) return place.fled(lost);
+    ask({ title: 'You got away', text: `Your ship is battered, but everybody is alive. ${lost ? `You threw ${formatBerry(lost)} overboard to be faster.` : ''}`, buttons: [{ label: 'Continue' }], mustChoose: true });
+  }
+
+  function draw(focus) {
+    for (const { side, fill, value } of sides) {
+      fill.style.width = fight[side] + '%';
+      value.textContent = `${fight[side]} / 100`;
+    }
+    const playing = !busy && !over && fight.us > 0 && fight.foe > 0;
+    if (!busy) {
+      lookout.replaceChildren(element('b', '', `Round ${fight.round}. `), fight.charging
+        ? element('span', 'loss', `${fight.charger} gathers strength for a huge attack! Take cover!`)
+        : `${fight.quirk.blind ? 'Your lookout squints: maybe they will' : fight.observation ? 'Your Observation Haki senses that they will' : 'Your lookout thinks they will'} ${MOVES[fight.hint].plan} (${Math.round(fight.trust * 100)}% sure).`);
+    }
+    moves.replaceChildren(...MOVE_LIST.map((move, n) => {
+      const b = button('', playing, () => act(move));
+      b.append(element('b', '', MOVES[move].name), element('span', '', MOVES[move].text));
+      b.title = `Key ${n + 1}`;
+      return b;
+    }));
+    const own = Object.keys(SPECIALS).map(id => ({ id, who: crew.find(SPECIALS[id].has) })).filter(s => s.who);
+    specials.replaceChildren(...(own.length ? [element('div', 'label', `Spirit ${'●'.repeat(fight.spirit)}${'○'.repeat(SPIRIT_MAX - fight.spirit)}  Win a clash to gain spirit for special moves.`)] : []),
+      ...own.map(({ id, who }) => {
+        const { name, cost, text } = SPECIALS[id], used = fight.used.includes(id);
+        const b = button(`${id === 'weapon' ? who.weapon.name : name} ${'●'.repeat(cost)}`, playing && !used && fight.spirit >= cost, () => act(id));
+        b.title = `${who.name}: ${text}`;
+        if (used) b.classList.add('used');
+        return b;
+      }));
+    const away = button('Retreat', playing && fight.round > 1, retreat);
+    away.title = `They shoot at you one more time, and you lose ${RETREAT_COST * 100}% of your Berry.`;
+    foot.replaceChildren(...(place.noRetreat ? [] : [away, element('span', 'label', `One last hit and ${RETREAT_COST * 100}% of your Berry, but you live.`)]));
+    if (focus && playing && document.activeElement === document.body) moves.firstChild.focus({ preventScroll: true });
+  }
+  view.addEventListener('keydown', e => keys(e));
+  const keys = e => {
+    const move = MOVE_LIST['123'.indexOf(e.key)];
+    if (!e.repeat && move && e.key.length === 1) act(move);
+  };
+  commandKeys = e => { if (view.isConnected && !view.contains(e.target)) keys(e); };
+  draw();
+  playSound('danger');
+  ask({ title: 'Battle!', content: view, buttons: [], mustChoose: true });
+  moves.firstChild.focus({ preventScroll: true });
+}
+let commandKeys = null;              // Tasten 1 bis 3, auch wenn gerade kein Knopf den Fokus hat
+addEventListener('keydown', e => commandKeys?.(e));
+
+function describeRound({ result, move, plan, taken, charging }, captain, enemy) {
+  const theirs = { cannons: 'fired their cannons', board: 'tried to board you', cover: 'took cover' }[plan];
+  if (result === 'special') return `${SPECIALS[move].text}${charging && taken ? ` ${captain.name} strikes back hard!` : ''}`;
+  if (result === 'charge') return `${captain.name} lands a crushing blow!`;
+  if (result === 'braced') return `You braced yourselves, and ${captain.name}'s huge attack did little harm.`;
+  if (result === 'tie') return `Both of you ${{ cannons: 'fired their cannons', board: 'tried to board', cover: 'took cover' }[move]}. Nobody has the upper hand.`;
+  const won = { cannons: 'Your cannons caught them in the open!', board: 'You stormed their deck!', cover: 'Their shots hit nothing, and you fired back!' }[move];
+  const lost = { cannons: 'your cannons hit nothing but wood.', board: 'they shot at you on your way over!', cover: 'they overran you!' }[move];
+  return result === 'win' ? `They ${theirs}. ${won}` : `They ${theirs}: ${lost}`;
+}

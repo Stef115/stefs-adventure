@@ -160,6 +160,7 @@ function showCrew({ crew, berry, shipLevel }) {
     }
     return row;
   }));
+  emit('crewWindow');
   $('crewPanel').hidden = false;
 }
 function hideCrew() { $('crewPanel').hidden = true; }

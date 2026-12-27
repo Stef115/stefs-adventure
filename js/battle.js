@@ -40,9 +40,12 @@ function askForBattle(place) {
     text: (place.crew ? '' : place.own ? `The ${enemy.name} are attacking your island. ` : isEmperor(place) ? `${enemy.crew[0].name} is one of the four Emperors and rules this island with the ${enemy.name}. ` : `The ${enemy.name} ${isMarine(place) ? 'run a marine base on' : 'have taken'} this island. `)
       + `Your crew has ${ours} ATK${ours > crewAtk() ? ' together with your guards' : ''}, theirs has ${atk}${place.crew || place.own ? '' : ' with their home advantage'}. Your chance to win is ${chance}%. `
       + `${lootText(enemy)}${lossWarning(place, winChance(atk, ours))}`,
-    buttons: [{ label: 'Yes, attack', action: () => startBattle(place) }, { label: 'No, leave them' }],
+    buttons: [...fightButtons(place, 'Yes, attack'), { label: 'No, leave them' }],
   });
 }
+
+// Alle Arten zu kämpfen, andere Dateien können über tune('fightButtons') welche ergänzen
+const fightButtons = (place, label) => tuned('fightButtons', [{ label, action: () => startBattle(place) }], place);
 
 function startBattle(place) {
   const enemy = piratesAt(place);
@@ -56,10 +59,16 @@ function startBattle(place) {
     const t = duration ? Math.min(1, (performance.now() - start) / duration) : 1;
     draw(t, won);
     if (t < 1) requestAnimationFrame(frame);
-    else if (won) winBattle(place, view);
-    else if (isDeadly(place) && !hasRole('doctor')) gameOver(enemy, view);
-    else loseBattle(enemy, view, isDeadly(place));
+    else endBattle(place, won, view);
   })();
+}
+// place.finish: Kämpfe mit eigenem Ausgang, z. B. gegen den Rivalen
+function endBattle(place, won, view, share = 1) {
+  const enemy = piratesAt(place);
+  if (place.finish) place.finish(won, view, share);
+  else if (won) winBattle(place, view, share);
+  else if (isDeadly(place) && !hasRole('doctor')) gameOver(enemy, view, place);
+  else loseBattle(enemy, view, isDeadly(place), place);
 }
 
 // ---------- Kampfszene: beide Seiten fahren aufeinander zu, beschießen sich, der Verlierer sinkt oder brennt ----------
@@ -119,9 +128,13 @@ function battleScene(place) {
   }
 
   return {
-    canvas,
+    canvas, g, muzzle,
     draw(t, won) {
-      const end = Math.max(0, (t - .76) / .24), come = 1 - (1 - Math.min(1, t / .25)) ** 2, drift = Math.round(t * 46);
+      this.paint(t, { won, end: Math.max(0, (t - .76) / .24), come: 1 - (1 - Math.min(1, t / .25)) ** 2, shots: SCENE_SHOTS });
+    },
+    // t läuft weiter, solange die Szene zu sehen ist (1 = eine Kampfdauer). push schiebt die Schiffe aufeinander zu.
+    paint(t, { won = false, end = 0, come = 1, shots = [], ourPush = 0, foePush = 0 }) {
+      const drift = Math.round(t * 46) % WATER_SIZE;
       g.globalAlpha = 1;
       for (let x = -drift; x < SCENE_W; x += WATER_SIZE) g.drawImage(water, x, 0);
       g.globalAlpha = CREST_ALPHA[kind] || .85;
@@ -129,18 +142,18 @@ function battleScene(place) {
       g.globalAlpha = 1;
 
       // Treffer lassen das Ziel kurz wackeln
-      const shake = ours => SCENE_SHOTS.reduce((sum, s) => {
+      const shake = ours => shots.reduce((sum, s) => {
         const age = (t - s.at - SHOT_FLIGHT) / .05;
         return s.ours === ours || s.miss || age < 0 || age > 1 ? sum : sum + Math.sin(age * 18) * 3 * (1 - age);
       }, 0);
       const bob = n => Math.round(Math.sin(t * 16 + n) * 1.2);
-      const ourX = -ship.width + (ourEnd + ship.width) * come + shake(true);
-      const foeX = place.crew ? SCENE_W + (foeEnd - SCENE_W) * come + shake(false) : foeEnd + shake(false) * .6;
+      const ourX = -ship.width + (ourEnd + ship.width) * come + shake(true) + ourPush;
+      const foeX = place.crew ? SCENE_W + (foeEnd - SCENE_W) * come + shake(false) - foePush : foeEnd + shake(false) * .6;
       if (place.crew) drawBoat(foe, foeX, SCENE_LINE + bob(2) * (won && end ? 0 : 1), true, won ? end : 0);
       else g.drawImage(foe, Math.round(foeX), Math.round((SCENE_H - foeH) / 2), Math.round(foeW), Math.round(foeH));
       drawBoat(ship, ourX, SCENE_LINE + bob(0) * (won || !end ? 1 : 0), false, won ? 0 : end);
 
-      for (const { at, ours, miss } of SCENE_SHOTS) {
+      for (const { at, ours, miss } of shots) {
         const age = t - at, [x0, y0] = ours ? muzzle.ours : muzzle.theirs, side = ours ? 1 : -1;
         if (age < 0) continue;
         if (age < .018) {              // Mündungsfeuer
@@ -223,7 +236,7 @@ function sacrificeDoctor() {
   return doctor;
 }
 
-function loseBattle(enemy, view, deadly = false) {
+function loseBattle(enemy, view, deadly = false, place = null) {
   playSound('lose');
   const lost = game.berry, atkBefore = crewAtk();
   enemy.berry += lost;            // wer sie später besiegt, holt sich alles zurück
@@ -237,6 +250,7 @@ function loseBattle(enemy, view, deadly = false) {
   view.prepend(element('div', 'battleResult loss', 'Loss'));
   if (dead) view.append(element('p', 'death', `${dead.name} ${deadly ? 'saved your life, but did not survive' : 'died in the battle'}. You lose ${deadAtk} ATK.`));
   if (healed) view.append(element('p', '', `Your Doctor used ${POTIONS_PER_RESCUE} potions and saved everybody.`));
+  emit('lose', { place, enemy, view, dead, over: false });
   ask({
     title: `The ${enemy.name} beat you`,
     text: lost ? `They took all your money: ${formatBerry(lost)}.` : 'You had no Berry left to lose.',
@@ -247,12 +261,13 @@ function loseBattle(enemy, view, deadly = false) {
 }
 
 // Der Spielstand bleibt als "Game over" im Menü stehen, lässt sich aber nicht mehr laden
-function gameOver(enemy, view) {
+function gameOver(enemy, view, place = null) {
   playSound('lose');
   game.over = enemy.name;
   unsaved = true;
   saveNow();
   view.prepend(element('div', 'battleResult loss', 'Game over'));
+  emit('lose', { place, enemy, view, over: true });
   const done = game.islands.filter(i => i.visited).length;
   ask({
     title: `The ${enemy.name} beat you`,
@@ -263,11 +278,12 @@ function gameOver(enemy, view) {
   });
 }
 
-function winBattle(place, view) {
+// share: Anteil an der sonst gelernten ATK, wer besonders gut gekämpft hat, bekommt mehr
+function winBattle(place, view, share = 1) {
   playSound('win');
   const enemy = piratesAt(place), marine = isMarine(place), defended = !!place.own;
   game.berry += enemy.berry;
-  const gained = gainAtk(enemy.crew);
+  const gained = gainAtk(enemy.crew, share);
   if (place.crew) {              // besiegtes Schiff verschwindet von der Karte
     removeShip(place);
   } else {                       // befreite Insel lässt sich ab jetzt nutzen
@@ -280,6 +296,7 @@ function winBattle(place, view) {
   afterDeal();
   view.prepend(element('div', 'battleResult win', 'Win'));
   if (!marine) view.append(offerList(enemy.faction === 'emperor' ? [] : enemy.crew.filter(member => Math.random() < joinChance(fullAtk(member))), enemy.crew));
+  emit('win', { place, enemy, gained, view, marine, defended });
   ask({
     title: `You beat the ${enemy.name}`,
     text: `${enemy.berry ? `You took ${formatBerry(enemy.berry)} and your` : 'Your'} crew gained ${gained} ATK.${place.crew ? '' : defended ? ` ${place.name} is safe again!` : ` ${place.name} is yours now and earns ${formatBerry(islandIncome(place))} per minute!`}`,

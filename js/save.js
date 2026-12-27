@@ -10,15 +10,17 @@ const slotKey = slot => 'stefs-adventure-slot-' + slot;
 
 const randomBerry = () => randInt(0, START_BERRY_MAX);
 
-function newGame(crewName, characterName) {
+// options: Entscheidungen vor dem Start, werden von einzelnen Features ausgewertet
+function newGame(crewName, characterName, options = {}) {
   const usedNames = new Set();
+  emit('beforeWorld', options);
   const islands = [...generateOceanIslands(usedNames), ...generateGrandLineIslands(usedNames)];
   const ship = randomStart(islands), ships = generateShips(islands, ship);
   occupyIslands(islands, ships, ship);
   hideRedPoneglyphs(islands);
   hidePoneglyphs(islands);
   crownEmperors(islands, ship);
-  return {
+  const fresh = {
     version: VERSION,
     map: MAP_FORMAT,
     savedAt: Date.now(),
@@ -51,6 +53,9 @@ function newGame(crewName, characterName) {
     wanted: false,
     hunt: FIRST_HUNT_MS,
   };
+  emit('game', fresh);
+  emit('newGame', fresh, options);
+  return fresh;
 }
 
 // Verbleibende Spielzeit, bis das nächste Schiff und die nächste Person kommen
@@ -190,6 +195,7 @@ function upgradeGame(game) {
     game.goodIncome = true;
   }
   if (game.log && game.log.sea === 1) game.log = null;
+  emit('game', game);
   return game;
 }
 

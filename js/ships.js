@@ -82,6 +82,7 @@ function tickRespawns(now) {
   respawnAt = now;
   if (game.wanted && !hasPoneglyph('hideout')) game.hunt -= passed;      // im Versteck steht die Uhr
   tickIncome(now, passed);
+  emit('tick', passed, now);
   const respawns = { ship: returnShip, people: returnPerson, attack: attackTerritory };
   for (const type in respawns) {
     game.respawn[type] -= passed;
