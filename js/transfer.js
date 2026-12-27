@@ -55,7 +55,7 @@ function isCompleteGame(g) {
   const people = l => list(l) && l.every(person);
   const pirates = e => text(e.name) && people(e.crew) && e.crew.length > 0 && num(e.berry);
   const tier = d => !!d && num(d.count) && num(d.atk);
-  const own = o => num(o.rate) && !!o.guards && people(o.guards.members) && tier(o.guards.deckhands);
+  const own = o => num(o.rate);
   return people(g.crew.members) && tier(g.crew.deckhands) && num(g.berry) && !!SHIPS[g.shipLevel]
     && list(g.inventory) && g.inventory.every(i => !!i && (i.weapon ? weapon(i.weapon) : Object.hasOwn(FRUITS, i.fruit)))
     && list(g.ships) && g.ships.every(s => on(s) && !!SHIPS[s.level] && pirates(s))

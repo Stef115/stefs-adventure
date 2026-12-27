@@ -46,7 +46,7 @@ function leaveGame() {
   if (!saveNow()) return;        // sonst ginge der Fortschritt verloren
   game = null;
   closeMap();
-  hidePlace(); hideCrew(); showMessage(''); $('toast').hidden = true;
+  hidePlace(); hideCrew(); hideDivisions(); showMessage(''); $('toast').hidden = true;
   openMenu();
 }
 $('toMenu').onclick = leaveGame;

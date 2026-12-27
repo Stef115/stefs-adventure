@@ -134,7 +134,7 @@ function trainingBar() {
 }
 function showCrew({ crew, berry, shipLevel }) {
   $('crewTitle').textContent = crew.name;
-  $('crewStats').replaceChildren(...crewStats(berry, crewAtk(), sumBounty(crew.members)));
+  $('crewStats').replaceChildren(...crewStats(berry, crewAtk(), sumBounty(tuned('crewPeople', crew.members))));
   $('inventory').replaceChildren(...inventoryRows());
   $('territories').replaceChildren(...territoryRows());
   const { count, atk } = crew.deckhands;

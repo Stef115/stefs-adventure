@@ -155,11 +155,11 @@ const crewIsFull = () => game.crew.members.length >= currentShip().crew;
 
 // Nach einem Sieg: die eigene ATK der Besiegten (ohne Haki und Frucht) kommt gleichmäßig verteilt zur Crew dazu,
 // der Rest ab dem Captain. Von Schwächeren lernt man weniger: siehe LEARN_EXPONENT.
+// members und strength: wer lernt und wie stark alle zusammen sind, falls es nicht die eigene Crew ist.
 // Vor addMember aufrufen: wer erst danach mitkommt, behält einfach seine eigenen Werte.
-function gainAtk(beaten, share = 1) {
-  const members = fighters();
+function gainAtk(beaten, share = 1, members = fighters(), strength = fullCrewAtk()) {
   const own = beaten.reduce((sum, member) => sum + member.atk, 0);
-  const gain = Math.max(1, Math.round(own * Math.min(1, sumAtk(beaten) / fullCrewAtk()) ** LEARN_EXPONENT * share));
+  const gain = Math.max(1, Math.round(own * Math.min(1, sumAtk(beaten) / strength) ** LEARN_EXPONENT * share));
   members.forEach((member, n) => member.atk += Math.floor(gain / members.length) + (n < gain % members.length ? 1 : 0));
   return gain;
 }
@@ -479,7 +479,7 @@ function serviceTitle(service) {
 
 function renderIslandInfo(island) {
   if (island.enemy) {
-    $('placeInfo').replaceChildren(element('p', 'warning', island.own ? `The ${island.enemy.name} are attacking your island. It earns nothing until you beat them. Your guards (${guardAtk(island)} ATK) fight on your side.` : `${isEmperor(island) ? 'Ruled by one of the four Emperors and' : isMarine(island) ? 'Marine base of' : 'Taken by'} the ${island.enemy.name}. Beat them to use this island.`), ...pirateInfo(island));
+    $('placeInfo').replaceChildren(element('p', 'warning', island.own ? `The ${island.enemy.name} are attacking your island. It earns nothing until somebody beats them.${guardAtk() ? ` Your Division (${guardAtk()} ATK) fights on your side.` : ''}` : `${isEmperor(island) ? 'Ruled by one of the four Emperors and' : isMarine(island) ? 'Marine base of' : 'Taken by'} the ${island.enemy.name}. Beat them to use this island.`), ...pirateInfo(island));
     return;
   }
   settleIsland(island);
@@ -492,6 +492,6 @@ function renderIslandInfo(island) {
   const parts = services.map(service =>
     docked || island.visited ? serviceSection(island, service, docked) : serviceTitle(service));
   if (docked && canClaim(island)) parts.unshift(...claimOffer(island));
-  if (!docked) island.visited ? parts.unshift(element('p', '', 'You have been here before. Sail back to hire, fight or buy.'), ...(island.newPeople ? [element('p', 'fresh', 'Somebody new has arrived here!')] : [])) : parts.push(element('p', '', 'Sail here to visit.'));
+  if (!docked) island.visited ? parts.unshift(element('p', '', 'This island is open to you. Sail there to hire, fight or buy.'), ...(island.newPeople ? [element('p', 'fresh', 'Somebody new has arrived here!')] : [])) : parts.push(element('p', '', 'Sail here to visit.'));
   $('placeInfo').replaceChildren(...parts);
 }
