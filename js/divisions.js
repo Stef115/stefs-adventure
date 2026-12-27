@@ -211,8 +211,9 @@ function postMember(division, member) {
   division.order ||= guardOrder();
   afterDeal();
 }
+const mayBoard = member => !crewIsFull() && tuned('mayBoard', true, member);
 function fetchMember(division, member) {
-  if (isLocked(division) || crewIsFull() || !division.members.includes(member)) return;
+  if (isLocked(division) || !mayBoard(member) || !division.members.includes(member)) return;
   const wasCommander = division.members[0] === member;
   division.members = division.members.filter(m => m !== member);
   game.crew.members.push(member);
@@ -331,7 +332,7 @@ function keepListPlace(selector, change) {
 function peopleList(className, list, label, enabled, action) {
   const ul = element('ul', `members ${className}`);
   ul.append(...list.map(member => {
-    const row = memberRow(member, false), b = button(label, enabled, () => keepListPlace(`.${className}`, () => action(member)));
+    const row = memberRow(member, false), b = button(label, typeof enabled === 'function' ? enabled(member) : enabled, () => keepListPlace(`.${className}`, () => action(member)));
     b.className = 'demote';
     b.setAttribute('aria-label', `${label}: ${member.name}`);
     row.append(b);
@@ -358,7 +359,7 @@ function divisionDetails(division) {
   const locked = isLocked(division), full = divisionIsFull(division);
   name.append(element('div', '', `${divisionAtk(division).toLocaleString('en-US')} ATK`),
     ...(deckhands.count ? [element('div', '', `${divisionAtk(division, true).toLocaleString('en-US')} ATK on guard`)] : []));
-  const crewRows = peopleList('divisionCrew', members, 'Send back', !locked && !crewIsFull(), member => fetchMember(division, member));
+  const crewRows = peopleList('divisionCrew', members, 'Send back', !locked && mayBoard, member => fetchMember(division, member));
   crewRows.querySelector('.role').prepend('Commander, ');
   const tierRow = (label, from, to) => {
     const row = element('div', `deal tier${label.replace(' ', '')}`), move = n => () => keepListPlace(`.${row.classList[1]}`, () => moveDeckhands(from, to, n));

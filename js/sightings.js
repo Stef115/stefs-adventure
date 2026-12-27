@@ -189,8 +189,8 @@ function digTreasure(map) {
   if (Math.random() < .18) { game.inventory.push({ fruit: randomFruit() }); extras.push('an unknown Devil Fruit'); }
   releaseKeys();
   playSound('chest');
+  emit('treasure', map, extras);     // extras: was sonst noch in der Truhe liegt, darf ergänzt werden
   afterDeal();
-  emit('treasure', map);
   const chest = copyCanvas(seaArt.chest, 'seaPicture');
   ask({ title: 'X marks the spot!', text: `Your crew dives down and brings up an old chest. It holds ${formatBerry(amount)}${extras.length ? ` and ${extras.join(' and ')}` : ''}!`, content: chest, buttons: [{ label: 'Take it all' }] });
 }

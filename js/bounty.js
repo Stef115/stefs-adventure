@@ -103,7 +103,7 @@ function askForHunt(ship) {
     text: `They want the ${formatBerry(bountyOf(game.crew.members[0]))} on your head. Your crew has ${crewAtk()} ATK, theirs has ${atk}. ${chanceText(Math.round(chance * 100))} `
       + `${tuned('huntText', '', ship)}${lootText(ship)}${lossWarning(ship, chance)}`,
     content: threatBox(ship)[0],
-    buttons,
+    buttons: tuned('huntButtons', buttons, ship),
     mustChoose: true,
   });
   if (threatOf(ship)) playSound('threat', .5);

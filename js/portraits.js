@@ -362,7 +362,8 @@ function copyCanvas(art, className) {
 }
 // Dieselbe Person sieht immer gleich aus. Ein neues Bild entsteht nur, wenn sich etwas Sichtbares ändert.
 function portraitArt(person, { captain = false, marine = false } = {}) {
-  const { name, role, haki = [], fruit, weapon } = person;
+  const { name, role, haki = [], fruit, weapon } = person, own = tuned('portraitArt', null, name);
+  if (own) return own;               // wer sein eigenes Gesicht hat, siehe js/legends.js
   const id = [name, role, captain, marine, haki.join(), fruit, weapon?.name, weapon?.rare, rankOf(person)].join('|');
   if (!portraitArts.has(id)) {
     if (portraitArts.size >= PORTRAITS_KEPT) for (const old of [...portraitArts.keys()].slice(0, PORTRAITS_KEPT / 2)) portraitArts.delete(old);

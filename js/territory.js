@@ -25,7 +25,8 @@ function claimOffer(island) {
 }
 const myTerritories = () => game.islands.filter(i => i.own && inMySea(i));
 const islandIncome = island => island.own.rate * (hasPoneglyph('wealth') ? 1 + WEALTH_BONUS : 1);      // Berry pro Minute
-const territoryIncome = () => myTerritories().reduce((sum, i) => sum + (i.enemy ? 0 : i.own.rate), 0) * (hasPoneglyph('wealth') ? 1 + WEALTH_BONUS : 1);
+const earnsUnderAttack = () => tuned('earnsUnderAttack', false);
+const territoryIncome = () => myTerritories().reduce((sum, i) => sum + (i.enemy && !earnsUnderAttack() ? 0 : i.own.rate), 0) * (hasPoneglyph('wealth') ? 1 + WEALTH_BONUS : 1);
 const attackedIslands = () => myTerritories().filter(i => i.enemy);
 const listNames = islands => islands[0].name + (islands.length > 1 ? ` and ${islands.length - 1} more` : '');
 
@@ -105,7 +106,7 @@ function territoryRows() {
   if (!islands.length) return [element('p', '', 'None yet. Raise your flag on a free island, or take one from pirates or marines.')];
   return [
     element('p', '', `${islands.length} ${islands.length === 1 ? 'island' : 'islands'}, ${formatBerry(territoryIncome())} per minute`),
-    ...(attacked.length ? [element('p', 'warning', `Under attack: ${attacked.map(i => i.name).join(', ')}. You earn nothing there until you defend ${attacked.length > 1 ? 'them' : 'it'}!`)] : []),
+    ...(attacked.length ? [element('p', 'warning', `Under attack: ${attacked.map(i => i.name).join(', ')}. ${earnsUnderAttack() ? 'They still earn, but defend' : 'You earn nothing there until you defend'} ${attacked.length > 1 ? 'them' : 'it'}!`)] : []),
   ];
 }
 
