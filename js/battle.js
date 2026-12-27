@@ -102,10 +102,10 @@ function battleScene(place) {
   canvas.style.maxWidth = '100%';
   canvas.setAttribute('aria-hidden', 'true');
   g.imageSmoothingEnabled = false;
-  const kind = waterKind(place.x, place.y) || 'grand', atSea = !!(place.crew || place.art);
+  const kind = tuned('sceneKind', waterKind(place.x, place.y) || 'grand', place), atSea = !!(place.crew || place.art);
   const ship = shipArts.player[game.shipLevel].side;
   // Himmel und Meer passen zur Tageszeit und zum Wetter. Inseln sieht man von oben, deshalb liegt der Horizont dort höher.
-  const mood = isEmperor(place) ? 'dread' : skyMood(), horizon = atSea ? 64 : 24, back = scenery(mood, kind, SCENE_W, SCENE_H, horizon);
+  const mood = tuned('sceneMood', isEmperor(place) ? 'dread' : skyMood(), place), horizon = atSea ? 64 : 24, back = scenery(mood, kind, SCENE_W, SCENE_H, horizon);
   const rainy = mood === 'storm' && !calmMotion.matches, dim = { night: 'rgba(12, 20, 66, .3)', storm: 'rgba(24, 32, 44, .2)', dusk: 'rgba(120, 40, 70, .12)' }[mood];
   const foe = place.art || (place.crew ? shipArts[tuned('shipOwner', isMarine(place) ? 'marines' : 'pirates', place)][place.level].side : islandArt(place).land);
   // Kleine Inseln doppelt so groß, große gerade so, dass sie ins Bild passen
@@ -286,7 +286,7 @@ function battleScene(place) {
       }
 
       if (effect && !end) moveEffect(g, at, effectAge, effect);
-      if (end > 0) {
+      if (end > 0 && !(won && place.gentle)) {      // gentle: der Verlierer taucht nur ab, statt zu brennen
         const x = won ? foeX : ourX, w = won ? foeW : ship.width, onLand = won && !place.crew;
         const base = onLand ? foeY + foeH / 2 + 8 : SCENE_LINE - 4, strength = Math.min(1, end * 2.5);
         // Auf der Insel brennt nur das Fort auf dem ersten Tile

@@ -2,6 +2,16 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.066
+-------------
+
+NEW
+- Poneglyphs now show the way to Hushaven, an island above the clouds.
+- Three guards, each with their own rules. Losing there never ends your game.
+- Ring the Dawnbell, then choose for good: tribute and goods, or friends who save your
+  crew and speed up your ship.
+
+
 Version 0.065
 -------------
 

@@ -3,7 +3,7 @@
 A simple 2D open-world sailing game for the browser, inspired by the world of One Piece.
 Name your crew, set sail in one of four oceans and find your way to the Grand Line.
 
-**Current version:** 0.065 ([patch notes](PATCH_NOTES.txt))
+**Current version:** 0.066 ([patch notes](PATCH_NOTES.txt))
 
 ## Features
 
@@ -65,6 +65,7 @@ Name your crew, set sail in one of four oceans and find your way to the Grand Li
   - **Knowledge of the Devil Fruits:** identify an unknown Devil Fruit in your inventory before somebody eats it.
   - **Secret Hideout:** no more marine hunts in this sea. Ships at anchor stay, and your islands can still be attacked.
   - **Blessing of Wealth:** all your islands in this sea earn 25% more Berry.
+- **The Sea Above:** read a Poneglyph, find the waterfall that falls into the sky and win three unusual fights for the golden Dawnbell. Then rule Hushaven or befriend its Kitefolk. It stays yours in every sea. Losing up there costs 10% of your Berry, but never ends your adventure.
 - **Red Poneglyphs and the great treasure:** four red Poneglyphs are hidden on islands in the New World. Only an Archaeologist in your crew can read them. Read all four and your Log Pose leads you to the great treasure on Last Laugh Island. If you still need an Archaeologist, one waits there once you have freed the island.
 - **War of the Emperors:** each of the four Emperors rules several islands of the New World, marked by a color and a symbol. Every outpost you take makes its Emperor 10% weaker, down to 70%. If an Emperor falls, the others inherit the remaining outposts and grow stronger, up to 115%. Click an Emperor's island to see the balance of power.
 - **The four Emperors:** each red Poneglyph is guarded by an Emperor on a purple island. They have 7,500 to 22,000 ATK, more the further east they rule, and always fight with at least 56 to 65% of your ATK, less for every outpost they lose. So train and take their outposts before you challenge them. They never join you and do not come back once beaten, but from the rank of Emperor's Rival on, one of their commanders asks to join you.

@@ -613,3 +613,22 @@ body:has(#dreamPanel:not([hidden])):not(:has(dialog[open])) #toast { inset: auto
 .bladeWon { margin: 10px 0; padding: 10px; text-align: center; border: 1px solid #ffd13c; border-radius: 4px; background: rgba(200, 146, 42, .18); }
 .bladeWon > b { font-size: 17px; color: #ffe14d; }
 .weapon.famous { box-shadow: 0 0 0 1px #fff1a8; }
+
+/* The Sea Above */
+#skyPanel { --top: 12px; left: 50%; width: min(738px, calc(100vw - 24px)); max-height: calc(100vh - 24px); margin-left: calc(min(738px, 100vw - 24px) / -2); }
+#skyPanel p { margin: 4px 0; }
+#skyPanel .building p { margin: 3px 0; }
+#skyPanel .deal { align-items: center; }
+#skyPanel .buildings { margin: 8px 0; }
+.skySteps { margin: 8px 0; }
+.skySteps .building { text-align: center; }
+.skyFace { display: block; width: 112px; height: 96px; margin: 0 auto 4px; image-rendering: pixelated; }
+.skySteps .empty .skyFace { filter: drop-shadow(0 0 1px #5a86ac); }
+.skyGains { margin: 6px 0; padding-left: 18px; font-size: 14px; line-height: 1.45; }
+.skyGains li + li { margin-top: 3px; }
+.upfall { width: 516px; image-rendering: pixelated; }
+#skyPanel .townPicture, .skySteps { image-rendering: pixelated; }
+@media (max-height: 820px) { #skyPanel .townPicture { width: 516px; } .skyFace { width: 84px; height: 72px; } }
+dialog:has(.skyMeet) { width: min(600px, calc(100vw - 32px)); }
+body:has(#skyPanel:not([hidden])) #tip { visibility: hidden; }
+body:has(#skyPanel:not([hidden])):not(:has(dialog[open])) #toast { inset: auto auto 12px 50%; }

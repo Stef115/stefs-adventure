@@ -89,7 +89,7 @@ const goodsText = island => landGoods(island).map(good => GOODS[good]).join(', '
 // Am Einkommen lässt sich ablesen, ob eine Insel erobert oder nur die Flagge gehisst wurde: das Glück (TERRITORY_LUCK) reicht nie von einem zum anderen
 const wasPeaceful = island => island.own.rate < TERRITORY_INCOME[islandArea(island)] * islandShape(island).length * (1 + PEACEFUL_INCOME) / 2;
 const islandGoods = island => islandShape(island).length * (wasPeaceful(island) ? FLAG_GOODS : 1);
-const goodsStock = good => myTerritories().filter(i => !i.enemy && landGoods(i).includes(good)).reduce((sum, i) => sum + islandGoods(i), 0);
+const goodsStock = good => tuned('goodsStock', myTerritories().filter(i => !i.enemy && landGoods(i).includes(good)).reduce((sum, i) => sum + islandGoods(i), 0), good);
 const homeArea = () => islandArea(homeIsland());
 const nextPrice = type => TOWN_PRICES[homeArea()][townLevel(type)];
 const nextGoods = type => game.home.carried === type ? 0 : TOWN_GOODS[homeArea()][townLevel(type)];
