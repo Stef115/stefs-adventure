@@ -32,13 +32,14 @@ function lossWarning(place, chance) {
 // Auf der Grand Line und in der New World ist nach einer Niederlage gegen Piraten oder die Marine das Spiel vorbei
 const isDeadly = place => world[key(place.x, place.y)] !== OCEAN;
 
+const chanceText = percent => `Your chance to win ${percent < 100 ? 'a quick battle ' : ''}is ${percent}%.`;
 function askForBattle(place) {
   releaseKeys();
   const enemy = piratesAt(place), atk = defenseAtk(place), ours = attackAtk(place), chance = Math.round(winChance(atk, ours) * 100);
   ask({
     title: place.crew ? `Attack the ${enemy.name}?` : place.own ? `Defend ${place.name}?` : isEmperor(place) ? `Challenge ${enemy.crew[0].name}?` : `${isMarine(place) ? 'Capture' : 'Free'} ${place.name}?`,
     text: (place.crew ? '' : place.own ? `The ${enemy.name} are attacking your island. ` : isEmperor(place) ? `${enemy.crew[0].name} is one of the four Emperors and rules this island with the ${enemy.name}. ` : `The ${enemy.name} ${isMarine(place) ? 'run a marine base on' : 'have taken'} this island. `)
-      + `Your crew has ${ours} ATK${ours > crewAtk() ? ' together with your guards' : ''}, theirs has ${atk}${place.crew || place.own ? '' : ' with their home advantage'}. Your chance to win is ${chance}%. `
+      + `Your crew has ${ours} ATK${ours > crewAtk() ? ' together with your guards' : ''}, theirs has ${atk}${place.crew || place.own ? '' : ' with their home advantage'}. ${chanceText(chance)} `
       + `${lootText(enemy)}${lossWarning(place, winChance(atk, ours))}`,
     buttons: [...fightButtons(place, 'Yes, attack'), { label: 'No, leave them' }],
   });

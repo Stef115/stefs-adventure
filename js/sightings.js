@@ -30,8 +30,8 @@ on('game', g => {
   g.maps ||= [];
   g.sightingIn ??= 12e3;
 });
-saveChecks.push((g, { num, list, text, on: inside }) => num(Math.max(0, g.sightingIn)) && list(g.sightings) && g.sightings.every(s => s.kind in SIGHTINGS && inside(s) && Number.isFinite(s.left))
-  && list(g.maps) && g.maps.every(m => inside(m) && text(m.sea) && text(m.from)));
+saveChecks.push((g, { num, list, text, on: inside }) => num(Math.max(0, g.sightingIn)) && list(g.sightings) && g.sightings.every(s => Object.hasOwn(SIGHTINGS, s.kind) && inside(s) && Number.isFinite(s.left))
+  && list(g.maps) && g.maps.every(m => inside(m) && text(m.sea) && g.islands.some(i => i.name === m.from)));
 
 on('tick', passed => {
   for (const s of game.sightings) s.left -= passed;
@@ -63,7 +63,9 @@ function spawnSighting(kind) {
   }
   return null;
 }
-on('step', () => {
+// Auch nachträglich, wenn beim Ankommen gerade ein anderes Fenster aufging
+function checkWater() {
+  if (!game.sightings.length && !game.maps.length) return;
   const tiles = shipTiles(game.ship.x, game.ship.y), under = p => tiles.some(([x, y]) => x === p.x && y === p.y);
   const found = game.sightings.find(under);
   if (found) {
@@ -74,9 +76,11 @@ on('step', () => {
     emit('sighting', found.kind);
     return;
   }
-  const map = game.maps.find(m => shipTiles(game.ship.x, game.ship.y).some(([x, y]) => x === m.x && y === m.y));
+  const map = game.maps.find(m => under(m) && inMySea(m));
   if (map) digTreasure(map);
-});
+}
+on('step', checkWater);
+on('idle', checkWater);
 
 const gainBerry = amount => { game.berry += amount; playSound('coin'); };
 
@@ -130,7 +134,7 @@ function makeMap() {
   if (!region) return null;
   const islands = game.islands.filter(i => inMySea(i) && !i.kind && !isOffRoute(i)
     && Math.hypot(i.x - game.ship.x, i.y - game.ship.y) > 6 && (region.area !== 'grand' || i.x > game.ship.x));
-  const { blocked } = shipBlocker(game.islands, [], game.ship);
+  const { blocked } = shipBlocker(game.islands, game.ships, game.ship);
   for (let tries = 0; islands.length && tries < 300; tries++) {
     const island = pick(islands), x = island.x + randInt(-7, 7), y = island.y + randInt(-5, 5);
     if (!inMap(x, y) || blocked.has(key(x, y)) || world[key(x, y)] !== region.water || !inMySea({ x, y }) || game.maps.some(m => m.x === x && m.y === y)) continue;
@@ -307,7 +311,7 @@ function openMerchant() {
     const map = makeMap();
     if (map) goods.push({ name: element('span', 'personName', 'Treasure map'), text: '"Real! Mostly."', price: price(box * 1.5), buy: () => { game.maps.push(map); return `The X is near ${map.from}. Open the map in your crew window.`; } });
   }
-  if (game.potions < POTIONS_MAX) goods.push({ name: element('span', 'personName', 'Two potions'), text: 'For your Doctor.', price: price(POTION_PRICE * 1.2), buy: () => { game.potions = Math.min(POTIONS_MAX, game.potions + 2); } });
+  if (game.potions <= POTIONS_MAX - 2) goods.push({ name: element('span', 'personName', 'Two potions'), text: 'For your Doctor.', price: price(POTION_PRICE * 1.2), buy: () => { game.potions += 2; } });
   const list = element('div', 'merchant');
   const draw = () => list.replaceChildren(element('p', 'berry', `You have ${formatBerry(game.berry)}.`), ...goods.flatMap(good => good.sold
     ? [element('p', 'label', good.sold)]
@@ -333,7 +337,7 @@ const SEA_KING_PLANS = {
 function openSeaKing({ x, y }) {
   const area = hereArea(), floor = { ocean: 30, grand: 250, newWorld: 700 }[area], atk = Math.round(Math.max(floor, crewAtk() * (.75 + Math.random() * .55)));
   const name = pick(SEA_KINGS), reward = lootIn(SEA_LOOT[area].crate) * 2, art = seaArt.seaKing;
-  const place = { x, y, level: 1, name, crew: [{ name, atk, role: null, haki: [], fruit: null }], berry: 0, art, plans: SEA_KING_PLANS, solo: true, finish(won, view, share) {
+  const place = { x, y, level: 1, name, crew: [{ name, atk, role: null, haki: [], fruit: null }], berry: 0, art, plans: SEA_KING_PLANS, noRetreat: true, finish(won, view, share) {
     if (won) {
       const gained = train(wildlifeGain(atk) * 8 * share);
       gainBerry(reward);
@@ -350,13 +354,11 @@ function openSeaKing({ x, y }) {
       afterDeal();
       ask({ title: 'Swallowed and spat out', text: `The ${name} did not like the taste of your ship.${lost ? ` ${formatBerry(lost)} went overboard.` : ''}`, content: view, buttons: [{ label: 'Continue' }], mustChoose: true });
     }
-  }, fled(lost) {
-    ask({ title: 'You got away', text: `The ${name} loses interest.${lost ? ` ${formatBerry(lost)} went overboard on the way.` : ''}`, buttons: [{ label: 'Continue' }] });
   } };
   playSound('danger');
   ask({
     title: `The ${name} rises!`,
-    text: `A Sea King with ${atk} ATK blocks your way. Your crew has ${crewAtk()} ATK. Your chance to win is ${Math.round(winChance(atk) * 100)}%. Beating it is the best training there is. If you lose, it only costs some Berry.`,
+    text: `A Sea King with ${atk} ATK blocks your way. Your crew has ${crewAtk()} ATK. ${chanceText(Math.round(winChance(atk) * 100))} Beating it is the best training there is. If you lose, it only costs some Berry.`,
     content: copyCanvas(art, 'seaPicture'),
     buttons: [...fightButtons(place, 'Fight'), { label: 'Turn around slowly' }],
     mustChoose: true,
@@ -365,13 +367,13 @@ function openSeaKing({ x, y }) {
 
 // ---------- Geisterschiff: höher oder tiefer gegen einen toten Captain ----------
 const CARD_NAMES = ['', 'Ace', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Jack', 'Queen', 'King'];
-const GHOST_FACTOR = 1.45, GHOST_ROUNDS = 5;
+const GHOST_FACTOR = 1.3, GHOST_ROUNDS = 5;
 function openGhost() {
   const area = hereArea(), most = SEA_LOOT[area].box * 5, stakes = [.1, .25, .5].map(share => Math.min(most, roundBerry(game.berry * share))).filter((s, n, all) => s > 0 && all.indexOf(s) === n);
   playSound('danger');
   ask({
     title: 'A ghost ship',
-    text: '"Card game?" asks the bony captain. "Higher or lower. Every right guess raises the pot by 45%, a wrong one costs it all. Five in a row, and you get something from my own chest."',
+    text: '"Card game?" asks the bony captain. "Higher or lower. Every right guess raises the pot by 30%, a wrong one costs it all. Five in a row, and you get something from my own chest."',
     content: copyCanvas(seaArt.ghost, 'seaPicture'),
     buttons: [...stakes.map(stake => ({ label: `Bet ${formatBerry(stake)}`, action: () => { game.berry -= stake; afterDeal(); play(stake, randInt(1, 13), 0); } })), { label: 'Politely decline' }],
   });

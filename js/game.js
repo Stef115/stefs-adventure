@@ -466,13 +466,20 @@ const mini = $('minimap'), miniCtx = mini.getContext('2d');
 const miniBase = document.createElement('canvas');
 mini.width = miniBase.width = MAP_W;
 mini.height = miniBase.height = MAP_H;
-function drawMiniBase() {
-  const g = miniBase.getContext('2d');
+let miniTerrain = null;          // das Meer ändert sich nie, deshalb nur einmal malen
+function paintMiniTerrain() {
+  miniTerrain = makeCanvas(MAP_W, MAP_H);
+  const g = miniTerrain.getContext('2d');
   for (let y = 0; y < MAP_H; y++)
     for (let x = 0; x < MAP_W; x++) {
       g.fillStyle = COLORS[world[key(x, y)]];
       g.fillRect(x, y, 1, 1);
     }
+}
+function drawMiniBase() {
+  if (!miniTerrain) paintMiniTerrain();
+  const g = miniBase.getContext('2d');
+  g.drawImage(miniTerrain, 0, 0);
   for (const line of routeLines) strokeRoute(g, line.points, 1, 0, 0, 'rgba(255, 255, 255, .25)', 1);
   for (const i of game.islands) {
     g.fillStyle = i.own && i.enemy ? '#ff9a2e' : isEmperor(i) ? '#c25bff' : isMarine(i) ? '#5ff5ff' : i.enemy ? '#e0281e' : i.newPeople ? '#ff8cf0' : i.visited ? (isFinished(i) ? '#35ff6b' : '#ffffff') : isOffRoute(i) ? '#7d8594' : '#ffe14d';

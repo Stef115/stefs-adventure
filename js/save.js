@@ -77,7 +77,9 @@ function enlargeMap(game) {
     return { x: east ? scale(x, OLD.cx + OLD.red + 1, OLD.w - OLD.edge - 1, SEA_START[0], GATE_X) : scale(x, OLD.edge, OLD.cx - OLD.red - 1, SEA_START[1], FINAL_X),
       y: scale(y, OLD.cy - OLD.grand, OLD.cy + OLD.grand, CY - GRAND_HALF, CY + GRAND_HALF - 1) };
   };
-  const { islands, ship } = game, docked = islands.find(i => islandTiles(i).some(([x, y]) => x === ship.x && y === ship.y));
+  const { islands, ship } = game, hull = shipTiles(ship.x, ship.y, SHIPS[game.shipLevel || 0]);
+  const docked = islands.find(i => islandTiles(i).some(([a, b]) => hull.some(([x, y]) => x === a && y === b)));
+  game.sightings = game.maps = undefined;      // Schatzkarten passen nicht mehr
   const offset = docked && [ship.x - docked.x, ship.y - docked.y];
   const names = new Set(islands.map(i => i.name)), fixed = { gate: [GATE_X, CY], deep: [MAP_W - 3, CY], final: [FINAL_X, CY] };
   for (const i of islands) {
@@ -102,7 +104,13 @@ function enlargeMap(game) {
   for (const i of generateGrandLineIslands(names))
     if (!islands.some(old => i.kind ? old.kind === i.kind : old.sea === i.sea && old.route === i.route && old.step === i.step)) fresh.push(i);
   islands.push(...fresh);
-  if (game.log?.step >= OLD.length) game.log.step += ROUTE_LENGTH - OLD.length;
+  // Wer nach der sechsten Insel zum Ende unterwegs war, bekommt die neuen Inseln noch dazu
+  const { log } = game;
+  if (log && (log.step > OLD.length || log.step === OLD.length && islands.find(i => i.kind === 'gate').visited)) log.step += ROUTE_LENGTH - OLD.length;
+  if (log && !docked && Math.abs(ship.y - OLD.cy) <= OLD.grand && ship.x > OLD.cx + OLD.red && ship.x < OLD.w - OLD.edge) {      // kurz vor die nächste Insel
+    const next = log.step < ROUTE_LENGTH ? islands.find(i => i.sea === log.sea && i.route === log.route && i.step === log.step) : { x: GATE_X, y: CY };
+    game.ship = { x: Math.max(SEA_START[0], next.x - 7), y: next.y };
+  }
   if (!game.ships) return;
 
   const { blocked, block } = shipBlocker(islands, [], game.ship), usedNames = new Set([...game.ships, ...islands.flatMap(i => i.enemy || [])].map(p => p.name));

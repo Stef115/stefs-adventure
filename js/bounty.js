@@ -95,7 +95,7 @@ function askForHunt(ship) {
   if (chance < .5) buttons.reverse();          // der vernünftige Knopf steht vorne
   ask({
     title: `The ${ship.name} are after you!`,
-    text: `They want the ${formatBerry(bountyOf(game.crew.members[0]))} on your head. Your crew has ${crewAtk()} ATK, theirs has ${atk}. Your chance to win is ${Math.round(chance * 100)}%. `
+    text: `They want the ${formatBerry(bountyOf(game.crew.members[0]))} on your head. Your crew has ${crewAtk()} ATK, theirs has ${atk}. ${chanceText(Math.round(chance * 100))} `
       + `${lootText(ship)}${lossWarning(ship, chance)}`,
     buttons,
     mustChoose: true,

@@ -14,6 +14,7 @@ const ROUND_DAMAGE = 24;             // Schaden pro Runde bei gleich starken Geg
 const ROUND_LUCK = [.4, 1.6];
 const POWER_EXPONENT = .9;           // wie stark das Verhältnis der ATK den Schaden verändert
 const FOE_EDGE = 1.35;               // gleicht aus, dass der Spieler den Ausguck und seine Crew hat
+const SPECIAL_EDGE = .045, SPECIAL_EDGE_MAX = 5;      // je besonderem Zug der Crew, denn der schnelle Kampf kennt keine
 const LOOKOUT = .55, OBSERVATION = .7;      // so oft hat der Ausguck recht, mit Observation Haki öfter
 const SPIRIT_START = 1, SPIRIT_MAX = 4;
 const CHARGE_ROUNDS = [3, 7, 11];    // in diesen Runden holen starke Captains zu einem großen Schlag aus
@@ -42,8 +43,8 @@ const EMPEROR_QUIRKS = [
 ];
 
 // ---------- Regeln, ohne Anzeige: so lassen sie sich auch simulieren ----------
-function newFight({ ours, theirs, love, charger = null, quirk = {}, observation = false }) {
-  const fight = { us: 100, foe: 100, round: 0, spirit: SPIRIT_START, next: 1, used: [], power: (ours / theirs) ** POWER_EXPONENT, love: quirk.love || love, charger, quirk, observation };
+function newFight({ ours, theirs, love, charger = null, quirk = {}, observation = false, specials = 0 }) {
+  const fight = { us: 100, foe: 100, round: 0, spirit: SPIRIT_START, next: 1, used: [], power: (ours / theirs) ** POWER_EXPONENT, love: quirk.love || love, charger, quirk, observation, edge: FOE_EDGE * (1 + SPECIAL_EDGE * Math.min(SPECIAL_EDGE_MAX, specials)) };
   planRound(fight);
   return fight;
 }
@@ -67,7 +68,7 @@ function playRound(fight, move) {
   else if (result === 'win' || result === 'braced') fight.spirit = Math.min(SPIRIT_MAX, fight.spirit + 1);
   if (deal >= .45) { deal *= fight.next; fight.next = 1; }      // die Verstärkung wartet auf einen echten Angriff
   if (special?.next) fight.next = special.next;
-  let foePower = FOE_EDGE * (1 + (quirk.grow || 0) * (fight.round - 1));
+  let foePower = fight.edge * (1 + (quirk.grow || 0) * (fight.round - 1));
   if (quirk.boardPower && fight.plan === 'board' && !fight.charging) foePower *= quirk.boardPower;
   const dealt = Math.round(ROUND_DAMAGE * deal * fight.power * luck()), taken = Math.round(ROUND_DAMAGE * take * foePower / fight.power * luck());
   const healed = Math.min(100 - fight.us, special?.heal || 0);
@@ -93,7 +94,7 @@ function commandBattle(place) {
   const fight = newFight(tuned('fight', {
     ours: attackAtk(place), theirs: defenseAtk(place), love: fightLoves(enemy),
     charger: captain.haki?.length || captain.fruit || captain.weapon?.rare || emperor >= 0 ? captain.name : null,
-    quirk: EMPEROR_QUIRKS[emperor] || {}, observation: crew.some(m => m.haki?.includes('observation')),
+    quirk: EMPEROR_QUIRKS[emperor] || {}, observation: crew.some(m => m.haki?.includes('observation')), specials: Object.values(SPECIALS).filter(s => crew.some(s.has)).length,
   }, place));
   const view = element('div', 'battle tactics'), scene = battleScene(place);
   const bars = element('div', 'battleSides'), report = element('p', 'report'), lookout = element('p', 'lookout');
@@ -111,7 +112,7 @@ function commandBattle(place) {
 
   // Szene: läuft durch, solange das Fenster diesen Kampf zeigt
   const started = performance.now(), calm = calmMotion.matches;
-  let action = null, busy = false, over = null, floats = [];
+  let action = null, busy = false, over = null, floats = [], lastMove = 0;
   const clock = () => (performance.now() - started) / BATTLE_MS;
   (function frame() {
     if (!view.isConnected && performance.now() - started > 500 || over?.done) return;
@@ -142,6 +143,7 @@ function commandBattle(place) {
   function act(move) {
     if (busy || over) return;
     busy = true;
+    lastMove = Math.max(0, MOVE_LIST.indexOf(move));
     const r = playRound(fight, move), t = clock(), special = SPECIALS[move], ourShots = move === 'cannons' || special?.deal > .5, foeShots = r.plan === 'cannons' || r.charging;
     const volley = (ours, count, hits) => Array.from({ length: count }, (_, n) => ({ at: t + .02 + n * .035 + (ours ? 0 : .02), ours, miss: n >= hits }));
     action = {
@@ -164,32 +166,34 @@ function commandBattle(place) {
     }, wait);
   }
   function finish(won) {
+    delete game.fighting;
     over = { won, at: clock(), finish: () => {
       const masterful = won && fight.us >= MASTERFUL;
       for (const box of [report, lookout, moves, specials, foot]) box.remove();
       if (masterful) view.append(element('p', 'win masterful', `Masterful victory! Your crew learns ${Math.round((MASTERFUL_GAIN - 1) * 100)}% more.`));
       emit('commanded', { place, won, health: fight.us, rounds: fight.round });
       endBattle(place, won, view, masterful ? MASTERFUL_GAIN : 1);
+      // Wer gerade noch einen Zug gedrückt hat, soll das Ergebnis nicht aus Versehen wegklicken
+      const buttons = [...$('dialogButtons').children].filter(b => !b.disabled);
+      for (const b of buttons) b.disabled = true;
+      setTimeout(() => { for (const b of buttons) b.disabled = false; if (buttons[0]?.isConnected) buttons[0].focus({ preventScroll: true }); }, 450);
     } };
   }
-  // Rückzug: der Gegner schießt noch einmal hinterher. Wer das übersteht, verliert nur einen Teil des Geldes.
+  // Rückzug: kostet einen Teil des Geldes, aber niemanden das Leben
   function retreat() {
     if (busy || over) return;
     busy = true;
-    fight.us = Math.max(0, fight.us - Math.round(ROUND_DAMAGE * .8 / fight.power * (.75 + Math.random() * .5)));
+    delete game.fighting;
     playSound('battle');
-    draw();
-    if (!fight.us) return finish(false);
     const lost = Math.floor(game.berry * RETREAT_COST);
     over = { won: false, done: true };
     game.berry -= lost;
     enemy.berry += lost;
-    enemy.lostAtk = crewAtk();
+    if (!place.own) enemy.lostAtk = crewAtk();      // das eigene Gebiet darf man gleich wieder verteidigen
     if (place.hunter) removeShip(place);
     emit('retreat', { place, enemy });
     afterDeal();
-    if (place.fled) return place.fled(lost);
-    ask({ title: 'You got away', text: `Your ship is battered, but everybody is alive. ${lost ? `You threw ${formatBerry(lost)} overboard to be faster.` : ''}`, buttons: [{ label: 'Continue' }], mustChoose: true });
+    ask({ title: 'You got away', text: `Your ship is battered, but everybody is alive.${lost ? ` The ${enemy.name} took ${formatBerry(lost)} you threw overboard.` : ''}${place.own || place.hunter ? '' : ' They only fight you again once your crew is stronger.'}`, buttons: [{ label: 'Continue' }], mustChoose: true });
   }
 
   function draw(focus) {
@@ -219,9 +223,9 @@ function commandBattle(place) {
         return b;
       }));
     const away = button('Retreat', playing && fight.round > 1, retreat);
-    away.title = `They shoot at you one more time, and you lose ${RETREAT_COST * 100}% of your Berry.`;
-    foot.replaceChildren(...(place.noRetreat ? [] : [away, element('span', 'label', `One last hit and ${RETREAT_COST * 100}% of your Berry, but you live.`)]));
-    if (focus && playing && document.activeElement === document.body) moves.firstChild.focus({ preventScroll: true });
+    away.title = 'Everybody survives a retreat.';
+    foot.replaceChildren(...(place.noRetreat ? [] : [away, element('span', 'label', `Everybody lives, but you lose ${RETREAT_COST * 100}% of your Berry${place.own || place.hunter ? '' : ' and need a stronger crew to try again'}.`)]));
+    if (focus && playing && !view.contains(document.activeElement)) moves.children[lastMove].focus({ preventScroll: true });
   }
   view.addEventListener('keydown', e => keys(e));
   const keys = e => {
@@ -231,9 +235,23 @@ function commandBattle(place) {
   commandKeys = e => { if (view.isConnected && !view.contains(e.target)) keys(e); };
   draw();
   playSound('danger');
+  if (!place.noRetreat) { game.fighting = enemy.name; unsaved = true; }
   ask({ title: 'Battle!', content: view, buttons: [], mustChoose: true });
   moves.firstChild.focus({ preventScroll: true });
 }
+// Wer die Seite mitten im Kampf schließt, hat sich zurückgezogen. game.fighting ist der Name des Gegners.
+on('start', () => {
+  if (!game.fighting) return;
+  const place = [...game.ships, ...game.islands].find(p => piratesAt(p)?.name === game.fighting), lost = Math.floor(game.berry * RETREAT_COST);
+  delete game.fighting;
+  if (!place) return;
+  game.berry -= lost;
+  piratesAt(place).berry += lost;
+  if (!place.own) piratesAt(place).lostAtk = crewAtk();
+  if (place.hunter) removeShip(place);
+  updateHud();
+  showToast(`You left in the middle of a fight, so it counts as a retreat.${lost ? ` It cost you ${formatBerry(lost)}.` : ''}`, 7000);
+});
 let commandKeys = null;              // Tasten 1 bis 3, auch wenn gerade kein Knopf den Fokus hat
 addEventListener('keydown', e => commandKeys?.(e));
 

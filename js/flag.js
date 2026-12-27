@@ -46,7 +46,7 @@ function applyFlag(flag) {
   shipArts.player = SHIPS.map((_, level) => shipArtOf(look, level));
   FLAGS.own = flagFrames(flag);
 }
-const validFlag = f => !!f && f.symbol in SYMBOLS && f.color in FLAG_COLORS && f.ink in FLAG_COLORS && f.sail in SAILS;
+const validFlag = f => !!f && [[SYMBOLS, 'symbol'], [FLAG_COLORS, 'color'], [FLAG_COLORS, 'ink'], [SAILS, 'sail']].every(([list, part]) => Object.hasOwn(list, f[part]));
 on('game', g => { if (!validFlag(g.flag)) g.flag = { ...DEFAULT_FLAG }; });
 on('newGame', (g, options) => { if (options.flag) g.flag = { ...options.flag }; });
 on('start', () => applyFlag(game.flag));

@@ -62,5 +62,6 @@ function isCompleteGame(g) {
     && g.islands.every(i => on(i) && text(i.name) && (!i.enemy || pirates(i.enemy)) && (!i.own || own(i.own))
       && (!i.services || list(i.services) && i.services.every(s => Object.hasOwn(SERVICE_NAMES, s)) && people(i.people)))
     && ['gate', 'deep', 'final'].every(kind => g.islands.some(i => i.kind === kind))
+    && [0, 1].every(sea => ROUTE_LANES.every((_, route) => Array.from({ length: ROUTE_LENGTH }).every((_, step) => g.islands.some(i => i.sea === sea && i.route === route && i.step === step))))
     && saveChecks.every(check => check(g, { num, text, list, on, weapon, person, people, pirates }));
 }
