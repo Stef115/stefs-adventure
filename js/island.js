@@ -205,7 +205,7 @@ function findTreasure() {
     title: 'You found the great treasure!',
     text: `${game.crew.members[0].name} and ${game.crew.name} have read all four red Poneglyphs and reached the end of the world. `
       + `The treasure holds ${formatBerry(TREASURE_BERRY)}, and nobody will ever forget your names. You can keep sailing as long as you like.`,
-    buttons: [{ label: 'Keep sailing' }],
+    buttons: tuned('treasureButtons', [{ label: 'Keep sailing' }]),
   });
 }
 // Damit niemand ohne Archaeologist festsitzt, wartet auf der letzten Insel immer einer, solange man ihn braucht
@@ -437,7 +437,7 @@ const SERVICE_CONTENT = {
   },
   redPoneglyph(island) {
     const count = element('p', 'label', `Red Poneglyphs read: ${redsRead()} of ${RED_PONEGLYPHS}`);
-    if (island.red === 'read') return [element('p', '', 'You have read this one.'), count];
+    if (island.red === 'read') return [element('p', '', island.inherited ? 'Your ancestor has read this one.' : 'You have read this one.'), count];
     const deal = element('div', 'deal'), expert = hasRole('archaeologist');
     deal.append(button('Read', expert, () => readPoneglyph(island)));
     return [

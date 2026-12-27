@@ -3,7 +3,7 @@
 A simple 2D open-world sailing game for the browser, inspired by the world of One Piece.
 Name your crew, set sail in one of four oceans and find your way to the Grand Line.
 
-**Current version:** 0.053 ([patch notes](PATCH_NOTES.txt))
+**Current version:** 0.054 ([patch notes](PATCH_NOTES.txt))
 
 ## Features
 
@@ -51,7 +51,8 @@ Name your crew, set sail in one of four oceans and find your way to the Grand Li
 - **Wanted posters:** everybody except the marines has a bounty. The more ATK somebody has, the higher it is, give or take a bit of luck. Click a small poster next to a name to see it in full. Your captain gets a poster as soon as a won fight has made them stronger.
 - **Handing people over:** the marines pay 2% of the bounty for everybody you beat, except for other marines. After a fight, choose who joins you and who is handed over.
 - **Marine hunts:** once you are wanted, a marine ship may suddenly attack you while you sail. It is as strong as other ships in the area. You can fight, or escape and lose 10% of your Berry.
-- **Game over:** on the Grand Line and in the New World, your adventure ends if you lose a battle against pirates or marines. The save can no longer be played after that. With a sick bay that is ready or a Doctor in your crew, you only lose your Berry and use up the sick bay, 10 potions or the Doctor instead. A retreat in time also saves you. Fights against people on islands and wildlife are not deadly.
+- **Game over:** on the Grand Line and in the New World, your adventure ends if you lose a battle against pirates or marines. You cannot continue that game, but an heir can take over. With a sick bay that is ready or a Doctor in your crew, you only lose your Berry and use up the sick bay, 10 potions or the Doctor instead. A retreat in time also saves you. Fights against people on islands and wildlife are not deadly.
+- **Inherited Will:** after a game over or the great treasure, an heir can start in a new world and take exactly one thing along: a weapon, a student or a Poneglyph that has been read. An inherited weapon gives up to 20 ATK in the oceans, up to 60 on the Grand Line and its full power in the New World. A student starts with 25 ATK and keeps their role. One red Poneglyph can count as read. The crew window shows your last five ancestors.
 - **Occupied islands:** red islands have been taken by pirates, and blue islands are marine bases. In the New World, every single island is occupied, even Last Laugh Island. Beat the crew there to take the island, then you can use everything on it. They know the place, so they fight there with 25% more ATK.
 - **Poneglyphs:** some islands on the Grand Line and in the New World hide an ancient stone, one on each route. Once an Archaeologist in your crew has read it, it helps you for as long as the island is yours and not under attack. There are three kinds, and the New World has one of each:
   - **Knowledge of the Devil Fruits:** identify an unknown Devil Fruit in your inventory before somebody eats it.

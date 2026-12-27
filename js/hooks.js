@@ -4,6 +4,7 @@
 // Ereignisse: game(g) neuer oder geladener Spielstand, fehlende Felder ergänzen · start · tick(ms, now) Spielzeit · step(now, place) gefahrenes Tile
 //   dock(island) · win({ place, enemy, gained, view, strength }) strength = ATK der Gegner / eigene · lose({ place, enemy, view, rescue, over }) · deal · hud · crewWindow
 //   place(place) Fenster einer Insel oder eines Schiffs neu aufgebaut · crown(island) ein Kaiser ist erschienen · miniBase(ctx) Inseln der Minikarte gemalt
+//   slot(slot, saved, open, info) belegter Slot im Hauptmenü, open ist sein Knopf und info der Text darin
 //   drawMap(ctx, camX, camY, now) unter dem eigenen Schiff · drawOver(ctx, camX, camY, now) über allem · drawMini(ctx, now) · idle(now) kein Fenster offen
 // Werte: siehe die Aufrufe von tuned(...)
 const listeners = {}, tuners = {};

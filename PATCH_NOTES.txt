@@ -2,6 +2,19 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.054
+-------------
+
+NEW
+- Inherited Will: after a game over or the great treasure, start again as an heir and
+  take one thing along: a weapon, a student or a Poneglyph you have read. This also
+  works with finished games from older versions.
+- The crew window shows the captains who came before you.
+
+CHANGED
+- Click a finished game in the menu to start as an heir or to start fresh.
+
+
 Version 0.053
 -------------
 

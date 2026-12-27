@@ -127,9 +127,9 @@ button:disabled { background: #33475b; color: #a9b8c6; cursor: default; }
 .offers button { padding: 4px 12px; }
 
 /* Aufklappbare Angebote, Rauswerfen */
-#placeInfo summary { margin-top: 8px; padding: 6px 10px; border-radius: 3px; background: linear-gradient(#1c4a73, #143654); box-shadow: var(--bevel); color: #ffe14d; font-weight: bold; cursor: pointer; }
-#placeInfo summary:hover { background: linear-gradient(#25598a, #1b456b); }
-#placeInfo summary:focus-visible { outline: 2px solid #ffe14d; outline-offset: 1px; }
+#placeInfo summary, .legacy summary { margin-top: 8px; padding: 6px 10px; border-radius: 3px; background: linear-gradient(#1c4a73, #143654); box-shadow: var(--bevel); color: #ffe14d; font-weight: bold; cursor: pointer; }
+#placeInfo summary:hover, .legacy summary:hover { background: linear-gradient(#25598a, #1b456b); }
+#placeInfo summary:focus-visible, .legacy summary:focus-visible { outline: 2px solid #ffe14d; outline-offset: 1px; }
 #placeInfo details[open] { padding-bottom: 6px; }
 #placeInfo .deal + .label { margin-top: 14px; }
 .demote { flex: none; white-space: nowrap; padding: 3px 8px; font-size: 12px; background: #203a53; }
@@ -287,3 +287,12 @@ button.miniPoster:hover { background: linear-gradient(#fff0cb, #ecd29a); }
 #rooms b { display: block; margin-top: 6px; }
 #placeInfo .room { margin: 12px 0; }
 .lessons { display: flex; flex-direction: column; gap: 4px; }
+
+/* Erbe: Auswahl des Erbstücks und Stammbaum */
+.legacy { margin-bottom: 18px; }
+.sealed { white-space: nowrap; }
+.weapon:has(.sealed) { flex-wrap: wrap; }
+.slot .open.ended { background: #4a2b2b; }
+.slot .open.ended:hover { background: #6a3a3a; }
+.ancestors { margin-top: 14px; }
+.ancestors p { margin: 4px 0; }

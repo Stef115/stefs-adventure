@@ -1,6 +1,6 @@
 // ---------- Spielstände: 3 Slots im localStorage des Browsers ----------
 // Ein Spielstand ist ein einziges Objekt. Was hier drinsteht, wird automatisch gemerkt:
-//   { version, map, savedAt, ship: {x, y}, crew: { name, members: [{ name, atk, role, haki, fruit, weapon? }], deckhands: { count, atk } }, islands: [...], log, berry, shipLevel, ships, occupied, newPrices, poneglyphPowers, haki, fruits, inventory, potions, income, emperors, armed, cheapWeapons, goodIncome, cleared, training, newWorldOccupied, roles, redPoneglyphs, marines, respawn, wanted, hunt, empires, newWorldSeen?, treasure?, over? }
+//   { version, map, savedAt, ship: {x, y}, crew: { name, members: [{ name, atk, role, haki, fruit, weapon? }], deckhands: { count, atk } }, islands: [...], log, berry, shipLevel, ships, occupied, newPrices, poneglyphPowers, haki, fruits, inventory, potions, income, emperors, armed, cheapWeapons, goodIncome, cleared, training, newWorldOccupied, roles, redPoneglyphs, marines, respawn, wanted, hunt, empires, newWorldSeen?, treasure?, over?, ancestors, generation }
 // log ist der Log Pose: { sea, route, step } = nächste Insel, oder null (siehe js/game.js).
 // members[0] ist der Main Character.
 // Inseln bekommen services und people erst, wenn man sie zum ersten Mal ansieht (js/island.js).
