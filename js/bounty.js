@@ -87,6 +87,7 @@ function huntPlayer(now) {
 }
 function askForHunt(ship) {
   releaseKeys();
+  reopenFight = () => askForHunt(ship);
   const atk = sumAtk(ship.crew), chance = battleChance(ship), toll = Math.floor(game.berry * ESCAPE_COST);
   const buttons = [
     ...fightButtons(ship, 'Fight'),

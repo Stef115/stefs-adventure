@@ -149,7 +149,7 @@ const crewAtk = (members = fighters()) => sumAtk(members) + game.crew.deckhands.
 // Mit allen an Bord: zählt für Revanchen und fürs Lernen, damit es nichts bringt, dafür jemanden aus dem Kampf zu nehmen
 const fullCrewAtk = () => crewAtk(game.crew.members);
 // Steht überall, wo man gegen jemanden verloren hat
-const rematchText = foe => tuned('rematchText', `Come back when your crew has more than ${foe.lostAtk} ATK.`);
+const rematchText = foe => tuned('rematchText', `Come back when your crew has more than ${foe.lostAtk} ATK.`, foe);
 const shipPrice = ship => ship.price * (hasRole('shipwright') ? 1 - SHIPWRIGHT_DISCOUNT : 1);
 const crewIsFull = () => game.crew.members.length >= currentShip().crew;
 

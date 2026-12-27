@@ -38,8 +38,10 @@ const nobodyDies = () => tuned('nobodyDies', hasRole('doctor'));      // nach ei
 const isDeadly = place => world[key(place.x, place.y)] !== OCEAN;
 
 const chanceText = percent => `Your chance to win ${percent < 100 ? 'a quick battle ' : ''}is ${percent}%.`;
+let reopenFight = null;              // öffnet das Fenster vor dem Kampf noch einmal, für "Back" in der Auswahl der Züge
 function askForBattle(place) {
   releaseKeys();
+  reopenFight = () => askForBattle(place);
   const enemy = piratesAt(place), atk = defenseAtk(place), ours = attackAtk(place), chance = battleChance(place);
   ask({
     title: place.crew ? `Attack the ${enemy.name}?` : place.own ? `Defend ${place.name}?` : isEmperor(place) ? `Challenge ${enemy.crew[0].name}?` : `${isMarine(place) ? 'Capture' : 'Free'} ${place.name}?`,
@@ -56,7 +58,8 @@ const fightButtons = (place, label) => tuned('fightButtons', [{ label, action: (
 
 function startBattle(place) {
   const enemy = piratesAt(place);
-  const won = Math.random() < battleChance(place);
+  const chance = battleChance(place), won = Math.random() < chance;
+  if (chance < 1 && !place.noRetreat) { game.fighting = enemy.name; unsaved = true; }      // wer jetzt die Seite schließt, hat sich zurückgezogen (js/tactics.js)
   const { view, draw } = battleView(place);
   playSound('battle');
   ask({ title: 'Battle!', content: view, buttons: [], mustChoose: true });
@@ -72,6 +75,7 @@ function startBattle(place) {
 // place.finish: Kämpfe mit eigenem Ausgang, z. B. gegen den Rivalen
 function endBattle(place, won, view, share = 1) {
   const enemy = piratesAt(place);
+  delete game.fighting;
   if (place.finish) place.finish(won, view, share);
   else if (won) winBattle(place, view, share);
   else if (isDeadly(place) && !rescueBy()) gameOver(enemy, view, place);

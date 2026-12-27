@@ -332,7 +332,7 @@ function openMerchant() {
 // ---------- Seekönig: ein starker Gegner, der die Crew trainiert. Er versenkt niemanden. ----------
 const SEA_KINGS = ['Longneck Sea King', 'Horned Sea King', 'Striped Sea King', 'Old One-Eye', 'Moss-Backed Sea King'];
 const SEA_KING_PLANS = {
-  cannons: ['spit a wall of water', 'spat a wall of water'], board: ['ram your ship', 'rammed your ship'], cover: ['dive down and wait', 'dived down'],
+  cannons: ['spit a wall of water', 'spat a wall of water', 'spitting'], board: ['ram your ship', 'rammed your ship', 'ramming'], cover: ['dive down and wait', 'dived down', 'diving'],
 };
 // Immer etwas schwächer als die Crew und nie stärker, als es zum Meer passt. Eine starke Crew gewinnt dort also sicher.
 const SEA_KING_ATK = { ocean: 250, grand: 1500, newWorld: 12000 }, SEA_KING_SHARE = [.5, .95];
@@ -359,13 +359,13 @@ function openSeaKing({ x, y }) {
     }
   } };
   playSound('seaKing');
-  ask({
+  (reopenFight = () => ask({
     title: `The ${name} rises!`,
     text: `A Sea King with ${atk} ATK blocks your way. Your crew has ${crewAtk()} ATK. ${chanceText(Math.round(winChance(atk) * 100))} Beating it is the best training there is. If you lose, it only costs some Berry.`,
     content: copyCanvas(art, 'seaPicture'),
     buttons: [...fightButtons(place, 'Fight'), { label: 'Turn around slowly' }],
     mustChoose: true,
-  });
+  }))();
 }
 
 // ---------- Geisterschiff: höher oder tiefer gegen einen toten Captain ----------
