@@ -97,7 +97,7 @@ function returnShip() {
   if (!region || game.ships.filter(s => inRegion(region, s)).length >= region.count) return true;
   const { blocked } = shipBlocker(game.islands, game.ships, game.ship);
   // Nicht vor den Augen des Spielers auftauchen
-  const farX = Math.ceil(canvas.width / TILE / 2) + 3, farY = Math.ceil(canvas.height / TILE / 2) + 4;
+  const farX = Math.ceil(innerWidth / TILE / 2) + 3, farY = Math.ceil(innerHeight / TILE / 2) + 4;      // auch ohne Zoom außer Sicht
   const ship = placeShip(region, blocked, usedCrewNames(), 500, (x, y) => Math.abs(x - game.ship.x) > farX || Math.abs(y - game.ship.y) > farY);
   if (!ship) return false;
   addShip(tuned('newShip', ship));

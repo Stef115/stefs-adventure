@@ -15,6 +15,10 @@ const TIPS = {
     title: 'Find your first crew member', used: g => g.crew.members.length > 1, when: () => game.islands.some(i => i.visited),
     text: 'Hire somebody on an island, or beat them in a fight. The crew with more ATK usually wins, and every win makes your crew stronger.',
   },
+  zoom: {
+    title: 'Take a closer look', used: () => mapZoom > 1, when: () => game.islands.some(i => i.visited),
+    text: 'Turn the mouse wheel over the sea to zoom in and out. The Zoom button at the bottom left does the same.',
+  },
   attack: {
     title: 'Your island is under attack', used: g => g.divisions.length > 0, when: () => attackedIslands().length > 0 && !guardAtk(),
     text: 'It earns nothing until you sail there and beat the attackers. A Division could guard all your islands for you.',

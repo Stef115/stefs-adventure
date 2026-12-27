@@ -2,6 +2,14 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.073
+-------------
+
+NEW
+- You can zoom in on the map, up to 4x, to see islands and ships in detail. Turn the mouse
+  wheel, press + and -, or click the Zoom button at the bottom left. The game remembers it.
+
+
 Version 0.072
 -------------
 

@@ -388,7 +388,7 @@ const inMySea = place => regionName(place.x, place.y) === regionName(game.ship.x
 
 // Klick auf Schiff oder Insel. Liegt das Schiff auf einer Insel, gehen beide Fenster auf.
 function hitTest(e) {
-  const x = e.clientX + camera.x, y = e.clientY + camera.y;
+  const x = e.clientX / shownZoom + camera.x, y = e.clientY / shownZoom + camera.y;
   const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
   const sx = x - camera.shipX * TILE, sy = y - camera.shipY * TILE;
   return {
@@ -471,7 +471,7 @@ canvas.addEventListener('pointermove', e => {
     if (Math.hypot(dx, dy) >= DRAG_START) drag.moved = true;
     if (!drag.moved) return;
     document.body.classList.add('dragging');
-    setLook(drag.lookX - dx, drag.lookY - dy);
+    setLook(drag.lookX - dx / shownZoom, drag.lookY - dy / shownZoom);
     return;
   }
   const hit = hitTest(e);
@@ -504,8 +504,52 @@ function updateHud() {
 // Die Fenster rücken nach unten, wenn die Anzeige oben höher wird
 if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--hud', $('top').offsetHeight + 24 + 'px')).observe($('top'));
 
-function resize() { canvas.width = Math.max(1, innerWidth); canvas.height = Math.max(1, innerHeight); }      // minimiert ist die Größe 0
+// ---------- Zoom: die Karte malt einen kleineren Ausschnitt und wird so viel größer angezeigt ----------
+// Nur ganze Stufen, damit jeder Bildpunkt gleich groß bleibt. canvas.width und height sind immer der sichtbare Ausschnitt in Pixeln der Karte.
+const ZOOM_KEY = 'stefs-adventure-zoom', ZOOM_MAX = 4;      // gilt für alle Spielstände, deshalb nicht in game
+const ZOOM_WHEEL = 60, ZOOM_WHEEL_PAUSE = 160;              // so weit muss man das Rad drehen, und so lange dauert es bis zur nächsten Stufe
+let mapZoom = 1, shownZoom = 1;      // gewählt, gerade angezeigt (im Hauptmenü immer 1)
+try { mapZoom = Math.max(1, Math.min(ZOOM_MAX, Math.round(+localStorage.getItem(ZOOM_KEY)) || 1)); } catch { /* Standard behalten */ }
+function resize() {
+  shownZoom = game ? mapZoom : 1;
+  canvas.width = Math.max(1, Math.ceil(innerWidth / shownZoom));      // minimiert ist die Größe 0
+  canvas.height = Math.max(1, Math.ceil(innerHeight / shownZoom));
+  canvas.style.width = canvas.width * shownZoom + 'px';
+  canvas.style.height = canvas.height * shownZoom + 'px';
+}
 addEventListener('resize', resize);
+// Beim Umschauen bleibt die Stelle unter der Maus, wo sie ist. Sonst bleibt das Schiff in der Mitte.
+function setZoom(level, atX = innerWidth / 2, atY = innerHeight / 2) {
+  level = Math.max(1, Math.min(ZOOM_MAX, level));
+  if (!game || level === mapZoom) return;
+  const before = shownZoom;
+  mapZoom = level;
+  try { localStorage.setItem(ZOOM_KEY, mapZoom); } catch { /* gilt dann nur bis zum Neuladen */ }
+  if (drag) { drag = null; document.body.classList.remove('dragging'); }
+  resize();
+  if (look) setLook(look.x + atX / before - atX / shownZoom, look.y + atY / before - atY / shownZoom);
+  showZoom();
+}
+const showZoom = () => { $('zoomButton').textContent = `Zoom: ${mapZoom}x`; };
+let wheelTurned = 0, wheelAt = 0;
+canvas.addEventListener('wheel', e => {
+  if (!game || e.ctrlKey || $('dialog').open) return;      // Strg und Rad vergrößert die ganze Seite
+  e.preventDefault();
+  const now = performance.now(), turn = e.deltaMode ? e.deltaY * 40 : e.deltaY;
+  if (now - wheelAt < ZOOM_WHEEL_PAUSE) return;            // Touchpads schicken viele kleine Schritte und rollen nach
+  if (turn * wheelTurned < 0) wheelTurned = 0;
+  wheelTurned += turn;
+  if (Math.abs(wheelTurned) < ZOOM_WHEEL) return;
+  setZoom(mapZoom - Math.sign(wheelTurned), e.clientX, e.clientY);
+  wheelTurned = 0;
+  wheelAt = now;
+}, { passive: false });
+addEventListener('keydown', e => {
+  if (!game || $('dialog').open || e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('input, textarea')) return;
+  if (e.key === '+' || e.key === '-') setZoom(mapZoom + (e.key === '+' ? 1 : -1));
+});
+$('zoomButton').onclick = e => { setZoom(mapZoom % ZOOM_MAX + 1); e.currentTarget.blur(); };
+showZoom();
 
 // Minikarte: 1 Pixel pro Tile, pro Spielstand einmal vorgezeichnet
 const mini = $('minimap'), miniCtx = mini.getContext('2d');
@@ -863,6 +907,7 @@ function render(now) {
 }
 
 function loop(now) {
+  if (shownZoom !== (game ? mapZoom : 1)) resize();      // Spiel gestartet oder verlassen
   if (game) {
     if (!autopilot.length && !$('dialog').open) tickRespawns(now);
     if (checkOceans && !autopilot.length && !$('dialog').open) {

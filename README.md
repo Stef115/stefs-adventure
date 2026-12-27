@@ -3,7 +3,7 @@
 A simple 2D open-world sailing game for the browser, inspired by the world of One Piece.
 Name your crew, set sail in one of four oceans and find your way to the Grand Line.
 
-**Current version:** 0.072 ([patch notes](PATCH_NOTES.txt))
+**Current version:** 0.073 ([patch notes](PATCH_NOTES.txt))
 
 ## Play it
 
@@ -105,6 +105,7 @@ This is a private fan project, free and not connected to One Piece or its owners
 | Sail onto something floating in the water | Pick it up or meet it |
 | Click an island or another ship | Open its window from a distance, as long as it is in the same sea as you |
 | Click the minimap | Look around: drag the map with the mouse. `Back to ship`, `Escape` or a sailing key takes you back |
+| Mouse wheel, `+` and `-`, or the `Zoom` button | Zoom in up to 4x to see islands and ships in detail, and out again |
 | `Crew` button or click your ship | Open the crew window, where you can also demote members and use your inventory |
 | Click `Under attack` | Show the attacked island |
 | `X` in a window | Close it |
