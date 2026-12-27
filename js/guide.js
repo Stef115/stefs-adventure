@@ -30,6 +30,10 @@ const TIPS = {
     title: 'Space for a ship room', used: g => g.rooms.length > 0, when: () => roomSlots(game) > 0,
     text: 'Every shipyard can build a room into your ship now. They are expensive, so take your time.',
   },
+  lords: {
+    title: 'A Lord of the Deep', used: g => Object.values(g.lords).some(r => r.met), when: () => game.sightings.some(s => isLordKind(s.kind)),
+    text: 'The huge shadow near you is one of seven named Sea Kings. You choose which part of it to break. It keeps the scars, comes back, and its trophy goes onto your ship.', show: () => showGuidePart($('lordsTitle')),
+  },
 };
 
 on('game', g => { g.told ??= Object.keys(TIPS).filter(id => TIPS[id].used(g)); });
@@ -49,6 +53,7 @@ const GUIDE_SHOWS = {
   divisions: () => game.divisions.length > 0 || isTold('division') || myTerritories().length > 0 || game.berry >= DIVISION_PRICES[0],
   home: () => !!game.home || !!game.homePack || game.oldHomes.length > 0 || isTold('home') || myTerritories().length > 1,
   legends: () => Object.values(game.legends).some(r => r.met || r.heard),
+  lords: () => Object.values(game.lords).some(r => r.met || r.heard),
 };
 tune('shows', (shown, id) => shown && (isTold(id) || GUIDE_SHOWS[id]()));
 on('crewWindow', () => {

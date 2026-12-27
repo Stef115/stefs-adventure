@@ -42,8 +42,9 @@ const flagFrames = ({ symbol, color, ink }) => makeFlag(FLAG_COLORS[color], dark
 const shipArtOf = (look, level) => ({ side: drawShipSide(look, level), up: drawShipFront(look, level, true), down: drawShipFront(look, level, false) });
 
 function applyFlag(flag) {
-  const look = flagLook(flag);
+  const plain = flagLook(flag), look = tuned('shipLook', plain);
   shipArts.player = SHIPS.map((_, level) => shipArtOf(look, level));
+  shipArts.fleet = look === plain ? shipArts.player : SHIPS.map((_, level) => shipArtOf(plain, level));      // Divisions tragen keine Trophäen
   FLAGS.own = flagFrames(flag);
 }
 const validFlag = f => !!f && [[SYMBOLS, 'symbol'], [FLAG_COLORS, 'color'], [FLAG_COLORS, 'ink'], [SAILS, 'sail']].every(([list, part]) => Object.hasOwn(list, f[part]));

@@ -892,7 +892,7 @@ const drawShipSide = (look, level) => withPoses(air => sprite(p => {
     for (let x = 16; x < 54; x += 7) { p('#1d0f07', o + x, t + 52, 4, 3); p('#1d0f07', o + x + 3, t + 56, 3, 2); }
     for (const x of [3, 8, 13]) p('#ffd76a', o + x, t + 43, 3, 3);
   }
-  look.extra?.(p, o, t);               // Schmuck der Flaggschiffe (js/effects.js)
+  look.extra?.(p, o, t, level);        // Schmuck der Flaggschiffe (js/effects.js) und Trophäen (js/seakings.js)
 }, SHIPS[level].w * 32 + SHIP_SIDE * 2, SHIPS[level].h * 32 + SHIP_TOP));
 
 // Segel von vorne oder hinten: unten leicht ausgeschnitten, von vorne in der Mitte hell, von hinten dunkel
@@ -940,6 +940,7 @@ const drawShipFront = (look, level, fromBehind) => {
     let y = top + 5 - total;
     sails.forEach(([width, height], n) => { drawSailFlat(p, look, x, y, width, height, fromBehind, n === sails.length - 1, air); y += height + 1; });
     drawPennant(p, look, x - 1, Math.max(0, Math.min(mast, top + 5 - total - 6)), air);
+    look.extraFront?.(p, { x, half, top, bottom, mast }, fromBehind);
   }, w, h));
 };
 const shipArts = Object.fromEntries(Object.entries(SHIP_LOOKS).map(([owner, look]) => [owner, SHIPS.map((_, level) => ({
