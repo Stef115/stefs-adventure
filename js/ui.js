@@ -13,6 +13,11 @@ let toastTimer;
 function showToast(text, ms = 3500) {
   $('toast').textContent = text;
   $('toast').hidden = false;
+  // Als Popover liegt die Meldung auch über einem offenen Fenster, aber nur, wenn sie danach aufgeht
+  if ($('toast').showPopover) {
+    if ($('toast').matches(':popover-open')) $('toast').hidePopover();
+    $('toast').showPopover();
+  }
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { $('toast').hidden = true; }, ms);
 }
@@ -40,7 +45,10 @@ function ask({ title, text = '', content, buttons, mustChoose = false }) {
     };
     return button;
   }));
-  if (!$('dialog').open) $('dialog').showModal();
+  if (!$('dialog').open) {
+    $('dialog').showModal();
+    if ($('toast').showPopover && !$('toast').hidden) { $('toast').hidePopover(); $('toast').showPopover(); }
+  }
   const first = $('dialogButtons').querySelector('button');
   if (first) first.focus({ preventScroll: true });
   $('dialog').scrollTop = 0;      // langer Inhalt soll oben anfangen
@@ -51,8 +59,21 @@ $('dialog').onclose = () => {
 
 // ---------- Info-Fenster ----------
 let shownPlace = null;
+// Die Fenster werden nach jeder Aktion neu aufgebaut. Damit man mit der Tastatur weitermachen kann, bekommt derselbe Knopf
+// danach wieder den Fokus. Gibt es ihn nicht mehr, dann die Überschrift seines Bereichs und nie ein ähnlicher Knopf.
+function keepFocus(panel, change) {
+  const nameOf = e => [e.getAttribute('aria-label') || e.textContent.replace(/[\d.,]+/g, '#'), e.closest('.person, li')?.querySelector('.personName')?.firstChild.textContent].join('|');
+  const all = () => [...panel.querySelectorAll('button, summary')], last = document.activeElement, inside = panel.contains(last) && last.matches('button, summary');
+  const name = inside && nameOf(last), title = inside && last.closest('details')?.querySelector('summary'), section = title && nameOf(title);
+  change();
+  if (!inside || $('dialog').open || panel.contains(document.activeElement)) return;
+  const next = all().find(e => !e.disabled && nameOf(e) === name) || all().find(e => section && e.matches('summary') && nameOf(e) === section);
+  if (next) next.focus({ preventScroll: true });
+}
 // Links: Insel oder fremdes Schiff (nur Schiffe haben eine crew)
-function showPlace(place) {
+function showPlace(place) { keepFocus($('placePanel'), () => drawPlace(place)); }
+function drawPlace(place) {
+  if (shownPlace !== place) $('placePanel').scrollTop = 0;
   shownPlace = place;
   $('placeLabel').textContent = place.crew ? (isMarine(place) ? 'Marine ship' : 'Pirate ship')
     : place.own && place.enemy ? 'Your island, under attack' : place.own ? 'Your island' : isEmperor(place) ? 'Territory of an Emperor' : place.enemy ? (isMarine(place) ? 'Marine base' : 'Occupied island') : 'Island';
@@ -71,7 +92,7 @@ const formatBerry = berry => berry.toLocaleString('en-US') + ' Berry';
 // Geld und Gesamt-ATK einer Crew, für die eigene und für fremde
 function crewStats(berry, atk, bounty) {
   const row = element('div', 'stats');
-  for (const [label, value, style] of [['Money', formatBerry(berry), 'berry'], ['Total ATK', atk, '']]) {
+  for (const [label, value, style] of [['Money', formatBerry(berry), 'berry'], ['Total ATK', atk.toLocaleString('en-US'), '']]) {
     const cell = element('div');
     cell.append(element('div', 'label', label), element('b', style, value));
     row.append(cell);
@@ -110,7 +131,7 @@ function personName(person, isCaptain = false, marine = false) {
   return tuned('personName', cell, person);
 }
 function personAtk(person) {
-  const cell = element('div', 'atk', `${fullAtk(person)} ATK`);
+  const cell = element('div', 'atk', `${fullAtk(person).toLocaleString('en-US')} ATK`);
   const { atk, haki = [], fruit, weapon } = person;
   const sum = atk + (haki.length ? ` × ${2 ** haki.length}` : '') + (fruit ? ` + ${FRUITS[fruit].atk}` : '') + (weapon ? ` + ${weapon.atk}` : '');
   if (haki.length || fruit || weapon) cell.append(element('div', 'atkSum', sum));
@@ -121,8 +142,16 @@ function memberRow(member, isCaptain, marine = false) {
   li.append(posterButton(member, { captain: isCaptain, marine }));
   li.append(personName(member, isCaptain, marine));
   li.append(personAtk(member));
-  return li;
+  return tagsBelow(li);
 }
+// Haki, Frucht, Waffe und die Rechnung bekommen eine eigene Zeile unter Name und ATK, sonst bleibt für sie zu wenig Platz
+function tagsBelow(row) {
+  const tags = row.querySelector('.hakis'), sum = row.querySelector('.atkSum');
+  if (tags) { row.append(tags); tags.append(sum); }
+  return row;
+}
+// Zum Anzeigen: erst der Captain, dann die Stärksten
+const byStrength = members => [members[0], ...members.slice(1).sort((a, b) => fullAtk(b) - fullAtk(a))];
 // Fortschritt bis zur nächsten ATK, auf dem Schiff und beim Wildlife derselbe
 function trainingBar() {
   const progress = game.training || 0;
@@ -132,21 +161,34 @@ function trainingBar() {
   box.append(element('span', 'label', `Next ATK: ${Math.floor(progress * 100)}%`), bar);
   return box;
 }
-function showCrew({ crew, berry, shipLevel }) {
+function showCrew(shown) { keepFocus($('crewPanel'), () => drawCrew(shown)); }
+// Klappt einen Bereich des Crew-Fensters auf und zeigt ihn
+function openCrewPart(id) {
+  showCrew(game);
+  const part = $(id).closest('details');
+  part.open = true;
+  part.scrollIntoView({ block: 'nearest' });
+}
+function drawCrew({ crew, berry, shipLevel }) {
   $('crewTitle').textContent = crew.name;
-  $('crewStats').replaceChildren(...crewStats(berry, crewAtk(), sumBounty(crew.members)));
+  $('crewStats').replaceChildren(...crewStats(berry, crewAtk(), sumBounty(tuned('crewPeople', crew.members))));
+  $('inventoryTitle').textContent = `Inventory (${game.inventory.length + game.maps.length})`;
   $('inventory').replaceChildren(...inventoryRows());
+  const own = myTerritories().length, attacked = attackedIslands().length;
+  $('territoriesTitle').replaceChildren(`Territories (${own})`, ...(attacked ? [element('span', 'alarm', `${attacked} under attack`)] : []));
   $('territories').replaceChildren(...territoryRows());
   const { count, atk } = crew.deckhands;
   $('deckhands').hidden = !count;
   $('deckhands').replaceChildren(element('span', '', `Lower tier members: ${count}`), element('span', '', `${atk} ATK`));
+  $('rolesTitle').textContent = `Abilities (${Object.keys(ROLES).filter(hasRole).length} of ${Object.keys(ROLES).length})`;
   const active = Object.keys(ROLES).filter(hasRole);
   $('crewRoles').replaceChildren(...(active.length ? active.map(role =>
     element('p', '', `${ROLES[role].name}: ${ROLES[role].ability}${role === 'cook' ? ` (+${cookBonus()} ATK)` : ''}`))
     : [element('p', '', 'None yet. Look for a Cook, Doctor, Shipwright or Archaeologist.')]));
   $('crewRoom').textContent = `Members: ${crew.members.length} of ${SHIPS[shipLevel].crew} (${SHIPS[shipLevel].name})`;
-  $('crewMembers').replaceChildren(...crew.members.map((member, n) => {
+  $('crewMembers').replaceChildren(...byStrength(crew.members).map((member, n) => {
     const row = memberRow(member, n === 0);      // members[0] ist der Main Character
+    row.member = member;
     const weapon = row.querySelector('.weapon');
     if (weapon) {
       const off = button('X', true, () => takeOffWeapon(member));
@@ -157,7 +199,7 @@ function showCrew({ crew, berry, shipLevel }) {
       const demoteButton = button('Demote', true, () => askToDemote(member));
       demoteButton.className = 'demote';
       demoteButton.setAttribute('aria-label', `Demote ${member.name}`);
-      row.append(demoteButton);
+      row.querySelector('.atk').append(demoteButton);
     }
     return row;
   }));
@@ -165,6 +207,7 @@ function showCrew({ crew, berry, shipLevel }) {
   $('crewPanel').hidden = false;
 }
 function hideCrew() { $('crewPanel').hidden = true; }
+$('toCrew').onclick = () => $('crewPanel').hidden ? showCrew(game) : hideCrew();
 
 $('placePanel').querySelector('.close').onclick = hidePlace;
 $('crewPanel').querySelector('.close').onclick = hideCrew;
@@ -237,7 +280,7 @@ function renderSlots() {
       });
       b.onblur = () => { b.classList.remove('sure'); b.textContent = label; };
     };
-    if (status === 'ok') tool('Export', () => exportSlot(slot, saved));
+    if (status !== 'empty') tool('Export', () => exportSlot(slot, saved));      // auch unlesbare, damit nichts verloren geht
     if (status === 'empty') tool('Import', () => importSlot(slot));
     else {
       sureTool('Import', () => importSlot(slot));

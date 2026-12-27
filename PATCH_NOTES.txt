@@ -2,6 +2,52 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.057
+-------------
+
+NEW
+- New faces for everybody: strong people show their Haki, Devil Fruit, weapon and rank.
+- The four Emperors have their own faces and flagships.
+- Every move has its own effect in round fights, and there are five different Sea Kings.
+- Icons for moves, threats and ship rooms.
+- New quiet sounds for special moves, rooms, training, outposts, heirs and fallen
+  Emperors.
+
+CHANGED
+- New wanted posters.
+
+FIXED
+- Much less stutter right after loading.
+- Flags no longer cover forts.
+
+
+Version 0.056
+-------------
+
+NEW
+- Nine ranks, from Rookie to King of the Pirates. Each one unlocks something, and the
+  morning paper brings your new wanted poster.
+- Your deeds raise your bounty, and you see by how much.
+- Notables: much stronger people who want to be hired because of your bounty.
+
+CHANGED
+- Beyond the four oceans, marine hunters grow with your rank. You can still escape.
+- From Emperor's Rival on, a commander of each beaten Emperor asks to join you.
+
+
+Version 0.055
+-------------
+
+NEW
+- Divisions! Found your own Division, choose a commander from your crew and give it
+  orders: guard all your islands at once or conquer new ones while you sail.
+
+CHANGED
+- Guards on single islands are gone. Your old guards now form your 1st Division for
+  free, and lower tier guards are back on your ship.
+- The total bounty in the crew window includes your Division.
+
+
 Version 0.054
 -------------
 
@@ -10,9 +56,23 @@ NEW
   take one thing along: a weapon, a student or a Poneglyph you have read. This also
   works with finished games from older versions.
 - The crew window shows the captains who came before you.
+- Crew button in the top left corner. Click "Under attack" to see the island.
+- You can go back from choosing your special moves.
 
 CHANGED
 - Click a finished game in the menu to start as an heir or to start fresh.
+- The crew window has sections you can open and close, and your strongest members come
+  first. Windows use more of your screen.
+- Closing the game during a quick battle counts as a retreat, unless you were sure to
+  win.
+
+FIXED
+- After a reload, you could attack somebody who refused to fight you again.
+- Holding Enter no longer clicks through a whole fight.
+- Clearer words in Sea King fights.
+- You are no longer stuck if your browser cannot save.
+- Two windows no longer overwrite the same save.
+- Messages are no longer hidden behind other windows.
 
 
 Version 0.053

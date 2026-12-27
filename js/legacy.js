@@ -18,8 +18,7 @@ function weaponCap({ ship: { x, y } }) {
   if (sea === OCEAN || sea === PASS) return HEIR_WEAPON_CAPS.ocean;
   return sea === GRAND && seaAt(x) === 1 ? HEIR_WEAPON_CAPS.newWorld : HEIR_WEAPON_CAPS.grand;
 }
-const guardsOf = g => g.islands.flatMap(i => i.own?.guards?.members || []);
-const allWeapons = g => [...(g.inventory || []), ...g.crew.members, ...guardsOf(g)].map(owner => owner.weapon).filter(Boolean);
+const allWeapons = g => [...(g.inventory || []), ...g.crew.members, ...divisionPeople(g)].map(owner => owner.weapon).filter(Boolean);
 // Passt die Erbstücke an das aktuelle Meer an und gibt die geänderten zurück
 function wakeHeirlooms(g) {
   const cap = weaponCap(g), changed = allWeapons(g).filter(w => w.full !== undefined && w.atk !== Math.min(w.full, cap));
@@ -55,7 +54,7 @@ function legacyWeapons(saved) {
   }));
 }
 function legacyStudents(saved) {
-  return [...saved.crew.members.slice(1), ...guardsOf(saved)].filter(p => !p.legend).sort((a, b) => !!b.role - !!a.role || fullAtk(b) - fullAtk(a)).map(({ name, role = null }) => ({
+  return [...saved.crew.members.slice(1), ...divisionPeople(saved)].filter(p => !p.legend).sort((a, b) => !!b.role - !!a.role || fullAtk(b) - fullAtk(a)).map(({ name, role = null }) => ({
     name, detail: role ? ROLES[role].name : 'Fighter', picture: portrait({ name, role }),
     text: `They join you with ${STUDENT_ATK} ATK${role ? ` as your ${ROLES[role].name}` : ''}, but without Haki, Devil Fruit or weapon.`,
     give: g => g.crew.members.push({ name, atk: STUDENT_ATK, role, haki: [], fruit: null }),
@@ -87,11 +86,11 @@ function chooseLegacy(source, target = source) {
     ['Weapon', 'weapon', legacyWeapons(saved)], ['Student', 'people', legacyStudents(saved)], ['Poneglyph', 'poneglyph', legacyStones(saved)],
   ].filter(([, , gifts]) => gifts.length);
   const box = element('div', 'legacy');
-  box.append(...groups.map(([label, picture, gifts], n) => {
+  box.append(...groups.map(([label, picture, gifts]) => {
     const section = element('details'), title = element('summary', '', `${label} (${gifts.length})`);
     title.prepend(icon(picture));
     section.name = 'legacy';
-    section.open = n === 0;
+    section.open = groups.length === 1;      // sonst verdeckt die lange Liste die anderen Arten
     section.append(title, ...gifts.map(gift => {
       const row = button('', true, () => { $('dialog').close(); confirmLegacy(source, target, saved, gift); });
       row.className = 'item';
@@ -143,6 +142,7 @@ on('newGame', (g, { legacy }) => {
   g.generation = saved.generation + 1;
   if (gift) gift.give(g);
   wakeHeirlooms(g);
+  playSound('heir');
 });
 on('game', g => {
   g.ancestors ??= [];
@@ -189,8 +189,8 @@ function askToHandOver() {
 }
 
 // ---------- Stammbaum im Crew-Fenster ----------
-const ancestorBox = element('div', 'ancestors');
-$('crewPanel').append(ancestorBox);
+const ancestorBox = element('details', 'ancestors');
+$('crewRoom').parentNode.before(ancestorBox);
 function ancestorRow({ captain, crew, over, sea, treasure, gift }) {
   const row = element('li'), box = element('div', 'personName', captain);
   const end = over && `${treasure ? 'later beaten' : 'Beaten'} by the ${over} (${sea})`;
@@ -212,5 +212,7 @@ on('crewWindow', () => {
     deal.append(button('Hand over to an heir', true, askToHandOver));
     parts.push(deal);
   }
-  ancestorBox.replaceChildren(element('div', 'label', 'Inherited Will'), ...parts);
+  const summary = element('summary');
+  summary.append(icon('heir'), ` Inherited Will${ancestors.length ? ` (${ancestors.length})` : ''}`);
+  ancestorBox.replaceChildren(summary, ...parts);
 });

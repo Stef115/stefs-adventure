@@ -36,13 +36,14 @@ function threatOf(place) {
   }
   return isMarine(place) && isDeadly(place) ? { ...THREATS.seastone, id: 'seastone', who: '' } : null;
 }
-// Besondere Züge, die jemand auf dem Schiff beherrscht
-const ownSpecials = () => Object.keys(SPECIALS).filter(id => fighters().some(SPECIALS[id].has));
+// Besondere Züge, die jemand auf dem Schiff beherrscht, oder jemand aus people
+const ownSpecials = (people = fighters()) => Object.keys(SPECIALS).filter(id => people.some(SPECIALS[id].has));
 
 // Gewinnchance im schnellen Kampf. Ohne passende Antwort zählt die eigene ATK weniger, und ganz sicher ist der Sieg nie.
-function battleChance(place) {
-  const threat = threatOf(place), theirs = defenseAtk(place), ours = attackAtk(place);
-  return !threat || threat.met(ownSpecials()) ? winChance(theirs, ours) : Math.min(WIN_CHANCE_LIMITS[1], winChance(theirs, ours * threat.quick));
+// ours und own: ATK und besondere Züge, falls nicht die eigene Crew kämpft
+function battleChance(place, ours = attackAtk(place), own = ownSpecials()) {
+  const threat = threatOf(place), theirs = defenseAtk(place);
+  return !threat || threat.met(own) ? winChance(theirs, ours) : Math.min(WIN_CHANCE_LIMITS[1], winChance(theirs, ours * threat.quick));
 }
 
 // ---------- Anzeige ----------
@@ -51,7 +52,7 @@ function threatBox(place) {
   const threat = threatOf(place);
   if (!threat) return [];
   const own = ownSpecials(), met = threat.met(own), box = element('div', `threat ${met ? 'met' : ''}`);
-  box.append(element('b', '', `${threat.name}:`), ` ${threat.text(threat.who)} `,
+  box.append(...pictureOf(threat.id), element('b', '', `${threat.name}:`), ` ${threat.text(threat.who)} `,
     element('span', met ? 'win' : 'loss', met ? threat.answer(threat.counters(own)) : `${threat.missing} In a quick battle, only ${Math.round(threat.quick * 100)}% of your ATK counts.`));
   return [box];
 }
@@ -84,10 +85,11 @@ function chooseMoves(place, start) {
     const { text, cost } = SPECIALS[id], who = fighters().find(SPECIALS[id].has), dear = !!threat?.dearer?.includes(id);
     const b = button('', true, () => {
       if (picks.includes(id)) picks.splice(picks.indexOf(id), 1);
-      else if (picks.length < PICKS) picks.push(id);
+      else if (picks.length < PICKS) { picks.push(id); playSound('pick'); }
       draw();
     });
     const head = element('b', '', `${specialName(id, who)} ${'●'.repeat(cost + (dear ? 1 : 0))}`);
+    head.prepend(moveIcon(id));
     if (answers.includes(id)) head.append(element('span', 'counterTag', 'Counter'));
     if (dear) head.append(element('span', 'dearTag', 'Costs more'));
     b.append(head, element('span', '', text));
@@ -110,6 +112,7 @@ function chooseMoves(place, start) {
     game.picks[threat?.id || 'none'] = [...picks];
     unsaved = true;
     start(picks);
-  } }] });
+  } }, { label: 'Back', action: reopenFight }] });
+  playSound('picker');
   draw();
 }

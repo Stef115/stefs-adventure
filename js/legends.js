@@ -1,6 +1,6 @@
 // ---------- Legenden: 15 feste Persönlichkeiten mit eigenem Gesicht, Steckbrief und einer Fähigkeit, die sonst niemand hat ----------
 // game.legends[id] = { state, met, heard, beaten, back, person, at?, friend?, lostAtk?, seen? }
-//   state: 'away' gerade nirgends · 'here' irgendwo in diesem Meer zu treffen · 'crew' an Bord oder als Wache auf einer Insel · 'dead' für immer verloren
+//   state: 'away' gerade nirgends · 'here' irgendwo in diesem Meer zu treffen · 'crew' an Bord oder in einer Division · 'dead' für immer verloren
 //   back: Spielzeit in ms, bis sie wieder auftauchen darf · person: solange sie nicht zur Crew gehört, trägt legend = id
 //   at: ihre Insel [x, y]. Captains stehen stattdessen als ship.legend = id in game.ships, Treibende als Sichtung 'legend_<id>' in game.sightings.
 //   friend: war schon einmal an Bord und kommt ohne Bedingung zurück · seen: in diesem Auftritt schon angesprochen
@@ -9,7 +9,7 @@
 //   sea: ab diesem Gebiet, in späteren taucht sie auch noch auf · place: wo man sie trifft, siehe LEGEND_SPOTS
 //   atk ohne Haki, Frucht und Waffe · grit: im Kampf ist sie nie schwächer als dieser Anteil der eigenen Crew · mates: Leute auf ihrem Schiff
 //   joins: Bedingungen aus LEGEND_TERMS · gift: Fähigkeit im Kampf, siehe playRound (js/tactics.js). Alles andere hängt sich unten mit tune und on ein.
-const LEGENDS_ABOARD = 5;            // mehr passen nicht zusammen auf ein Schiff, weitere können Inseln bewachen
+const LEGENDS_ABOARD = 5;            // mehr passen nicht zusammen auf ein Schiff, weitere können in einer Division dienen
 const LEGEND_SEAS = ['ocean', 'grand', 'newWorld'];
 const LEGEND_MIN_ATK = [0, 70, 150]; // wer erst in einem späteren Meer auftaucht, hat mindestens so viel eigene ATK
 const LEGEND_BACK_MS = [150e3, 240e3], LEGEND_RETRY_MS = 6e3, LEGEND_LIFE_MS = 120e3;
@@ -17,7 +17,7 @@ const LEGEND_GROWTH = 1.1;           // nach jeder Niederlage kommt sie stärker
 const LEGEND_TOLL = .2;              // so viel Berry kostet eine Niederlage gegen sie, das Spiel ist danach nie vorbei
 const LEGEND_LOOT = { ocean: 2e6, grand: 12e6, newWorld: 40e6 };
 const RUMOUR_CHANCE = .35, RUMOUR_SURE = 3;
-const FREE_WINS = 3;                 // so oft muss man jemanden besiegen, dem sonst das Kopfgeld zu niedrig ist
+const FREE_WINS = 3;                 // so oft muss man jemanden besiegen, dem sonst der Rang zu niedrig ist
 
 const LEGENDS = {
   mirelle: { name: 'Mirelle Pocket', title: 'The Honest Thief', line: 'She always leaves a receipt.', she: true, sea: 0, place: 'shop', atk: 45, weapon: { name: 'Flintlock Pistol', atk: 15 }, grit: .65, joins: { beat: 2 },
@@ -27,32 +27,31 @@ const LEGENDS = {
   tansy: { name: 'Tansy Quill', title: 'The Mapmaker', line: 'Knows where you buried it.', she: true, sea: 0, place: 'island', from: 10, atk: 40, joins: { maps: 1 },
     gift: 'The Next X', text: 'Each treasure you dive for hides another map, up to three in a row.', hint: 'Only talks to sailors who have visited 10 islands.' },
   hachiro: { name: 'Hachiro Namida', title: 'The War Drum', line: 'You hear him before you lose.', sea: 0, place: 'ship', level: 1, mates: 3, atk: 50, haki: ['armament'], grit: .7, joins: { beat: 2 },
-    gift: 'Three-Beat', text: 'Use all three basic moves in three rounds to gain 2 spirit.', fight: { rhythm: true }, hint: 'A captain in the four oceans. Listen for the drums.' },
+    gift: 'Three-Beat', text: 'A basic move that differs from your last one hits 30% harder. Three different ones in a row give 2 spirit.', fight: { rhythm: true }, hint: 'A captain in the four oceans. Listen for the drums.' },
   odile: { name: 'Odile Crowe', title: 'The Quiet Bell', line: 'Left the marines without a word.', she: true, sea: 0, place: 'base', atk: 60, weapon: { name: 'Iron Sword', atk: 15 }, joins: { islands: 3 },
-    gift: 'Watch Bell', text: 'While she guards an island, your islands keep earning even under attack.', hint: 'Take a marine base, or rule four islands, and she will find you.' },
-  shiori: { name: 'Shiori Vale', title: 'Two Moves Ahead', line: 'She has already read this poster.', she: true, sea: 1, place: 'island', from: 5, atk: 75, haki: ['observation'], grit: .7, joins: { bounty: 60e6, rank: 1 },
+    gift: 'Watch Bell', text: 'While she serves in a Division, your islands keep earning even under attack, wherever it sails.', hint: 'Take a marine base, or rule four islands, and she will find you.' },
+  shiori: { name: 'Shiori Vale', title: 'Two Moves Ahead', line: 'She has already read this poster.', she: true, sea: 1, place: 'island', from: 5, atk: 75, haki: ['observation'], grit: .7, joins: { rank: 3 },
     gift: 'Second Sight', text: 'Your lookout also reports the round after this one.', fight: { foresight: true }, hint: 'Waits on the Grand Line, after your fifth island there.' },
   bram: { name: 'Bram Okoro', title: 'The Walking Anvil', line: 'Do not park next to him.', sea: 1, place: 'ship', level: 2, mates: 8, atk: 100, role: 'shipwright', haki: ['armament'], weapon: { name: 'War Hammer', atk: 50 }, grit: .75, joins: { beat: 2, ship: 2 },
     gift: 'Right of Way', text: 'Against a smaller ship, a lost boarding clash counts as a draw.', fight: { heavy: true }, hint: 'His Galleon blocks the way on the Grand Line.' },
-  fennick: { name: 'Fennick Loa', title: 'The Paper Fox', line: 'This may not be his face.', sea: 1, place: 'prisoner', atk: 80, fruit: 'paramecia', grit: .7, joins: { bounty: 80e6, rank: 1 },
+  fennick: { name: 'Fennick Loa', title: 'The Paper Fox', line: 'This may not be his face.', sea: 1, place: 'prisoner', atk: 80, fruit: 'paramecia', grit: .7, joins: { rank: 3 },
     gift: 'Wrong Poster', text: 'You can send marine hunters away for free, but the next ones come twice as fast.', hint: 'Sits in chains on a marine ship. Beat them on the Grand Line, hunters first.' },
   veshna: { name: 'Veshna Moor', title: 'The Bitter Cure', line: 'First dose free.', she: true, sea: 1, place: 'raft', atk: 70, role: 'doctor', haki: ['observation'], joins: { potions: 10 },
-    gift: 'Slow Poison', text: 'Win a clash with cover, and the enemy loses 5 health in each of the next three rounds.', fight: { poison: true }, hint: 'Drifts on a raft somewhere on the Grand Line.' },
+    gift: 'Slow Poison', text: `Win a clash with cover or brace for a huge attack, and the enemy loses ${POISON} health in each of the next three rounds.`, fight: { poison: true }, hint: 'Drifts on a raft somewhere on the Grand Line.' },
   tatsuo: { name: 'Tatsuo Ganseki', title: 'The Chained Giant', line: 'The chains are a courtesy.', sea: 1, place: 'base', atk: 110, haki: ['armament'], fruit: 'zoan', grit: .75, joins: { beat: 2 },
     gift: 'Return to Sender', text: 'Take cover against a huge attack, and he throws up to 15 damage back.', fight: { sender: true }, hint: 'Locked up in a marine base on the Grand Line. Owning four islands also gets you his attention.' },
   ilsabet: { name: 'Ilsabet Thorne', title: 'The Second Reader', line: 'Never loses the same fight twice.', she: true, sea: 2, place: 'stone', atk: 150, role: 'archaeologist', haki: ['observation'], weapon: { name: 'Dragon Bow', atk: 120 }, joins: { reds: 2 },
     gift: 'Bookmark', text: 'Once per enemy, you can fight again right after a retreat, and they only recover half of the damage you did.', hint: 'Comes to study any Poneglyph on your islands in the New World.' },
-  pema: { name: 'Pema Sundrop', title: 'The Last Supper', line: 'Nobody leaves hungry. Few leave.', she: true, sea: 2, place: 'own', atk: 170, role: 'cook', haki: ['armament'], grit: .8, joins: { islands: 5, bounty: 300e6, rank: 2 },
+  pema: { name: 'Pema Sundrop', title: 'The Last Supper', line: 'Nobody leaves hungry. Few leave.', she: true, sea: 2, place: 'own', atk: 170, role: 'cook', haki: ['armament'], grit: .8, joins: { islands: 5, rank: 5 },
     gift: 'Dish of the Day', text: 'Before a round-by-round fight, choose 1 extra spirit, a 10% sharper lookout, or 15 health when you first fall below half.', hint: 'Opens her kitchen on one of your islands in the New World.' },
   raizen: { name: 'Raizen Akatori', title: 'The Patient Blade', line: 'He is waiting for you to blink.', sea: 2, place: 'ship', level: 1, mates: 0, atk: 220, haki: ['armament', 'observation'], weapon: { name: 'Last Word', atk: 240, rare: true }, grit: .85, joins: { beat: 3 },
-    gift: 'Stillness', text: 'Every draw in a round-by-round fight counts as a clash you won.', fight: { stillness: true }, hint: 'Sails the New World all alone, and nobody stops him.' },
-  cassia: { name: 'Cassia Vorn', title: 'The Kingmaker', line: 'Four thrones. Her choice.', she: true, sea: 2, place: 'throne', atk: 160, haki: ['armament', 'observation', 'conqueror'], grit: .85, joins: { bounty: 500e6, rank: 2 },
+    gift: 'Stillness', text: 'The first draw in a round-by-round fight counts as a clash you won, and so does every second one after it.', fight: { stillness: true }, hint: 'Sails the New World all alone, and nobody stops him.' },
+  cassia: { name: 'Cassia Vorn', title: 'The Kingmaker', line: 'Four thrones. Her choice.', she: true, sea: 2, place: 'throne', atk: 160, haki: ['armament', 'observation', 'conqueror'], grit: .85, joins: { rank: 6 },
     gift: 'Chosen', text: 'After a masterful victory over pirates, pick one of them who joins for certain. Not Emperors or legends.', hint: 'Appears where an Emperor has fallen.' },
   sazan: { name: 'Sazan Yoruno', title: 'The Man from Yesterday', line: 'Wanted since next Tuesday.', sea: 2, place: 'ghost', level: 1, mates: 0, atk: 180, haki: ['observation'], fruit: 'paramecia', grit: .52, joins: { masterful: 2 },
     gift: 'Once More', text: 'Once per round-by-round fight, undo the last round and learn what they were up to.', fight: { rewind: true }, hint: 'Look for a ghost ship in the New World.' },
 };
 const LEGEND_IDS = Object.keys(LEGENDS);
-const LEGEND_RANKS = ['Rookie', 'Supernova', 'Warlord', 'Emperor'];
 const afloat = id => ['raft', 'ghost'].includes(LEGENDS[id].place);
 const visitedHere = () => game.islands.filter(i => i.visited && inMySea(i)).length;
 const freeSpot = i => !i.enemy && i.kind !== 'deep' && inMySea(i);
@@ -69,7 +68,7 @@ const LEGEND_SPOTS = {
 
 // ---------- Spielstand ----------
 const newLegendPerson = id => { const { name, atk, role = null, haki = [], fruit = null, weapon } = LEGENDS[id]; return { name, atk, role, haki: [...haki], fruit, ...(weapon && { weapon: { ...weapon } }), legend: id }; };
-const crewAndGuards = g => [...g.crew.members, ...g.islands.flatMap(i => i.own?.guards?.members || [])];
+const crewAndDivisions = g => [...g.crew.members, ...divisionPeople(g)];
 on('game', g => {
   g.legends ??= {};
   g.legendSea ??= null;
@@ -77,7 +76,7 @@ on('game', g => {
   for (const id of LEGEND_IDS) g.legends[id] ??= { state: 'away', met: false, heard: false, beaten: 0, back: afloat(id) ? randInt(60e3, 180e3) : 0, person: newLegendPerson(id) };
 });
 saveChecks.push((g, { num, list, text, person }) => {
-  const isLegend = id => Object.hasOwn(LEGENDS, id), members = crewAndGuards(g).filter(m => m.legend !== undefined);
+  const isLegend = id => Object.hasOwn(LEGENDS, id), members = crewAndDivisions(g).filter(m => m.legend !== undefined);
   return !!g.legends && LEGEND_IDS.every(id => {
     const r = g.legends[id], mine = members.filter(m => m.legend === id).length, ships = g.ships.filter(s => s.legend === id).length;
     return !!r && ['away', 'here', 'crew', 'dead'].includes(r.state) && num(r.beaten) && Number.isFinite(r.back) && mine === (r.state === 'crew' ? 1 : 0) && ships <= (r.state === 'here' ? 1 : 0)
@@ -209,15 +208,12 @@ const LEGEND_TERMS = {
   potions: n => [game.potions >= n, `Give away ${n} potions (you have ${game.potions})`],
   islands: n => [myTerritories().length >= n, `Rule ${n} islands in this sea (${Math.min(n, myTerritories().length)} of ${n})`],
   reds: n => [redsRead() >= n, `Read ${n} red Poneglyphs (${Math.min(n, redsRead())} of ${n})`],
-  bounty(n, id, r) {
-    const { rank } = LEGENDS[id].joins, titles = game.rank === undefined ? '' : `Be ${rank === 1 ? 'a' : 'at least a'} ${LEGEND_RANKS[rank]}, or have`;
-    return [(game.rank || 0) >= rank || captainBounty() >= n || r.beaten >= FREE_WINS,
-      `${titles || 'Have'} a bounty of ${n.toLocaleString('en-US')} (yours: ${captainBounty().toLocaleString('en-US')}), or beat ${pronoun(id).them} ${FREE_WINS} times (${Math.min(FREE_WINS, r.beaten)} of ${FREE_WINS})`];
-  },
+  rank: (n, id, r) => [Math.max(game.rank, rankFor(captainBounty())) >= n || r.beaten >= FREE_WINS,
+    `Be ${rankTitle(n)}, with a bounty of ${plainNumber(RANKS[n].from)} (yours: ${plainNumber(captainBounty())}), or beat ${pronoun(id).them} ${FREE_WINS} times (${Math.min(FREE_WINS, r.beaten)} of ${FREE_WINS})`],
 };
-const legendTerms = id => game.legends[id].friend ? [] : Object.entries(LEGENDS[id].joins).filter(([term]) => term !== 'rank').map(([term, n]) => LEGEND_TERMS[term](n, id, game.legends[id]));
+const legendTerms = id => game.legends[id].friend ? [] : Object.entries(LEGENDS[id].joins).map(([term, n]) => LEGEND_TERMS[term](n, id, game.legends[id]));
 const termsMet = id => legendTerms(id).every(([met]) => met);
-const isDuelist = id => { const { joins } = LEGENDS[id]; return !!(joins.beat || joins.masterful || joins.bounty); };
+const isDuelist = id => { const { joins } = LEGENDS[id]; return !!(joins.beat || joins.masterful || joins.rank); };
 function termList(id) {
   const list = element('ul', 'legendTerms'), terms = legendTerms(id);
   if (!terms.length) list.append(element('li', 'done', 'An old friend. Joins you without any conditions.'));
@@ -229,7 +225,7 @@ const giftLine = (id, named = false) => { const line = element('p', 'legendGift'
 // ---------- Begegnung ----------
 const meetingPerson = id => legendShip(id)?.crew[0] || game.legends[id].person;
 // Was gerade im Weg steht, oder ''
-const boardingProblem = () => legendsAboard() >= LEGENDS_ABOARD ? `${LEGENDS_ABOARD} legends are aboard, and no ship holds more. Leave one as a guard on an island first.` : crewIsFull() ? 'Your crew is full. Make room first.' : '';
+const boardingProblem = () => legendsAboard() >= LEGENDS_ABOARD ? `${LEGENDS_ABOARD} legends are aboard, and no ship holds more. Send one to a Division or let one go first.` : crewIsFull() ? 'Your crew is full. Make room first.' : '';
 function noteMeeting(id) {
   const r = game.legends[id];
   r.seen = r.heard = true;
@@ -242,6 +238,7 @@ function meetLegend(id) {
   const r = game.legends[id], { place } = LEGENDS[id], ship = legendShip(id), first = !r.met, ready = termsMet(id), problem = boardingProblem(), duel = isDuelist(id) && !ready, can = canRematch(ship || r);
   if (!['here', 'away'].includes(r.state)) return;
   releaseKeys();
+  reopenFight = () => meetLegend(id);
   noteMeeting(id);
   playSound(first ? 'magic' : 'spot');
   const foe = duel ? legendFoe(id) : null, chance = foe && Math.round(battleChance(foe) * 100), who = pronoun(id), facts = element('div', 'legendFacts');
@@ -260,7 +257,7 @@ function meetLegend(id) {
   });
 }
 function legendPoster(id) {
-  const r = game.legends[id], person = r.state === 'crew' ? crewAndGuards(game).find(m => m.legend === id) : r.state === 'dead' ? newLegendPerson(id) : meetingPerson(id);
+  const r = game.legends[id], person = r.state === 'crew' ? crewAndDivisions(game).find(m => m.legend === id) : r.state === 'dead' ? newLegendPerson(id) : meetingPerson(id);
   return posterView(person);
 }
 function legendAbout(id) {
@@ -305,7 +302,7 @@ function joinLegend(id) {
   playSound('win');
   const view = element('div');
   view.append(legendPoster(id), giftLine(id));
-  if (id === 'odile') view.append(element('p', 'fresh', 'Leave her as a guard on one of your islands, and it works.'));
+  if (id === 'odile') view.append(element('p', 'fresh', 'Send her to a Division, and it works.'));
   ask({ title: `${LEGENDS[id].name} joins your crew!`, content: view, buttons: [{ label: 'Set sail together' }] });
 }
 
@@ -358,6 +355,19 @@ on('retreat', ({ place, enemy }) => {
   if (!ship && !r.at) hideLegend(place.legend);
 });
 
+// Wer die Seite im Kampf schließt, hat sich zurückgezogen. Ein Schiff findet js/tactics.js selbst, alle anderen stehen in keiner Liste.
+on('leftFight', name => {
+  const id = LEGEND_IDS.find(id => name === LEGENDS[id].name || name === `Crew of ${LEGENDS[id].name}`), r = game.legends[id], lost = Math.floor(game.berry * RETREAT_COST);
+  if (!r) return;
+  r.lostAtk = fullCrewAtk();
+  if (legendShip(id)) return;
+  game.berry -= lost;
+  if (!r.at) hideLegend(id);
+  unsaved = true;
+  updateHud();
+  showToast(`You left in the middle of a fight, so it counts as a retreat.${lost ? ` It cost you ${formatBerry(lost)}.` : ''}`, 7000);
+});
+
 // Wer wo aufs Treffen wartet: das Fenster geht auf, sobald kein anderes mehr offen ist
 let legendWaiting = null;
 on('start', () => { legendWaiting = null; });
@@ -390,7 +400,7 @@ on('win', ({ place, enemy, marine, defended, view }) => {
 });
 on('tick', passed => { const r = game.legends.fennick; if (r.state === 'away' && r.back > 0 && !r.friend) r.back -= passed; });
 on('idle', () => {
-  if (!legendWaiting) return;
+  if (!legendWaiting || $('dialog').open) return;
   const id = legendWaiting, here = placeUnderShip();
   legendWaiting = null;
   if (game.legends[id].state === 'here' ? here && legendIsland(id) === here && !here.enemy : LEGENDS[id].place === 'prisoner') meetLegend(id);
@@ -411,26 +421,15 @@ tune('askToDemote', (handled, member) => {
   });
   return true;
 });
-function sendAhead(member, back) {
-  dropWeapon(member);
-  delete member.lesson;
-  Object.assign(game.legends[member.legend], { state: 'away', friend: true, back, person: member });
-}
 function partFrom(member) {
   game.crew.members = game.crew.members.filter(m => m !== member);
-  sendAhead(member, randInt(...LEGEND_BACK_MS));
+  dropWeapon(member);
+  delete member.lesson;
+  Object.assign(game.legends[member.legend], { state: 'away', friend: true, back: randInt(...LEGEND_BACK_MS), person: member });
   showToast(`${member.name} waves goodbye.`);
   afterDeal();
 }
 tune('mayBoard', (may, member) => may && (!member.legend || legendsAboard() < LEGENDS_ABOARD));
-// Beim Verlassen eines Meeres kommen Legenden zuerst an Bord. Für wen kein Platz ist, der wartet im nächsten Meer.
-tune('leavingGuards', guards => guards.filter(member => {
-  if (!member.legend) return true;
-  if (!crewIsFull() && legendsAboard() < LEGENDS_ABOARD) game.crew.members.push(member);
-  else sendAhead(member, 20e3);
-  return false;
-}));
-tune('territoryWarning', text => myTerritories().some(i => i.own.guards.members.some(m => m.legend)) ? `${text} Legends without a place on your ship wait for you in the next sea.` : text);
 // Die einzige Ausnahme ist angekündigt: wenn Veshna der einzige Doctor ist und keine 10 Potions da sind
 tune('lossWarning', (text, place) => {
   const doctors = game.crew.members.filter(m => m.role === 'doctor');
@@ -466,8 +465,8 @@ on('treasure', (map, extras) => {
   game.maps.push(next);
   extras.push(`a map to the next X near ${next.from}, thanks to Tansy Quill`);
 });
-// Odile wirkt nur als Wache
-const bellRings = () => myTerritories().some(i => i.own.guards.members.some(m => m.legend === 'odile'));
+// Odile wirkt nur in einer Division, dafür auch, wenn diese gerade unterwegs ist
+const bellRings = () => divisionPeople(game).some(m => m.legend === 'odile');
 tune('earnsUnderAttack', earns => earns || bellRings());
 tune('service', (content, service) => service === 'territory' && bellRings() ? [...content, element('p', 'fresh', 'Odile Crowe keeps the bell: your islands earn even under attack.')] : content);
 // Fennick
@@ -514,7 +513,7 @@ tune('fight', (setup, place) => {
   return { ...setup, gifts, foeHealth: enemy.health ?? 100 };
 });
 const FIGHT_NOTES = {
-  unsinkable: 'Barnaby Rusk refuses to sink: you hold on with 1 health!', rhythm: 'Three-Beat! Hachiro Namida drums up 2 spirit.', heavy: 'Bram Okoro does not move an inch: only a draw.',
+  unsinkable: 'Barnaby Rusk refuses to sink: you hold on with 1 health!', rhythm: 'Three-Beat! Hachiro Namida drums up 2 spirit.', beat: 'The drums carry your attack.', heavy: 'Bram Okoro does not move an inch: only a draw.',
   stillness: 'Raizen Akatori turns the draw into a clash you won!', poisoned: 'Veshna Moor poisons their water.', poison: `The poison takes ${POISON} health.`,
   sender: 'Tatsuo Ganseki throws some of it back!', snack: 'Pema Sundrop serves dumplings: +15 health.',
 };
@@ -554,27 +553,31 @@ tune('personName', (cell, { legend }) => {
   cell.querySelector('.role').before(tag);
   return cell;
 });
-const legendBox = element('div', 'legendBox');
-$('rooms').before(legendBox);
+const legendTitle = element('summary'), legendAlbum = element('div', 'legendBox');
+legendTitle.id = 'legendsTitle';
+{
+  const part = element('details');
+  part.append(legendTitle, legendAlbum);
+  $('rooms').before(part);
+}
 on('crewWindow', () => {
-  const met = LEGEND_IDS.filter(id => game.legends[id].met).length, deal = element('div', 'deal');
-  deal.append(button(`Album: ${met} of ${LEGEND_IDS.length} met`, true, showAlbum));
-  legendBox.replaceChildren(element('div', 'label', `Legends aboard: ${legendsAboard()} of ${LEGENDS_ABOARD}`), ...game.crew.members.filter(m => m.legend).map(m => giftLine(m.legend, true)), deal);
-  game.crew.members.forEach((member, n) => { if (member.legend) $('crewMembers').children[n].querySelector('.demote').textContent = 'Let go'; });
+  const met = LEGEND_IDS.filter(id => game.legends[id].met).length;
+  legendTitle.textContent = `Legends (${met} of ${LEGEND_IDS.length} met)`;
+  legendAlbum.replaceChildren(element('p', 'label', `Aboard: ${legendsAboard()} of ${LEGENDS_ABOARD}. Click somebody to learn more.`), ...game.crew.members.filter(m => m.legend).map(m => giftLine(m.legend, true)), albumPages());
+  for (const row of $('crewMembers').children) if (row.member.legend) row.querySelector('.demote').textContent = 'Let go';
 });
 
 // ---------- Album ----------
 const LEGEND_SEA_NAMES = ['The four oceans', 'Grand Line', 'New World'];
 function legendState(id) {
   const r = game.legends[id], { she } = LEGENDS[id];
-  if (r.state === 'crew') return legendAboard(id) ? 'In your crew' : 'Guards one of your islands';
+  if (r.state === 'crew') return legendAboard(id) ? 'In your crew' : `Serves in your ${divisionName(game.divisions.find(d => d.members.some(m => m.legend === id)))}`;
   if (r.state === 'dead') return she ? 'Gave her life for you' : 'Gave his life for you';
   if (!r.met) return r.state === 'here' && r.heard ? `Seen ${legendPlace(id)}` : LEGENDS[id].hint;
   if (r.state === 'here') return `Now ${legendPlace(id)}`;
   return LEGENDS[id].place === 'prisoner' && !r.friend ? 'Caught by the marines again. Beat their ships.' : 'Away for now, but sure to turn up again.';
 }
-function showAlbum() {
-  releaseKeys();
+function albumPages() {
   const book = element('div', 'album'), area = Math.max(0, legendArea());
   LEGEND_SEA_NAMES.forEach((sea, n) => {
     const grid = element('div', 'albumGrid');
@@ -587,8 +590,7 @@ function showAlbum() {
     }));
     book.append(element('h3', '', sea), grid);
   });
-  const met = LEGEND_IDS.filter(id => game.legends[id].met).length, mine = LEGEND_IDS.filter(id => game.legends[id].state === 'crew').length;
-  ask({ title: 'Album of legends', text: `Met: ${met} of ${LEGEND_IDS.length}. Yours: ${mine}. Click somebody to learn more.`, content: book, buttons: [{ label: 'Close' }] });
+  return book;
 }
 function showLegend(id) {
   const r = game.legends[id], view = element('div', 'legendMeet'), facts = element('div', 'legendFacts');
@@ -598,7 +600,7 @@ function showLegend(id) {
   if (!r.met && LEGENDS[id].sea < legendArea()) facts.append(element('p', '', 'You missed this one, but legends travel. They turn up again in later seas, and stronger.'));
   if (r.met) facts.append(...(r.state === 'crew' || r.state === 'dead' ? [giftLine(id)] : legendAbout(id)));
   view.append(facts);
-  ask({ title: r.met ? LEGENDS[id].name : r.heard ? LEGENDS[id].title : 'Unknown legend', content: view, buttons: [{ label: 'Back to the album', action: showAlbum }, { label: 'Close' }] });
+  ask({ title: r.met ? LEGENDS[id].name : r.heard ? LEGENDS[id].title : 'Unknown legend', content: view, buttons: [{ label: 'Close' }] });
 }
 
 // ---------- Karte: goldene Flagge mit Stern ----------
@@ -627,84 +629,81 @@ on('drawMini', (g, now) => {
 });
 
 // ---------- Gesichter ----------
-// Eigene, feinere Porträts (32 x 36) mit festem Aussehen: hair [dunkel, hell], cut = Frisur, top = Kopfbedeckung, more = Besonderheiten
+// Gemalt mit den Bausteinen aus js/portraits.js, aber jedes mit festem Aussehen, goldenem Saum am Mantel und eigenen Besonderheiten.
+// hair, coat, shirt = [Farbe, hell, dunkel] · hat: Schlüssel aus HATS oder 'hood' · mouth: smile, grin, calm oder none · extra malt zuletzt
 const LEGEND_LOOKS = {
-  mirelle: { skin: 4, hair: ['#c8558c', '#f59ac4'], cut: 'long', top: 'bandana', more: ['earring', 'smile'], cloth: ['#2f5a58', '#4f8a80'], eyes: '#2f7a4a', sky: '#e8c9a0' },
-  barnaby: { skin: 1, hair: ['#cfd6de', '#ffffff'], cut: 'short', more: ['beard', 'patch'], cloth: ['#2c4a7a', '#4a70a8'], eyes: '#2a5a9a', sky: '#9cc8dc' },
-  tansy: { skin: 0, hair: ['#2f8a5a', '#62c48c'], cut: 'long', more: ['glasses', 'smile'], cloth: ['#a8733c', '#d29a5a'], eyes: '#5a3820', sky: '#d7dfc4' },
-  hachiro: { skin: 2, hair: ['#d9601a', '#ffa04a'], cut: 'spikes', more: ['paint'], cloth: ['#7a1f24', '#a83a34'], eyes: '#241a28', sky: '#f0c08a' },
-  odile: { skin: 4, hair: ['#1f1a28', '#3c3448'], cut: 'long', top: 'hood', more: ['scar'], cloth: ['#28304a', '#46527a'], eyes: '#5a6a8a', sky: '#8a9ab0' },
-  shiori: { skin: 4, hair: ['#c4cede', '#ffffff'], cut: 'long', more: ['blank'], cloth: ['#4a3a78', '#7462aa'], eyes: '#dfeaf6', sky: '#b9b4dc' },
-  bram: { skin: 3, hair: ['#1c161c', '#3a2e34'], cut: 'short', top: 'helmet', more: ['beard'], cloth: ['#b06a1c', '#dc9438'], eyes: '#241a28', sky: '#c9b48a' },
-  fennick: { skin: 0, hair: ['#a8301c', '#e25a34'], cut: 'spikes', top: 'fox', cloth: ['#e8dcc4', '#ffffff'], eyes: '#c07a10', sky: '#e8b8a0' },
-  veshna: { skin: 1, hair: ['#5e3494', '#9466cc'], cut: 'long', top: 'doctor', more: ['mask'], cloth: ['#dfe5ec', '#ffffff'], eyes: '#5a8a2a', sky: '#b4d8b0' },
-  tatsuo: { skin: 2, hair: ['#2b2430', '#51435c'], cut: 'topknot', more: ['scar', 'collar', 'brows'], cloth: ['#4a4a40', '#6c6c5c'], eyes: '#7a3a1c', sky: '#a8a090' },
-  ilsabet: { skin: 0, hair: ['#d0a030', '#ffdc78'], cut: 'long', top: 'fedora', more: ['monocle'], cloth: ['#3c5a3c', '#5c845c'], eyes: '#2a5a9a', sky: '#d9c79a' },
-  pema: { skin: 1, hair: ['#d6d9e0', '#ffffff'], cut: 'bun', top: 'cook', more: ['wrinkles', 'smile'], cloth: ['#dfe5ec', '#ffffff'], eyes: '#5a3820', sky: '#f2cc8a' },
-  raizen: { skin: 1, hair: ['#1c181e', '#3c3440'], cut: 'tail', top: 'straw', more: ['goatee'], cloth: ['#26364a', '#40587a'], eyes: '#241a28', sky: '#d88a72' },
-  cassia: { skin: 4, hair: ['#6a3aa8', '#a878e0'], cut: 'long', top: 'tiara', more: ['smile'], cloth: ['#8a1c3a', '#c04462'], eyes: '#a3262e', sky: '#e8c04a' },
-  sazan: { skin: 4, hair: ['#cbd4e2', '#ffffff'], cut: 'spikes', more: ['twocolor', 'brows'], cloth: ['#1e2438', '#3c486c'], eyes: '#2a7ac8', sky: '#8fc8c0' },
+  mirelle: { skin: 4, hair: ['#d96aa0', '#f9a8cc', '#a0446f'], cut: 'wavy', jaw: 'fine', hat: 'bandana', scarf: ['#d23b30', '#f06a5a', '#9a241c'], coat: ['#2f5a58', '#4f8a80', '#1c3a3a'], shirt: ['#f1e8d0', '#ffffff', '#c9bc98'], eyes: '#2f9a5a', mouth: 'smile',
+    extra({ p, both }) { both(GOLD, 6, 19, 2, 1); both(GOLD, 5, 20, 1, 3); both(GOLD, 8, 20, 1, 3); both(GOLD, 6, 23, 2, 1); p('#f8f0e0', 19, 28, 6, 8); p('#a99c80', 20, 30, 4); p('#a99c80', 20, 32, 3); p('#d8322a', 22, 34, 2); } },      // Quittung in der Tasche
+  barnaby: { skin: 1, hair: ['#dfe3ec', '#ffffff', '#a9b1c2'], cut: 'slick', jaw: 'broad', coat: ['#2c4a7a', '#4a70a8', '#1a2e50'], shirt: ['#e8e2d2', '#ffffff', '#b8b09c'], eyes: '#2a5a9a', mouth: 'none',
+    extra({ p, rows }) { rows(OUTLINE, 19, [8, 9, 9, 9, 8, 8, 7, 6, 4]); rows('#dfe3ec', 19, [7, 8, 8, 8, 7, 7, 6, 4]); p('#ffffff', 9, 20, 3, 4); p('#a9b1c2', 20, 21, 3, 3); p('#a9b1c2', 14, 24, 4, 1); p(OUTLINE, 12, 21, 8, 2); p('#c86a5a', 13, 21, 6);
+      p(OUTLINE, 8, 12, 16, 1); p(OUTLINE, 17, 13, 6, 6); p('#3a3040', 18, 14, 4, 3); for (const y of [30, 33]) p('#2f64b0', 8, y, 16); p('#d9482c', 11, 27, 10, 3); p('#fff6e0', 11, 28, 10); } },      // Rettungsring um den Hals
+  tansy: { skin: 0, hair: ['#2f8a5a', '#5ec48a', '#1c5c3a'], cut: 'buns', jaw: 'fine', coat: ['#a8733c', '#d29a5a', '#6e4822'], shirt: ['#3c5a7a', '#5a80a8', '#27405a'], eyes: '#5a3820', mouth: 'smile',
+    extra({ p, both }) { both('#c08a2c', 9, 13, 6, 1); both('#c08a2c', 9, 18, 6, 1); both('#c08a2c', 9, 13, 1, 6); both('#c08a2c', 14, 13, 1, 6); p('#c08a2c', 15, 15, 2); both('rgba(220, 244, 255, .3)', 10, 14, 4, 4);
+      p(OUTLINE, 1, 25, 11, 11); p('#f1dfb4', 2, 26, 9, 10); p('#c9a468', 2, 26, 9); p('#3f7f9c', 3, 29, 3, 2); p('#a8733c', 6, 31); p('#a8733c', 5, 33); for (const [x, y] of [[8, 30], [10, 30], [9, 31], [8, 32], [10, 32]]) p('#d8322a', x, y); } },      // Karte mit X
+  hachiro: { skin: 2, hair: ['#d9702a', '#fba45c', '#a54c14'], cut: 'spikes', jaw: 'square', coat: ['#7a1f24', '#a83a34', '#4e1216'], shirt: ['#e8b83e', '#ffe89a', '#9a6a18'], eyes: '#3a2a20', brow: 'angry', mouth: 'grin',
+    extra({ p, both }) { both('#ffffff', 9, 18, 3); both('#d8261c', 9, 19, 3, 2); p('#d8261c', 15, 10, 2, 5); for (const [x, y] of [[23, 24]]) { p(OUTLINE, x - 1, y, 10, 12); p('#8c1f1a', x, y + 1, 8, 10); p('#f1e8d0', x, y + 1, 8, 3); p(GOLD, x, y + 4, 8); for (const n of [0, 3, 6]) p(GOLD, x + n, y + 7, 2, 2); } } },      // Trommel
+  odile: { skin: 4, hair: ['#2b2430', '#4d4258', '#17121b'], cut: 'long', jaw: 'fine', hat: 'hood', coat: ['#28304a', '#46527a', '#151a2c'], shirt: ['#c4ccd6', '#eef4fa', '#8c98a8'], eyes: '#5a6a9a', mouth: 'calm',
+    extra({ p }) { p('#b04a40', 20, 11, 1, 10); p('#e89080', 21, 12, 1, 8); p(OUTLINE, 13, 27, 6, 7); p(GOLD, 14, 28, 4, 4); p(GOLD_LIGHT, 14, 28, 1, 4); p(GOLD_DARK, 13, 32, 6); p(OUTLINE, 15, 33, 2); } },      // Glocke
+  shiori: { skin: 4, hair: ['#cdd6e8', '#ffffff', '#97a3c0'], cut: 'long', jaw: 'fine', coat: ['#4a3a78', '#7462aa', '#2e2350'], shirt: ['#f8f0e0', '#ffffff', '#cbbfa4'], eyes: '#ffffff', mouth: 'calm',
+    extra({ p, both, rows }) { both('#eefcff', 11, 15, 3, 3); both('#9ad8f0', 12, 16); p(OUTLINE, 14, 8, 4, 5); p('#5fd8f0', 15, 9, 2, 3); p('#ffffff', 15, 9); rows('#5c6aa8', 32, [9, 9]); p(GOLD, 14, 32, 4, 2); } },
+  bram: { skin: 3, hair: ['#2b2430', '#4d4258', '#17121b'], cut: 'short', jaw: 'broad', hat: 'shipwright', coat: ['#5c6878', '#8c98a8', '#3a4452'], shirt: ['#b06a1c', '#dc9438', '#74430e'], eyes: '#3a2a20', brow: 'angry', mouth: 'none',
+    extra({ p, both, rows }) { rows(OUTLINE, 19, [8, 9, 9, 9, 8, 7, 5]); rows('#2b2430', 19, [7, 8, 8, 8, 7, 6]); p('#4d4258', 9, 20, 2, 3); p('#8a3a34', 13, 21, 6); both(OUTLINE, 0, 25, 10, 7); both('#8c98a8', 0, 26, 9, 5); both('#dfe6ee', 0, 26, 9, 1); both('#4d5666', 3, 28, 2, 2); both('#4d5666', 7, 28, 1, 2); } },      // Amboss-Schultern
+  fennick: { skin: 0, hair: ['#b8402c', '#e2705a', '#862818'], cut: 'spikes', jaw: 'long', coat: ['#e8dcc4', '#ffffff', '#b8a888'], shirt: ['#b8402c', '#e2705a', '#862818'], eyes: '#d88a10', mouth: 'smile',
+    extra({ p }) {                     // Papiermaske, halb zur Seite geschoben
+      for (const x of [5, 16]) { p(OUTLINE, x, 0, 7, 7); p('#ffffff', x + 1, 1, 5, 6); p('#e2502c', x + 2, 2, 2, 4); }
+      p(OUTLINE, 5, 5, 18, 9); p(OUTLINE, 6, 13, 9, 7); p(OUTLINE, 7, 19, 6, 2); p('#ffffff', 6, 6, 16, 7); p('#ffffff', 7, 13, 7, 6); p('#ffffff', 8, 19, 4); p('#d8ccc0', 20, 7, 2, 6); p('#d8ccc0', 13, 13, 1, 6);
+      p('#e2502c', 13, 5, 2, 6); p('#e2502c', 6, 8, 3, 1); p('#e2502c', 19, 8, 3, 1); p(OUTLINE, 9, 14, 4, 1); p(OUTLINE, 8, 13, 1, 1); p(OUTLINE, 8, 18, 3, 2); p('#e2502c', 7, 16, 2); } },
+  veshna: { skin: 1, hair: ['#7a4bb8', '#a981e6', '#54308a'], cut: 'wavy', jaw: 'fine', hat: 'doctor', coat: ['#dfe5ec', '#ffffff', '#a9b6c4'], shirt: ['#3f6a34', '#5c9a4a', '#284622'], eyes: '#5aa82a', brow: 'angry', mouth: 'none',
+    extra({ p, rows }) { rows(OUTLINE, 18, [8, 8, 8, 8, 7, 5, 3]); rows('#e8f0ee', 18, [7, 7, 7, 7, 6, 4]); p('#b4c8c4', 10, 20, 12); p('#b4c8c4', 11, 22, 10); p(OUTLINE, 22, 24, 7, 11); p('#d8eef8', 24, 25, 3, 3); p('#6ad03a', 23, 28, 5, 6); p('#c8ff8a', 23, 28, 2, 3); p('#2a5a1a', 25, 31, 2, 2); } },      // Giftfläschchen
+  tatsuo: { skin: 2, hair: ['#2b2430', '#4d4258', '#17121b'], cut: 'knot', jaw: 'broad', coat: ['#4a4a40', '#6c6c5c', '#2c2c26'], shirt: ['#c98a5b', '#dea678', '#a56a40'], eyes: '#c04a1c', brow: 'angry', mouth: 'calm',
+    extra({ p, both }) { p('#b04a40', 12, 19, 8); for (const x of [13, 16, 19]) p('#b04a40', x, 18, 1, 3); p(OUTLINE, 7, 24, 18, 5); p('#8c98a8', 8, 25, 16, 3); p('#dfe6ee', 8, 25, 16); p('#4d5666', 15, 26, 2, 2); for (const [x, y] of [[4, 28], [6, 31], [9, 33]]) { both(OUTLINE, x, y, 5, 4); both('#aab6c4', x + 1, y + 1, 3, 2); both(OUTLINE, x + 2, y + 1, 1, 1); } } },
+  ilsabet: { skin: 0, hair: ['#d9a63a', '#f6d674', '#a97a1e'], cut: 'long', jaw: 'fine', hat: 'archaeologist', coat: ['#3c5a3c', '#5c845c', '#253a26'], shirt: ['#f1e8d0', '#ffffff', '#c9bc98'], eyes: '#2a5a9a', mouth: 'calm',
+    extra({ p }) { p(GOLD, 17, 13, 6); p(GOLD, 17, 18, 6); p(GOLD, 17, 13, 1, 6); p(GOLD, 22, 13, 1, 6); p('rgba(220, 244, 255, .35)', 18, 14, 4, 4); for (let y = 19; y < 29; y += 2) p(GOLD, 23, y); p(OUTLINE, 1, 26, 11, 10); p('#8c1f1a', 2, 27, 9, 9); p('#d8322a', 2, 27, 9); p('#f1dfb4', 10, 28, 1, 8); p(GOLD, 4, 30, 4, 3); } },      // Buch
+  pema: { skin: 1, hair: ['#dfe3ec', '#ffffff', '#a9b1c2'], cut: 'side', jaw: 'round', hat: 'cook', coat: ['#e6ebf1', '#ffffff', '#b8c2ce'], shirt: ['#d8322a', '#ff7a6a', '#8c1f1a'], eyes: '#5a3820', mouth: 'smile',
+    extra({ p, both }) { both(SKINS[1][1], 9, 19, 2); both(SKINS[1][1], 12, 19, 1, 2); p(SKINS[1][1], 12, 11, 8); p(OUTLINE, 21, 28, 11, 8); p('#4d5666', 22, 30, 10, 6); p('#8c98a8', 22, 29, 10, 1); p('#f0a030', 23, 28, 7, 1); p('#ffe07a', 25, 28, 2); for (const [x, y] of [[24, 24], [27, 22], [25, 20]]) p('rgba(255, 255, 255, .6)', x, y, 2, 2); } },      // dampfender Topf
+  raizen: { skin: 1, hair: ['#2b2430', '#4d4258', '#17121b'], cut: 'tail', jaw: 'long', hat: 'straw', coat: ['#26364a', '#40587a', '#162232'], shirt: ['#3a3c48', '#585b6a', '#24252e'], eyes: '#3a2a20', brow: 'calm', mouth: 'calm',
+    extra({ p, both }) { p('rgba(20, 10, 20, .32)', 9, 10, 14, 4); both(OUTLINE, 11, 16, 3, 1); p('#2b2430', 12, 20, 8); p('#2b2430', 13, 23, 6, 3); p('#4d4258', 14, 23, 1, 3); p('#2b2430', 15, 26, 2, 3); for (let n = 0; n < 7; n++) p('#a8b4c8', 20 - n, 28 + n, 2); } },
+  cassia: { skin: 4, hair: ['#7a4bb8', '#a981e6', '#54308a'], cut: 'wavy', jaw: 'fine', coat: ['#8a1c3a', '#c04462', '#5a0e24'], shirt: ['#2a2430', '#4d4258', '#17121b'], eyes: '#c0262e', mouth: 'smile',
+    extra({ p, both, rows }) { rows(OUTLINE, 5, [8, 9, 9, 9]); rows(GOLD, 6, [8, 8]); p(GOLD_LIGHT, 8, 6, 9); both(OUTLINE, 8, 2, 4, 4); both(GOLD, 9, 3, 2, 4); p(OUTLINE, 13, 0, 6, 6); p(GOLD, 14, 1, 4, 6); p(GOLD_LIGHT, 14, 1, 1, 5); p('#e0305a', 15, 3, 2, 3); both('#5ff5ff', 11, 6, 2, 1);
+      for (let n = 0; n < 8; n++) { both(OUTLINE, 2 + n, 24 + n % 2, 2, 5); both(n % 2 ? '#f4ecdc' : '#cbbb9c', 2 + n, 25 + n % 2, 2, 3); } p(GOLD, 14, 28, 4, 2); p('#e0305a', 15, 30, 2, 2); } },
+  sazan: { skin: 4, hair: ['#cdd6e8', '#ffffff', '#97a3c0'], cut: 'spikes', jaw: 'long', coat: ['#1e2438', '#3c486c', '#10141f'], shirt: ['#2f7f80', '#58b8b0', '#1c5052'], eyes: '#2a7ac8', brow: 'calm', mouth: 'grin',
+    extra({ p }) { p('#f0a010', 18, 15, 2, 3); p('#140e18', 18, 16); p('#8a3fd0', 9, 18, 1, 3); p('#c48aff', 10, 19, 1, 3); p(GOLD, 9, 27, 1, 3); p(OUTLINE, 5, 28, 9, 8); p(OUTLINE, 6, 27, 7, 10); p(GOLD, 6, 28, 7, 8); p('#fff6e0', 7, 29, 5, 6); p(OUTLINE, 9, 30, 1, 3); p(OUTLINE, 7, 32, 3, 1); } },      // Uhr, die rückwärts geht
 };
-function drawLegend({ skin, hair: [hair, light], cut, top, more = [], cloth: [cloth, bright], eyes, sky }) {
-  const O = OUTLINE, [face, dark] = SKINS[skin], has = name => more.includes(name);
+function drawLegend(id) {
+  const { skin, hair, cut, jaw, hat, scarf, coat, shirt, eyes, brow, mouth, extra } = LEGEND_LOOKS[id], { haki = [], fruit, weapon, she } = LEGENDS[id], [face, dark, light] = SKINS[skin], style = HAIR_CUTS[cut], [h, hl, hd] = hair;
   return sprite(p => {
-    // gefüllte Form aus Zeilen: [x, y, Breite, Höhe], mit Umriss
-    const shape = (color, rows) => { for (const [x, y, w, h = 1] of rows) p(O, x - 1, y - 1, w + 2, h + 2); for (const [x, y, w, h = 1] of rows) p(color, x, y, w, h); };
-    const deep = top === 'hood';
-    if (deep) shape(cloth, [[8, 3, 16, 2], [6, 5, 20, 3], [5, 8, 22, 20]]);
-    if (cut === 'long' && !deep) { shape(hair, [[7, 8, 18, 4], [5, 11, 22, 19]]); p(light, 6, 12, 1, 16); p(light, 25, 14, 1, 12); }
-    if (cut === 'tail') { shape(hair, [[23, 10, 4, 4], [25, 13, 4, 14], [24, 26, 3, 4]]); p(light, 27, 14, 1, 11); }
-    if (cut === 'topknot') { shape(hair, [[13, 0, 6, 5], [14, 4, 4, 4]]); p(light, 14, 1, 2, 3); p('#d23b30', 13, 5, 6, 1); }
-    if (cut === 'bun' && top !== 'cook') shape(hair, [[12, 0, 8, 6]]);
-    // Schultern
-    shape(cloth, [[9, 27, 14, 2], [5, 29, 22, 2], [3, 31, 26, 5]]);
-    p(bright, 5, 29, 4, 1); p(bright, 3, 31, 3, 2); p(dark, 12, 26, 8, 3); p(O, 15, 31, 1, 5); p(bright, 11, 29, 3); p(bright, 18, 29, 3);
+    const b = brush(p), { both, rows } = b, hooded = hat === 'hood', senses = haki.includes('observation');
+    if (haki.includes('conqueror')) drawBolts(p, seeded(5), ['#2a0410', '#d8203a', '#ffb0b8']);
+    if (fruit === 'paramecia') for (const [x, y] of [[1, 9], [26, 14], [27, 3], [0, 18]]) { p('#c48aff', x + 1, y, 3); p('#c48aff', x, y + 1, 1, 3); p('#8a3fd0', x + 4, y + 1, 1, 3); p('#8a3fd0', x + 1, y + 4, 3); }
+    if (weapon) drawCarried(p, weapon);
+    if (hooded) { shape(b, coat[2], 3, [6, 9, 11, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12]); rows(coat[0], 4, [7, 9, 10, 11, 11]); }
+    else style.back?.(b, hair);
+    // Mantel mit goldenem Saum, darunter das Hemd
+    shape(b, coat[2], 26, [9, 13, 15, 15, 15, 15, 15, 15, 15, 15]); rows(coat[0], 26, [9, 13, 14, 14, 14, 14, 14, 14, 14, 14]); p(coat[1], 3, 28, 4, 8);
+    p(OUTLINE, 11, 22, 10, 6); p(dark, 12, 22, 8, 6);
+    shape(b, shirt[0], 27, [5, 8, 8, 8, 8, 8, 8, 8, 8]); p(shirt[1], 9, 29, 3, 7); p(shirt[2], 15, 29, 1, 7); both(GOLD, 7, 28, 1, 8); p(GOLD_LIGHT, 7, 28, 1, 3);
+    if (haki.includes('armament')) drawFist(p, 0, 22);
     // Kopf
-    shape(face, [[9, 8, 14, 16], [8, 11, 16, 11], [7, 16, 18, 4], [11, 24, 10, 1]]);
-    p(dark, 22, 10, 1, 13); p(dark, 23, 12, 1, 9); p(dark, 11, 24, 10); p(dark, 10, 23, 2); p(dark, 7, 18, 1, 2); p(dark, 24, 17, 1, 3);
-    // Augen, Brauen, Nase, Mund
-    for (const [x, side] of [[10, 0], [18, 1]]) {
-      const iris = has('twocolor') && side ? '#d89a1c' : eyes;
-      p(O, x, 14, 5); p('#ffffff', x, 15, 5, 3);
-      if (has('blank')) { p('#d5e2f2', x + 1, 15, 3, 3); p('#aebfd8', x + 1, 17, 3); } else { p(iris, x + 1 + (side ? 0 : 1), 15, 2, 3); p('#0e0a12', x + (side ? 1 : 2), 16, 1, 1); p('#ffffff', x + 1 + (side ? 0 : 1), 15); }
-      p(hair, x, has('brows') ? 11 : 12, 5, has('brows') ? 2 : 1);
-    }
-    p(dark, 15, 18, 2, 2); p(dark, 14, 19);
-    p('#8a3a34', 13, 22, 6); if (has('smile')) { p('#8a3a34', 12, 21); p('#8a3a34', 19, 21); p('#f0a890', 9, 19, 2); p('#f0a890', 21, 19, 2); }
-    if (has('wrinkles')) { p(dark, 9, 19, 2); p(dark, 21, 19, 2); p(dark, 12, 20, 1, 2); p(dark, 19, 20, 1, 2); p(dark, 12, 10, 8); }
-    if (has('beard')) { shape(hair, [[9, 20, 14, 4], [10, 24, 12, 3], [12, 27, 8, 2]]); p(face, 12, 19, 8, 1); p(light, 11, 21, 3, 4); p(light, 17, 22, 2, 5); p('#8a3a34', 14, 22, 4); p(hair, 11, 20, 10); }
-    if (has('goatee')) { p(hair, 11, 21, 10); p(hair, 13, 24, 6, 3); p(hair, 14, 27, 4, 2); p(light, 14, 24, 1, 3); }
-    if (has('scar')) { p('#b04a40', 20, 10, 1, 4); p('#b04a40', 21, 14, 1, 5); p('#e08a78', 19, 10, 1, 3); }
-    if (has('paint')) { p('#ffffff', 8, 19, 4, 1); p('#d8261c', 8, 20, 4, 2); p('#ffffff', 20, 19, 4, 1); p('#d8261c', 20, 20, 4, 2); p('#d8261c', 15, 8, 2, 6); }
-    // Haare vorne
-    shape(hair, [[10, 4, 12, 3], [8, 6, 16, 3]]); p(hair, 7, 9, 3, 5); p(hair, 22, 9, 3, 5); p(light, 11, 5, 6, 1); p(light, 9, 7, 4, 1);
-    if (cut === 'long') { p(hair, 9, 9, 7, 2); p(hair, 9, 11, 3); p(light, 10, 8, 4); p(hair, 7, 13, 2, 9); p(hair, 23, 13, 2, 9); }
-    if (cut === 'spikes' && top !== 'hood') { for (const [x, y, h] of [[6, 4, 6], [10, 1, 6], [15, 0, 6], [20, 1, 6], [24, 4, 6]]) { p(O, x - 1, y, 4, h); p(hair, x, y + 1, 2, h); p(light, x, y + 1, 1, h - 2); } p(hair, 8, 7, 16, 3); for (const x of [9, 13, 17, 21]) p(hair, x, 10, 2, 2); }
-    // Kopfbedeckungen
-    if (top === 'bandana') { shape('#d23b30', [[9, 3, 14, 3], [7, 6, 18, 4], [25, 9, 4, 2], [27, 11, 2, 4]]); p('#f06a5a', 10, 4, 7, 1); for (const [x, y] of [[11, 7], [16, 5], [20, 8]]) p('#ffe0d8', x, y, 2, 2); }
-    if (deep) { p(cloth, 7, 5, 18, 3); p(cloth, 6, 8, 3, 18); p(cloth, 23, 8, 3, 18); p(bright, 8, 5, 8, 1); p(bright, 6, 9, 1, 12); p(hair, 9, 8, 14, 3); p(hair, 9, 11, 2, 9); p(hair, 21, 11, 2, 5); p('#ffd13c', 15, 30, 2, 3); }
-    if (top === 'helmet') { shape('#f0b820', [[11, 0, 10, 2], [8, 2, 16, 3], [7, 5, 18, 3], [5, 8, 22, 2]]); p('#ffe680', 10, 2, 5, 2); p('#ffeea0', 15, 0, 2, 8); p('#c08a10', 5, 9, 22); }
-    if (top === 'doctor') { shape('#ffffff', [[9, 1, 14, 5], [8, 5, 16, 4]]); p('#cdd8e4', 8, 8, 16); p('#e03434', 15, 2, 2, 5); p('#e03434', 13, 3, 6, 2); }
-    if (top === 'fedora') { shape('#9a6a3a', [[10, 0, 12, 7], [3, 7, 26, 2]]); p('#bd8a52', 11, 1, 4, 3); p('#4a2c17', 10, 5, 12, 2); p('#d8322a', 20, 1, 2, 5); }
-    if (top === 'cook') { shape('#ffffff', [[7, 0, 18, 5], [10, 4, 12, 5]]); p('#d8dde4', 12, 1, 1, 6); p('#d8dde4', 18, 1, 1, 6); p('#c4ccd6', 10, 8, 12); p(hair, 7, 9, 3, 6); p(hair, 22, 9, 3, 6); }
-    if (top === 'straw') { shape('#d9a63a', [[11, 0, 10, 2], [7, 2, 18, 3], [1, 5, 30, 4]]); p('#f6d678', 9, 2, 6, 1); for (let x = 2; x < 30; x += 4) p('#a8741c', x, 6 + x % 3, 2, 1); p('#7a5216', 1, 8, 30); p('rgba(20, 10, 20, .28)', 8, 10, 16, 3); }
-    if (top === 'tiara') { p(O, 8, 6, 16, 3); p('#ffd13c', 9, 7, 14, 1); for (const [x, h] of [[10, 2], [15, 5], [21, 2]]) { p(O, x - 1, 6 - h, 4, h + 1); p('#ffe680', x, 7 - h, 2, h); } p('#e0305a', 15, 4, 2, 2); p('#4ad0ff', 10, 6, 1, 1); p('#4ad0ff', 22, 6, 1, 1); }
-    if (top === 'fox') {                     // Papiermaske, halb zur Seite geschoben
-      for (const x of [6, 19]) { p(O, x, 0, 8, 8); p('#ffffff', x + 1, 1, 6, 7); p('#e2502c', x + 2, 2, 3, 4); }
-      shape('#ffffff', [[6, 6, 20, 9], [8, 15, 13, 3], [11, 18, 8, 2]]); p('#e2502c', 6, 7, 2, 5); p('#e2502c', 24, 7, 2, 5); p('#e2502c', 15, 6, 2, 5);
-      p(O, 9, 11, 5, 2); p(O, 18, 11, 5, 2); p(O, 8, 10); p(O, 23, 10); p(O, 14, 17, 3, 2); p('#d8ccc0', 20, 15, 3, 1);
-    }
-    if (has('mask')) { shape('#e8f0ee', [[8, 18, 16, 6], [11, 24, 10, 1]]); p('#b4c8c4', 9, 20, 14); p('#b4c8c4', 9, 22, 14); p('#e8f0ee', 7, 17, 1, 2); }
-    if (has('patch')) { p(O, 7, 10, 18, 1); p(O, 17, 11, 1, 2); p(O, 17, 13, 7, 5); p(O, 18, 18, 5, 1); p('#3c3448', 18, 14, 2, 1); }
-    if (has('glasses')) for (const x of [9, 17]) { p('#c08a2c', x, 13, 7); p('#c08a2c', x, 18, 7); p('#c08a2c', x, 13, 1, 6); p('#c08a2c', x + 6, 13, 1, 6); p('rgba(220, 244, 255, .35)', x + 1, 14, 5, 4); }
-    if (has('monocle')) { p('#ffd13c', 17, 13, 7); p('#ffd13c', 17, 19, 7); p('#ffd13c', 16, 14, 1, 5); p('#ffd13c', 24, 14, 1, 5); p('rgba(220, 244, 255, .4)', 17, 14, 7, 5); for (let y = 20; y < 30; y += 2) p('#ffd13c', 24, y); }
-    if (has('earring')) { p('#ffd13c', 6, 20, 2, 1); p('#ffd13c', 5, 21, 1, 3); p('#ffd13c', 8, 21, 1, 3); p('#ffd13c', 6, 24, 2, 1); }
-    if (has('collar')) { shape('#8c98a8', [[9, 26, 14, 3]]); p('#d8e2ec', 10, 26, 8, 1); for (const [x, y] of [[8, 30], [6, 33], [23, 30], [25, 33]]) { p(O, x - 1, y - 1, 4, 4); p('#aab6c4', x, y, 2, 2); } }
-  }, 32, 36);
+    if (!hooded) { both(OUTLINE, 6, 14, 3, 6); both(face, 7, 15, 2, 4); both(dark, 7, 17, 1, 2); }
+    shape(b, face, FACE_Y, JAWS[jaw]);
+    JAWS[jaw].forEach((half, r) => { p(dark, 16 + half - (r > 10 ? 3 : 2), FACE_Y + r, r > 10 ? 3 : 2); if (r > JAWS[jaw].length - 3) p(dark, 16 - half, FACE_Y + r, half * 2); });
+    p(light, 10, 13, 2, 3); p(dark, 10, 12, 12);
+    if (she) both('#f08a80', 10, 19, 2);
+    both('#ffffff', 11, 15, 3, 3); both(eyes, 12, 15, 2, 3); both('#140e18', 13, 16); both('#ffffff', 12, 15); both(OUTLINE, 10, 14, 4); if (she) both(OUTLINE, 10, 15);
+    if (senses) { both('rgba(60, 230, 255, .55)', 8, 15, 2, 2); both('rgba(140, 250, 255, .5)', 11, 18, 3); }
+    if (brow === 'angry') { both(hd, 10, 12, 3, 2); both(hd, 12, 13, 3); } else both(hd, 10, 13, 4);
+    p(dark, 15, 17, 2, 2); p(dark, 14, 19, 4); p(light, 15, 17, 1, 2);
+    if (mouth === 'smile') { p(she ? '#c23a4a' : '#7a2f2a', 13, 21, 6); p('#7a2f2a', 12, 20); p('#7a2f2a', 19, 20); } else if (mouth === 'grin') { p(OUTLINE, 12, 21, 8, 3); p('#ffffff', 13, 21, 6, 2); p('#c8d0d8', 15, 21, 1, 2); p('#c8d0d8', 17, 21, 1, 2); } else if (mouth === 'calm') p(she ? '#c23a4a' : '#8a3a34', 14, 21, 4);
+    // Haare und Hut
+    if (hooded) { rows(coat[0], 6, [9, 9, 9]); rows(h, 9, [7, 6]); p(hl, 10, 9, 5); both(h, 9, 11, 2, 7); both(coat[0], 5, 9, 3, 15); p(coat[1], 5, 9, 1, 12); p(coat[1], 9, 6, 6); }
+    else if (hat) { p(h, 8, 10, 2, 6); p(h, 22, 10, 2, 6); p(hl, 8, 10, 1, 4); if (style.back && cut !== 'tail') both(h, 7, 12, 2, 10); HATS[hat](b, 3, scarf); }
+    else style.front(b, hair);
+    extra?.(b);
+  }, PORTRAIT_W, PORTRAIT_H);
 }
 const legendArts = new Map();
 function legendArt(id) {
-  if (!legendArts.has(id)) legendArts.set(id, drawLegend(LEGEND_LOOKS[id]));
+  if (!legendArts.has(id)) legendArts.set(id, drawLegend(id));
   return legendArts.get(id);
 }
 tune('portraitArt', (art, name) => { const id = LEGEND_IDS.find(id => LEGENDS[id].name === name); return id ? legendArt(id) : art; });
@@ -712,6 +711,6 @@ function legendShadow(id) {
   const shadow = copyCanvas(legendArt(id), 'portrait shadow'), g = shadow.getContext('2d');
   g.globalCompositeOperation = 'source-in';
   g.fillStyle = '#0b1626';
-  g.fillRect(0, 0, 32, 36);
+  g.fillRect(0, 0, PORTRAIT_W, PORTRAIT_H);
   return shadow;
 }

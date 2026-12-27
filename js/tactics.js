@@ -19,7 +19,8 @@ const SPECIAL_EDGE = .06;            // je mitgenommenem besonderen Zug, denn de
 const LOOKOUT = .55, OBSERVATION = .7;      // so oft hat der Ausguck recht, mit Observation Haki öfter
 const SPIRIT_START = 1, SPIRIT_MAX = 4;
 const CHARGE_ROUNDS = [3, 7, 11];    // in diesen Runden holen starke Captains zu einem großen Schlag aus
-const SENDER_MAX = 15, POISON = 5, POISON_ROUNDS = 3, UNSINKABLE_FROM = 20;        // Grenzen für die Gaben der Legenden
+const SENDER_MAX = 15, POISON = 9, POISON_ROUNDS = 3, UNSINKABLE_FROM = 20, RHYTHM_POWER = 1.3;      // Zahlen für die Gaben der Legenden
+const GIFT_EDGE = .02;               // je weiterer Gabe nach der ersten, sonst wären viele zusammen zu stark
 const RETREAT_COST = .2;             // Anteil des Geldes, den man beim Rückzug über Bord wirft
 const MASTERFUL = 60, MASTERFUL_GAIN = 1.25;       // wer mit so viel Kraft gewinnt, lernt mehr
 
@@ -48,7 +49,7 @@ const EMPEROR_QUIRKS = [
 // threat: Eigenheit des Gegners aus THREATS (js/threats.js) · broken: für den ganzen Kampf aufgehoben · opened: nur für den nächsten Angriff
 // gifts: was besondere Leute an Bord im Kampf bewirken, siehe LEGENDS (js/legends.js) und playRound · foeHealth: mit so viel fängt der Gegner an
 function newFight({ ours, theirs, love, charger = null, quirk = {}, observation = false, specials = 0, threat = null, gifts = {}, foeHealth = 100 }) {
-  const fight = { gifts, later: null, past: null, rhythm: [], poison: 0, saved: false, fed: false, us: 100, foe: foeHealth, round: 0, spirit: SPIRIT_START + (gifts.spirit || 0), next: 1, used: [], power: (ours / theirs) ** POWER_EXPONENT, love: quirk.love || love, charger, quirk, observation, threat, broken: false, opened: false, edge: FOE_EDGE * (1 + SPECIAL_EDGE * specials) };
+  const fight = { gifts, later: null, past: null, rhythm: [], still: false, poison: 0, saved: false, fed: false, us: 100, foe: foeHealth, round: 0, spirit: SPIRIT_START + (gifts.spirit || 0), next: 1, used: [], power: (ours / theirs) ** POWER_EXPONENT, love: quirk.love || love, charger, quirk, observation, threat, broken: false, opened: false, edge: FOE_EDGE * (1 + SPECIAL_EDGE * specials) * (1 + GIFT_EDGE * Math.max(0, Object.keys(gifts).length - 1)) };
   planRound(fight);
   return fight;
 }
@@ -73,15 +74,16 @@ function playRound(fight, move) {
   if (gifts.rewind) fight.past = { ...fight, past: null, used: [...fight.used] };
   const special = SPECIALS[move], { quirk, threat } = fight, soft = !special && isSoft(fight), luck = () => ROUND_LUCK[0] + (ROUND_LUCK[1] - ROUND_LUCK[0]) * Math.random();
   let result = special ? 'special' : fight.charging ? (move === 'cover' ? 'braced' : 'charge') : MOVES[move].beats === fight.plan ? 'win' : MOVES[fight.plan].beats === move ? 'lose' : 'tie';
-  if (gifts.heavy && result === 'lose' && move === 'board') { result = 'tie'; notes.push('heavy'); }
-  if (gifts.stillness && result === 'tie') { result = 'win'; notes.push('stillness'); }
+  if (gifts.stillness && result === 'tie' && (fight.still = !fight.still)) { result = 'win'; notes.push('stillness'); }
+  if (gifts.heavy && result === 'lose' && move === 'board') { result = 'tie'; notes.push('heavy'); }      // danach, sonst würde Raizen auch daraus einen Sieg machen
   let [deal, take] = special ? [special.deal, special.take] : CLASH[result];
   if (special && fight.charging && take > 0) take *= 1.5;
   if (special) { fight.spirit -= specialCost(fight, move); fight.used.push(move); }
   else if (result === 'win' || result === 'braced') fight.spirit = Math.min(SPIRIT_MAX, fight.spirit + 1);
-  if (gifts.rhythm) {
-    fight.rhythm = special ? [] : [...fight.rhythm, move].slice(-3);
-    if (new Set(fight.rhythm).size === 3) { fight.rhythm = []; fight.spirit = Math.min(SPIRIT_MAX, fight.spirit + 2); notes.push('rhythm'); }
+  if (gifts.rhythm && !special) {      // jeder Wechsel trifft härter, drei verschiedene hintereinander geben Spirit
+    if (fight.rhythm.length && fight.rhythm.at(-1) !== move) { deal *= RHYTHM_POWER; notes.push('beat'); }
+    fight.rhythm = [...fight.rhythm, move].slice(-3);
+    if (new Set(fight.rhythm).size === 3) { fight.rhythm = [move]; fight.spirit = Math.min(SPIRIT_MAX, fight.spirit + 2); notes.push('rhythm'); }
   }
   if (deal >= .45) { deal *= fight.next; fight.next = 1; fight.opened = false; }      // die Verstärkung wartet auf einen echten Angriff
   if (soft) deal *= 1 - threat.soft;
@@ -95,7 +97,7 @@ function playRound(fight, move) {
   let healed = Math.min(100 - fight.us, special?.heal || 0);
   if (gifts.sender && result === 'braced') { dealt += Math.min(SENDER_MAX, Math.round(ROUND_DAMAGE * CLASH.charge[1] * foePower / fight.power * luck() / 2)); notes.push('sender'); }
   if (fight.poison) { fight.poison--; dealt += POISON; notes.push('poison'); }
-  if (gifts.poison && result === 'win' && move === 'cover') { fight.poison = POISON_ROUNDS; notes.push('poisoned'); }
+  if (gifts.poison && move === 'cover' && ['win', 'braced'].includes(result)) { fight.poison = POISON_ROUNDS; notes.push('poisoned'); }
   fight.foe = Math.max(0, fight.foe - dealt);
   // Wer den Gegner in derselben Runde besiegt, geht selbst nicht mehr unter
   const before = fight.us;
@@ -143,7 +145,7 @@ function commandBattle(place, picks) {
     return { side, fill, value };
   });
   view.append(scene.canvas, bars, ...(fight.threat ? [threat] : []), report, lookout, moves, specials, foot);
-  report.textContent = `Cannons beat boarding, boarding beats cover, cover beats cannons.${fight.quirk.text ? ` ${captain.name}: ${fight.quirk.text}` : ''}`;
+  report.textContent = `${place.plans ? 'Cannons beat ramming, boarding beats diving, cover beats spitting.' : 'Cannons beat boarding, boarding beats cover, cover beats cannons.'}${fight.quirk.text ? ` ${captain.name}: ${fight.quirk.text}` : ''}`;
   report.setAttribute('role', 'status');
 
   // Szene: läuft durch, solange das Fenster diesen Kampf zeigt
@@ -155,7 +157,8 @@ function commandBattle(place, picks) {
     const t = calm ? .3 : clock(), come = calm ? 1 : 1 - (1 - Math.min(1, t / .25)) ** 2;
     const age = action ? (t - action.at) / action.length : 1, lunge = age < 1 ? Math.sin(Math.max(0, age) * Math.PI) : 0;
     const end = over ? Math.min(1, calm ? 1 : (t - over.at) / .3) : 0;
-    scene.paint(t, { come, end, won: over?.won, shots: action?.shots || [], ourPush: action?.ourPush ? lunge * 34 : 0, foePush: action?.foePush ? lunge * 34 : 0 });
+    scene.paint(t, { come, end, won: over?.won, shots: action?.shots || [], ourPush: action?.ourPush ? lunge * 34 : 0, foePush: action?.foePush ? lunge * 34 : 0,
+      foeDive: action?.foeDive ? lunge * .55 : 0, effect: action?.effect, effectAge: !action ? 1 : calm ? .5 : (t - action.at) / action.effect.length, foeState: { calmed: !!fight.threat?.soft && !isSoft(fight), charging: fight.charging && !busy && !over } });
     drawFloats(t);
     if (over && end >= 1) { over.done = true; over.finish(); return; }
     requestAnimationFrame(frame);
@@ -180,11 +183,12 @@ function commandBattle(place, picks) {
     if (busy || over) return;
     busy = true;
     lastMove = Math.max(0, MOVE_LIST.indexOf(move));
-    const r = playRound(fight, move), t = clock(), special = SPECIALS[move], ourShots = move === 'cannons' || special?.deal > .5, foeShots = r.plan === 'cannons' || r.charging;
+    const soft = isSoft(fight), r = playRound(fight, move), t = clock(), special = SPECIALS[move], ourShots = move === 'cannons', foeShots = r.plan === 'cannons' && !r.charging;
     const volley = (ours, count, hits) => Array.from({ length: count }, (_, n) => ({ at: t + .02 + n * .035 + (ours ? 0 : .02), ours, miss: n >= hits }));
     action = {
-      at: t, length: .3, ourPush: move === 'board', foePush: r.plan === 'board' && !r.charging && place.crew,
-      shots: [...(ourShots ? volley(true, 4, r.dealt > ROUND_DAMAGE ? 4 : r.dealt > 8 ? 2 : 1) : []), ...(foeShots && r.taken ? volley(false, r.charging ? 6 : 4, r.taken > ROUND_DAMAGE ? 4 : 2) : [])],
+      at: t, length: .3, ourPush: move === 'board' || move === 'zoan', foePush: r.plan === 'board' && !r.charging && place.crew, foeDive: !!place.art && r.plan === 'cover' && !r.charging,
+      effect: roundEffect(r, special && crew.find(special.has), { place, soft, threat: fight.threat }),
+      shots: [...(special?.deal > .5 ? [{ at: t + .13, ours: true, unseen: true }] : []), ...(r.charging && r.taken ? [{ at: t + .06, ours: false, unseen: true }] : []), ...(ourShots ? volley(true, 4, r.dealt > ROUND_DAMAGE ? 4 : r.dealt > 8 ? 2 : 1) : []), ...(foeShots && r.taken ? volley(false, 4, r.taken > ROUND_DAMAGE ? 4 : 2) : [])],
     };
     const float = (text, x, color) => floats.push({ at: t + .1, text, x, color });
     if (r.dealt) float(`-${r.dealt}`, 296, '#ffe14d');
@@ -197,12 +201,12 @@ function commandBattle(place, picks) {
     const wait = calm ? 0 : fight.us && fight.foe ? 520 : 900;
     setTimeout(() => {
       busy = false;
+      if (fight.us && fight.foe && fight.charging) playSound('gather');
       if (fight.us && fight.foe) return draw(true);
       finish(!fight.foe);
     }, wait);
   }
   function finish(won) {
-    delete game.fighting;
     over = { won, at: clock(), finish: () => {
       const masterful = won && fight.us >= MASTERFUL;
       for (const box of [threat, report, lookout, moves, specials, foot]) box.remove();
@@ -242,6 +246,7 @@ function commandBattle(place, picks) {
       const calmed = fight.threat.soft && !isSoft(fight);
       threat.className = `threatNow ${calmed ? 'win' : ''}`;
       threat.textContent = `${fight.threat.name}: ${calmed ? (fight.broken ? 'broken! Your attacks hit with full force.' : 'open! Your next attack hits with full force.') : fight.threat.short}`;
+      threat.prepend(...pictureOf(fight.threat.id));
     }
     const playing = !busy && !over && fight.us > 0 && fight.foe > 0;
     if (!busy) {
@@ -251,7 +256,8 @@ function commandBattle(place, picks) {
     }
     moves.replaceChildren(...MOVE_LIST.map((move, n) => {
       const b = button('', playing, () => act(move));
-      b.append(element('b', '', MOVES[move].name), element('span', '', MOVES[move].text));
+      b.append(titled(moveIcon(move), element('b', '', MOVES[move].name)),
+        element('span', '', place.plans ? `${move === 'cannons' ? 'beat' : 'beats'} ${place.plans[MOVES[move].beats][2]}` : MOVES[move].text));
       b.title = `Key ${n + 1}`;
       return b;
     }));
@@ -260,6 +266,7 @@ function commandBattle(place, picks) {
       ...own.map(({ id, who }) => {
         const { text } = SPECIALS[id], cost = specialCost(fight, id), used = fight.used.includes(id);
         const b = button(`${specialName(id, who)} ${'●'.repeat(cost)}`, playing && !used && fight.spirit >= cost, () => act(id));
+        b.prepend(moveIcon(id));
         b.title = `${who.name}: ${text}`;
         if (used) b.classList.add('used');
         return b;
@@ -286,26 +293,31 @@ function commandBattle(place, picks) {
 on('start', () => {
   if (!game.fighting) return;
   const place = [...game.ships, ...game.islands].find(p => piratesAt(p)?.name === game.fighting), lost = Math.floor(game.berry * RETREAT_COST);
+  emit('leftFight', game.fighting);
   delete game.fighting;
   if (!place) return;
   game.berry -= lost;
   piratesAt(place).berry += lost;
   if (!place.own) piratesAt(place).lostAtk = fullCrewAtk();
   if (place.hunter) removeShip(place);
+  if (shownPlace) showPlace(shownPlace);      // das Fenster links war schon offen und kennt den Rückzug noch nicht
   updateHud();
   showToast(`You left in the middle of a fight, so it counts as a retreat.${lost ? ` It cost you ${formatBerry(lost)}.` : ''}`, 7000);
 });
 let commandKeys = null;              // Tasten 1 bis 3, auch wenn gerade kein Knopf den Fokus hat
 addEventListener('keydown', e => commandKeys?.(e));
+// Wer Enter gedrückt hält, soll sich nicht durch alle Fenster und einen ganzen Kampf klicken
+$('dialog').addEventListener('keydown', e => { if (e.repeat && e.key === 'Enter') e.preventDefault(); });
 
-// plans: eigene Worte für die Züge von Gegnern, die kein Schiff haben: { zug: ['wird es tun', 'hat es getan'] }
+// plans: eigene Worte für die Züge von Gegnern, die kein Schiff haben: { zug: ['wird es tun', 'hat es getan', 'das Tun'] }
 function describeRound({ result, move, plan, taken, charging }, captain, plans) {
   const theirs = plans ? plans[plan][1] : { cannons: 'fired their cannons', board: 'tried to board you', cover: 'took cover' }[plan];
   if (result === 'special') return `${SPECIALS[move].text}${charging && taken ? ` ${captain.name} strikes back hard!` : ''}`;
   if (result === 'charge') return `${captain.name} lands a crushing blow!`;
   if (result === 'braced') return `You braced yourselves, and ${captain.name}'s huge attack did little harm.`;
-  if (result === 'tie') return `Both of you ${{ cannons: 'fired their cannons', board: 'tried to board', cover: 'took cover' }[move]}. Nobody has the upper hand.`;
-  const won = { cannons: 'Your cannons caught them in the open!', board: 'You stormed their deck!', cover: 'Their shots hit nothing, and you fired back!' }[move];
-  const lost = { cannons: 'your cannons hit nothing but wood.', board: 'they shot at you on your way over!', cover: 'they overran you!' }[move];
+  const ours = { cannons: 'fired your cannons', board: 'tried to board', cover: 'took cover' }[move];
+  if (result === 'tie') return `${plans || plan !== move ? `They ${theirs} while you ${ours}` : `Both of you ${ours}`}. Nobody has the upper hand.`;
+  const won = { cannons: 'Your cannons caught them in the open!', board: plans ? 'You jumped on their back!' : 'You stormed their deck!', cover: 'Their shots hit nothing, and you fired back!' }[move];
+  const lost = { cannons: `your cannons hit nothing but ${plans ? 'water' : 'wood'}.`, board: plans ? 'it swept your boats away!' : 'they shot at you on your way over!', cover: 'they overran you!' }[move];
   return result === 'win' ? `They ${theirs}. ${won}` : `They ${theirs}: ${lost}`;
 }

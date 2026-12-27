@@ -384,6 +384,103 @@ const SOUNDS = {
     heldTone(soundBus, t, { note: 60 + shift, length: .5, volume: .022, type: 'flute', attack: .15, release: .4 });
   },
 
+  // Besondere Züge, je Schlüssel aus SPECIALS. Was hier fehlt, klingt wie special.
+  conqueror(t) {                       // ein tiefer Druck, der über das Wasser rollt
+    tone(soundBus, t, { freq: 78, to: 34, length: 1.1, volume: .16, type: 'sine', attack: .05 });
+    noise(t, { freq: 160, to: 420, length: .9, volume: .08, attack: .25 });
+    brass(t + .05, [38, 45, 50], .9, .022);
+    for (const at of [.12, .34]) noise(t + at, { freq: 1500, to: 500, length: .12, volume: .03, attack: .01, type: 'bandpass', q: 2 });
+  },
+  armament(t) {                        // Faust holt aus und trifft wie Eisen
+    noise(t, { freq: 300, to: 900, length: .3, volume: .05, attack: .22, type: 'bandpass' });
+    thump(t + .34, .15);
+    tone(soundBus, t + .34, { freq: 196, to: 150, length: .4, volume: .06, type: 'sine', attack: .004 });
+    bellTone(t + .345, 57, .5, .03);
+  },
+  logia(t) {                           // Rauschen, das aufsteigt und hinüberweht
+    noise(t, { freq: 340, to: 1500, length: .55, volume: .09, attack: .3, type: 'bandpass' });
+    noise(t + .45, { freq: 1100, to: 220, length: .7, volume: .1, attack: .05 });
+    [62, 69].forEach((note, n) => heldTone(soundBus, t + n * .06, { note, length: .5, volume: .016, type: 'flute', attack: .2, release: .4, slide: -200 }));
+  },
+  zoan(t) {                            // Knurren, Galopp, Krallen
+    const throat = filterTo('lowpass', 520, 1.4), v = roughly(.08);
+    tone(throat, t, { freq: 92 * v, to: 66 * v, length: .5, volume: .12, type: 'sawtooth', attack: .1 });
+    for (const at of [.1, .2, .3]) thump(t + at, .09);
+    for (const at of [.4, .46, .52]) noise(t + at, { freq: 1900, to: 900, length: .1, volume: .045, attack: .01, type: 'bandpass', q: 1.4 });
+  },
+  paramecia(t) {                       // verdrehte Spieluhr
+    [74, 80, 73, 79].forEach((note, n) => bellTone(t + n * .1, note, .5, .022));
+    heldTone(soundBus, t, { note: 62, length: .7, volume: .025, type: 'sine', attack: .1, release: .3, vibrato: 60, slide: 300 });
+  },
+  weapon(t) {                          // gezogene Klinge, dann ein langer Schnitt
+    bladeSound(t, .024);
+    noise(t + .16, { freq: 700, to: 2300, length: .28, volume: .06, attack: .16, type: 'bandpass', q: 1.2 });
+    thump(t + .46, .16);
+    bellTone(t + .46, 81, .9, .02);
+  },
+  shipwright(t) {                      // vier Hammerschläge auf Eisen
+    for (const at of [0, .13, .26, .42]) { tone(soundBus, t + at, { freq: 190 * roughly(.05), to: 130, length: .12, volume: .09, attack: .004 }); bellTone(t + at, 64, .16, .02); }
+  },
+  archaeologist(t) {                   // drei leise Töne suchen, einer findet
+    const shift = musicShift();
+    [69, 72, 76].forEach((note, n) => pluck(t + n * .1, note + shift, .2, .028));
+    bellTone(t + .34, 84 + shift, .7, .032);
+  },
+  // Ein starker Gegner holt zum großen Schlag aus
+  gather(t) {
+    tone(soundBus, t, { freq: 58, to: 104, length: 1, volume: .08, type: 'sine', attack: .6 });
+    noise(t, { freq: 180, to: 700, length: .95, volume: .035, attack: .7, type: 'bandpass' });
+  },
+
+  // Neue Räume, Kaiser und Erben: alle kurz und leise
+  threat(t) {                          // Eigenheit eines Gegners: zwei tiefe Saiten und ein ferner Gong
+    pluckString(soundBus, t, 45, .4, .08);
+    pluckString(soundBus, t + .16, 46, .7, .08);
+    bellTone(t + .16, 58, 1, .018);
+  },
+  picker(t) {                          // Karten werden aufgefächert
+    for (let n = 0; n < 3; n++) noise(t + n * .07, { freq: 1300 + n * 160, to: 800, length: .08, volume: .035, attack: .02, type: 'bandpass' });
+    pluck(t + .2, 67 + musicShift(), .3, .02);
+  },
+  pick: t => pluck(t, pick([72, 74, 76]) + musicShift(), .18, .022),
+  build(t) {                           // Säge, zwei Hammerschläge, fertig
+    for (const at of [0, .16]) noise(t + at, { freq: 900, to: 1300, length: .13, volume: .03, attack: .05, type: 'bandpass', q: 2 });
+    for (const at of [.36, .52]) { tone(soundBus, t + at, { freq: 210 * roughly(.05), to: 120, length: .12, volume: .09, attack: .004 }); noise(t + at, { freq: 900, length: .05, volume: .05, attack: .003, type: 'bandpass' }); }
+    const shift = musicShift();
+    [60, 64, 67].forEach((note, n) => pluckString(soundBus, t + .7 + n * .05, note + shift, .7, .06));
+  },
+  trained(t) {                         // Gong im Dojo, danach steigt eine Flöte auf
+    const shift = musicShift();
+    thump(t, .08);
+    bellTone(t, 50 + shift, 1.5, .05);
+    [67, 69, 72, 76].forEach((note, n) => heldTone(soundBus, t + .2 + n * .12, { note: note + shift, length: n === 3 ? .45 : .1, volume: .032, type: 'flute', attack: .03, release: .2, vibrato: n === 3 ? 14 : 0 }));
+  },
+  rescue(t) {                          // ruhiger Herzschlag, dann Wärme
+    const shift = musicShift();
+    for (const at of [0, .22, .8, 1.02]) tone(soundBus, t + at, { freq: 74, to: 52, length: .16, volume: at % .8 ? .07 : .1, type: 'sine', attack: .015 });
+    [60, 64, 67, 72].forEach((note, n) => pluck(t + .5 + n * .13, note + shift, .9, .026));
+  },
+  emperorFall(t) {                     // eine Krone fällt, tiefe Hörner, ein letzter Glockenschlag
+    [88, 86, 87].forEach((note, n) => bellTone(t + [0, .17, .27][n], note, .3, .02 - n * .004));
+    thump(t + .5, .14);
+    brass(t + .5, [41, 48, 53], .7, .022);
+    brass(t + 1.05, [36, 43, 48, 52], 1.3, .022);
+    thump(t + 1.05, .12);
+    bellTone(t + 1.1, 60, 1.8, .035);
+  },
+  heir(t) {                            // Segel füllt sich, eine Melodie über Horn und Saiten
+    const shift = musicShift();
+    noise(t, { freq: 260, to: 700, length: .8, volume: .045, attack: .45, type: 'bandpass' });
+    creakSound(t + .1, .5, .05, 1.1);
+    [[.3, 60], [.5, 64], [.7, 67], [1, 72]].forEach(([at, note], n) => { pluckString(soundBus, t + at, note + shift, .8, .075); heldTone(soundBus, t + at, { note: note - 12 + shift, length: n === 3 ? .8 : .16, volume: .025, type: 'horn', attack: .05, release: .3, cutoff: 900 }); });
+  },
+  outpost(t) {                         // Flagge knattert am Mast hoch, kurzer Trommelwirbel
+    const shift = musicShift();
+    for (let n = 0; n < 4; n++) noise(t + n * .07, { freq: 620 + n * 90, length: .06, volume: .035, attack: .015, type: 'bandpass' });
+    for (const [at, loud] of [[.05, .05], [.13, .06], [.21, .07], [.34, .1]]) thump(t + at, loud);
+    [55, 62, 67].forEach((note, n) => pluckString(soundBus, t + .34 + n * .04, note + shift, .7, .06));
+  },
+
   // Schatztruhe: Schloss, knarrender Deckel, dann klimpert das Gold
   chest(t) {
     for (const at of [0, .09]) { tone(soundBus, t + at, { freq: 760 * roughly(), to: 420, length: .06, volume: .05, attack: .003 }); noise(t + at, { freq: 1700, length: .04, volume: .05, attack: .003, type: 'bandpass' }); }
@@ -445,7 +542,7 @@ function playSound(name, delay = 0) {
 // Eine Runde im Kampf: erst der eigene Zug, kurz danach der des Gegners und der Treffer (Ergebnis von playRound)
 function playRoundSound({ move, plan, charging, taken }) {
   const special = SPECIALS[move];
-  playSound(!special ? move : special.heal ? 'heal' : 'special');
+  playSound(!special ? move : move !== 'shipwright' && special.heal ? 'heal' : Object.hasOwn(SOUNDS, move) ? move : 'special');
   if (charging) return taken ? playSound('crush', .3) : undefined;
   if (plan !== move && !special) playSound(plan, .16);
   if (taken) playSound('hit', .36);
