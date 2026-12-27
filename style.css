@@ -199,6 +199,15 @@ button:disabled { background: #33475b; color: #a9b8c6; cursor: default; }
 #slotScreen .audio { margin-top: 18px; }
 #slotScreen .audio button { flex: 1; padding: 10px; }
 #resumeHint { margin: 4px 0 0; }
+.update { margin-bottom: 16px; padding: 12px; border: 1px solid var(--gold); border-radius: 4px; background: rgba(0, 0, 0, .25); }
+.update b { color: #ffe066; }
+.update p { margin: 6px 0 10px; }
+.update .row { margin: 0; }
+.update .row > * { flex: 1; }
+.update .label { margin: 8px 0 0; }
+.update .label:empty { display: none; }
+.update a { padding: 9px; border-radius: 3px; background: #1f5f9f; color: #fff; text-align: center; text-decoration: none; }
+.update a:is(:hover, :focus-visible) { background: #2a74bd; }
 .death { margin: 14px 0 0; color: #ff8a7a; font-weight: bold; }
 #deckhands { display: flex; justify-content: space-between; margin-top: 8px; padding: 8px 10px; background: #143654; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(224, 176, 74, .3); }
 #deckhands[hidden] { display: none; }

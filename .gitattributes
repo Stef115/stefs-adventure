@@ -5,3 +5,4 @@ images export-ignore
 README.md export-ignore
 "START HERE.txt" text eol=crlf
 PATCH_NOTES.txt text eol=crlf
+*.bat text eol=crlf

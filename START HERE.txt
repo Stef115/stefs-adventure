@@ -20,5 +20,9 @@ YOUR FIRST MINUTES
 
 The game also saves automatically, in the browser you play in.
 
-HELP AND UPDATES
+UPDATES
+The menu tells you when a new version is out. Click "Update now" there (Chrome and Edge),
+or double-click "Update.bat" in this folder. Your saves stay.
+
+HELP
 https://github.com/Stef115/stefs-adventure

@@ -4,6 +4,16 @@ STEFS ADVENTURE - PATCH NOTES
 The newest version is at the top. Old saves keep working after an update.
 
 
+Version 0.08
+------------
+
+NEW
+- The menu tells you when a new version is out.
+- Update now: in Chrome and Edge, the game can update itself. Click the button in the menu,
+  choose your game folder and allow the browser to change it.
+- Update.bat: double-click it in the game folder on Windows to get the newest version.
+
+
 Version 0.079
 -------------
 

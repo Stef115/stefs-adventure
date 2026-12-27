@@ -11,6 +11,8 @@ Start per Doppelklick auf `index.html`: kein Build, keine Abhängigkeiten. Desha
 - Nie direkt auf `main` committen. Jede Version entsteht auf einem eigenen Branch (z. B. `v0.011`).
 - Der Nutzer testet zuerst selbst. Erst nach seinem ausdrücklichen OK kommt der Stand auf `main`,
   bekommt einen Tag (z. B. `v0.011`) und wird gepusht.
+- Dazu gehört immer ein GitHub-Release `vX` mit `Stefs-Adventure.zip` (per `git archive`, Ordner `Stefs Adventure/`).
+  Update-Hinweis, Update-Knopf und `Update.bat` richten sich nach dem neuesten Release, nicht nach `main`.
 
 ## Versionierung
 - Erste Version war `0.01`. Die aktuelle steht als `VERSION` in `js/config.js` und klein unten im Spiel.

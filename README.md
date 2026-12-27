@@ -5,7 +5,7 @@ Name your crew, set sail in one of four oceans and find your way to the Grand Li
 
 ## [⬇ Download the game](https://github.com/Stef115/stefs-adventure/releases/latest/download/Stefs-Adventure.zip)
 
-**Current version:** 0.079 ([what is new?](PATCH_NOTES.txt))
+**Current version:** 0.08 ([what is new?](PATCH_NOTES.txt))
 
 ![Your ship at sea, next to pirate ships and islands](images/sailing.png)
 
@@ -58,11 +58,15 @@ The game explains everything else with short tips when it matters.
 
 ## Updating
 
-Your saves stay in your browser. To be safe, click **Export** next to your save slot first.
+When a new version is out, the menu of the game tells you (you need the internet for this). Your saves stay in your browser. To be safe, click **Export** next to your save slot first.
 
-1. Delete the old ZIP file, so that the new one gets the same name. Then [download the newest ZIP file](https://github.com/Stef115/stefs-adventure/releases/latest/download/Stefs-Adventure.zip).
-2. Extract it to the same place as before and choose to replace the old files.
-3. Start the game. The version is at the bottom right.
+**The easy way (Chrome and Edge):** click **Update now** in the menu, choose your game folder and allow the browser to change it. The game replaces its files and restarts.
+
+**On Windows, with any browser:** double-click `Update.bat` in the game folder, then reload the game. If Windows shows a warning, click **More info** and **Run anyway**.
+
+**By hand:** [download the newest ZIP file](https://github.com/Stef115/stefs-adventure/releases/latest/download/Stefs-Adventure.zip), extract it and copy everything from its `Stefs Adventure` folder into your game folder. Replace the old files.
+
+If you have version 0.079, update by hand once. After that, the other two ways work.
 
 ## Your saves
 
