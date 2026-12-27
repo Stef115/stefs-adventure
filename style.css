@@ -306,7 +306,7 @@ dialog:has(.tactics, .picker) { width: min(600px, calc(100vw - 32px)); }
 .specials button:hover:not(:disabled) { background: #8560bd; }
 .specials button:disabled { background: #33475b; }
 .specials .used { text-decoration: line-through; }
-.fightFoot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.fightFoot { display: flex; align-items: center; gap: 10px; }
 .fightFoot button { flex: none; padding: 5px 10px; font-size: 13px; background: #203a53; }
 #dialogContent .masterful { margin: 14px 0; font-weight: bold; }
 
@@ -528,4 +528,6 @@ p:has(> .empireSign) { display: flex; align-items: center; gap: 8px; }
 .trophyShip { flex: none; zoom: 2; image-rendering: pixelated; }
 dialog:has(.lordMeet) { width: min(600px, calc(100vw - 32px)); }
 @media (max-width: 460px) { .lordParts { grid-template-columns: 1fr; } }
+.fightFoot:has(.lordTarget) { flex-wrap: wrap; }
+.lordTarget ~ .label { flex: 1; min-width: 200px; }
 .lordTarget { flex-basis: 100%; color: #ffd766; font-size: 14px; }
