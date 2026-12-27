@@ -292,7 +292,7 @@ function renderSlots() {
       title.textContent = saved.crew.name;
       const when = new Date(saved.savedAt).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' });
       info.textContent = `${saved.crew.members[0].name} · ${regionName(saved.ship.x, saved.ship.y)} · ${when}`;
-      open.onclick = () => startGame(slot, saved);
+      open.onclick = () => openSlot(slot);
       if (saved.over) {
         info.textContent = `Game over: beaten by the ${saved.over}`;
         open.disabled = true;
@@ -301,7 +301,7 @@ function renderSlots() {
     } else if (status === 'empty') {
       title.textContent = `Save slot ${slot}`;
       info.textContent = 'Empty: start a new game';
-      open.onclick = () => startSetup(slot);
+      open.onclick = () => { if (readSlot(slot).status === 'empty') startSetup(slot); else renderSlots(); };
     } else {
       title.textContent = `Save slot ${slot}`;
       info.textContent = 'This save cannot be read';
@@ -338,9 +338,16 @@ function renderSlots() {
   }
 }
 
+// Frisch gelesen, denn seit das Menü offen ist, kann ein zweites Fenster weitergespielt haben
+function openSlot(slot) {
+  const { status, game: saved } = readSlot(slot);
+  if (status === 'ok' && !saved.over) startGame(slot, saved); else renderSlots();
+}
+
 // Neues Spiel in diesem Slot einrichten, auf Wunsch mit Vorschlägen
 function startSetup(slot, crewName = '', captainName = '', options = {}) {
   newSlot = slot;
+  setupOver = slotText(slot);
   $('crewInput').value = crewName;
   $('charInput').value = captainName;
   setupOptions = options;
@@ -365,10 +372,17 @@ $('charScreen').onsubmit = e => {
 // Weitere Schritte vor dem Start, z. B. die Flagge: { title, content(options) => [Elemente] }. Jeder trägt seine Wahl in options ein.
 const setupSteps = [];
 let setupOptions = {}, setupStep = 0;
+let setupOver = null;    // was beim Anfang der Einrichtung im Slot lag. Hat ein zweites Fenster ihn inzwischen benutzt, wird nichts überschrieben.
+const slotText = slot => { try { return localStorage.getItem(slotKey(slot)); } catch { return null; } };
 function showSetup(step) {
   setupStep = step;
-  if (step >= setupSteps.length)
+  if (step >= setupSteps.length) {
+    if (slotText(newSlot) !== setupOver) {
+      openMenu();
+      return showToast('This save slot was changed in another window. Nothing was overwritten.', 8000);
+    }
     return startGame(newSlot, newGame($('crewInput').value.trim(), $('charInput').value.trim(), setupOptions), 'Safe travels');
+  }
   const { title, content } = setupSteps[step];
   $('setupTitle').textContent = title;
   $('setupContent').replaceChildren(...content(setupOptions));

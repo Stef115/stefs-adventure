@@ -129,7 +129,7 @@ function keepNow(fight) {
   unsaved = true;
   saveNow();
 }
-on('played', fight => { if (fight.buster !== undefined && !fight.trial) keepNow(fight); });
+for (const event of ['played', 'rewound']) on(event, fight => { if (fight.buster !== undefined && !fight.trial) keepNow(fight); });
 
 // ---------- Gewinnchance: einfach ausprobieren ----------
 // Eine Crew, die dem Ausguck folgt und nur einen Zug gegen den eisernen Rumpf aufhebt

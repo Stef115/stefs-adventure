@@ -69,6 +69,7 @@ function closeGame() {
 addEventListener('storage', e => {
   if (!game || e.key !== slotKey(currentSlot)) return;
   if ($('dialog').open) { dialogAnswered = true; $('dialog').close(); }
+  $('dialogContent').replaceChildren();      // ein laufender Kampf hört damit auf, siehe view.isConnected
   closeGame();
   showToast('This save slot was changed in another window, so the game stopped here.', 8000);
 });

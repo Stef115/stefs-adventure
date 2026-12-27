@@ -129,6 +129,7 @@ function rewindRound(fight) {
   const { plan } = fight.past;
   for (const key of Object.keys(fight)) if (!(key in fight.past)) delete fight[key];      // was erst in dieser Runde dazukam, etwa durch eine Frucht
   Object.assign(fight, fight.past, { past: null, gifts: { ...fight.gifts, rewind: false }, hint: plan, trust: 1 });
+  emit('rewound', fight);
 }
 
 // ---------- Anzeige ----------
@@ -217,6 +218,7 @@ function commandBattle(place, picks) {
     draw();
     const wait = calm ? 0 : fight.us && fight.foe ? 520 : 900;
     setTimeout(() => {
+      if (!view.isConnected) return;
       busy = false;
       if (fight.us && fight.foe && fight.charging) playSound('gather');
       if (fight.us && fight.foe) return draw(true);

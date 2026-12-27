@@ -49,7 +49,7 @@ const TIPS = {
   },
   fruits: {
     title: 'A Devil Fruit with a name', used: g => ownPeople(g).some(m => m.mastery || m.awake), when: () => [...game.crew.members, ...divisionPeople(game)].some(m => m.power),
-    text: 'It exists only once and has its own special move. Win fights round by round with that move, and one day the fruit awakens.', show: () => showGuidePart(powerBox.firstChild),
+    text: 'It exists only once and has its own special move. Win fights round by round with that move, and one day the fruit awakens.', show: () => showGuidePart(powerBox),
   },
   rooms: {
     title: 'Space for a ship room', used: g => g.rooms.length > 0, when: () => roomSlots(game) > 0,
