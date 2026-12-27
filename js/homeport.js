@@ -15,7 +15,7 @@ const FLAG_GOODS = .5;               // Inseln, auf denen man nur die Flagge geh
 const TOWN_DANGER = .2;              // je Stufe so viel stärkere Angreifer, die Wache braucht entsprechend mehr ATK ...
 const TOWN_FAME = .05;               // ... und so viel öfter trifft ein Angriff genau diese Insel
 const GUEST_MS = [10 * 60e3, 7 * 60e3, 5 * 60e3], GUESTS_MAX = 3;
-const GUEST_ATK = [1, 1.15, 1.3];    // auf die obere Hälfte der üblichen ATK dort. Notables haben mindestens 1,5 (NOTABLE_ATK) und bleiben immer stärker
+const GUEST_ATK = [1.5, 2.5, 4];     // auf die obere Hälfte der üblichen ATK dort. Weniger lohnt sich in der New World nie, dort ist die eigene Crew längst stärker
 const GUEST_ROLE_CHANCE = .4;        // so oft hat ein Gast sicher eine besondere Rolle
 const MARKET_MS = [8 * 60e3, 6 * 60e3, 5 * 60e3], MARKET_FRUIT_CHANCE = .4;
 const MARKET_FRUIT_PRICE = { zoan: 20e6, paramecia: 20e6, logia: 60e6 }, MARKET_AREA = { ocean: 1, grand: 2, newWorld: 4 };

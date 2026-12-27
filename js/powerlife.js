@@ -6,7 +6,7 @@
 const POWER_CAPTAINS = { ocean: 3, grand: 5, newWorld: 6 };      // so viele Captains tragen am Anfang höchstens eine, der Rest bleibt für Funde
 const NEW_CAPTAIN_POWER = .5, POWERS_KEPT = 8;       // auch neue Schiffe bringen welche mit, solange noch genug für Funde übrig sind
 const POWER_RETURN_MS = [3 * 60e3, 6 * 60e3], POWER_RETRY_MS = 20e3;
-const MASTERY_WINS = [12, 10, 8];    // so oft muss man mit dem Zug gewinnen, je nach rarity 1 bis 3. Ein Durchlauf hat etwa 15 bis 30 solche Kämpfe ...
+const MASTERY_WINS = [8, 7, 6];      // so oft muss man mit dem Zug gewinnen, je nach rarity 1 bis 3. Ein Durchlauf hat etwa 15 bis 30 solche Kämpfe ...
 const MASTERY_STRENGTH = .5;         // ... gegen mindestens so starke Gegner im Vergleich zur eigenen Crew
 
 // ---------- Wer hat was? ----------
