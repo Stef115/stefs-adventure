@@ -202,7 +202,7 @@ button:disabled { background: #33475b; color: #a9b8c6; cursor: default; }
 .update { margin-bottom: 16px; padding: 12px; border: 1px solid var(--gold); border-radius: 4px; background: rgba(0, 0, 0, .25); }
 .update b { color: #ffe066; }
 .update p { margin: 6px 0 10px; }
-.update .row { margin: 0; }
+.update .row { margin: 0; gap: 8px; }
 .update .row > * { flex: 1; }
 .update .label { margin: 8px 0 0; }
 .update .label:empty { display: none; }
