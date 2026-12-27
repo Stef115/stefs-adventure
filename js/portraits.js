@@ -18,9 +18,10 @@ const ELEMENTS = {
 };
 const EMPEROR_ELEMENTS = ['frost', 'tide', 'lantern', 'ember'];      // in der Reihenfolge von EMPERORS
 const WILD_ELEMENTS = ['fire', 'ice', 'storm', 'smoke', 'sand'];
-function logiaElement(name) {
+// Eine eigene Frucht (person.power) bringt ihr Element mit, siehe js/powerlife.js. Sonst entscheidet der Name.
+function logiaElement({ name, power }) {
   const emperor = EMPERORS.findIndex(e => e.name === name);
-  return emperor < 0 ? WILD_ELEMENTS[hashText(name + ' logia') % WILD_ELEMENTS.length] : EMPEROR_ELEMENTS[emperor];
+  return emperor < 0 ? tuned('logiaElement', WILD_ELEMENTS[hashText(name + ' logia') % WILD_ELEMENTS.length], power) : EMPEROR_ELEMENTS[emperor];
 }
 const FEMININE_NAMES = new Set(GIVEN_NAMES.slice(GIVEN_NAMES.indexOf('Akane')));
 const rankOf = person => (Number.isFinite(person.atk) ? RANK_ATK.filter(atk => fullAtk(person) >= atk).length : 0);
@@ -196,7 +197,7 @@ function drawPortrait(person, captain, marine) {
   return sprite(p => {
     const b = brush(p), { both, rows } = b, isStrong = rank > 1;
     // Hinter der Person: Element, Haki, Waffe
-    if (fruit === 'logia') drawElement(p, logiaElement(name), auraSeed);
+    if (fruit === 'logia') drawElement(p, logiaElement(person), auraSeed);
     if (haki.includes('conqueror')) drawBolts(p, auraSeed, ['#2a0410', '#d8203a', '#ffb0b8']);
     if (weapon) drawCarried(p, weapon);
     cut.back?.(b, hair);
@@ -362,9 +363,9 @@ function copyCanvas(art, className) {
 }
 // Dieselbe Person sieht immer gleich aus. Ein neues Bild entsteht nur, wenn sich etwas Sichtbares ändert.
 function portraitArt(person, { captain = false, marine = false } = {}) {
-  const { name, role, haki = [], fruit, weapon } = person, own = tuned('portraitArt', null, name);
+  const { name, role, haki = [], fruit, power, weapon } = person, own = tuned('portraitArt', null, name);
   if (own) return own;               // wer sein eigenes Gesicht hat, siehe js/legends.js
-  const id = [name, role, captain, marine, haki.join(), fruit, weapon?.name, weapon?.rare, rankOf(person)].join('|');
+  const id = [name, role, captain, marine, haki.join(), fruit, fruit === 'logia' && power, weapon?.name, weapon?.rare, rankOf(person)].join('|');
   if (!portraitArts.has(id)) {
     if (portraitArts.size >= PORTRAITS_KEPT) for (const old of [...portraitArts.keys()].slice(0, PORTRAITS_KEPT / 2)) portraitArts.delete(old);
     portraitArts.set(id, drawPortrait(person, captain, marine));
