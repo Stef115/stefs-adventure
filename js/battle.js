@@ -3,8 +3,8 @@
 const piratesAt = place => place && (place.crew ? place : place.enemy);
 // ATK der Piraten im Kampf: auf ihrer Insel mit Heimvorteil, auf dem Schiff ohne
 const defenseAtk = place => Math.round(sumAtk(piratesAt(place).crew) * (place.crew || place.own ? 1 : 1 + HOME_ADVANTAGE));
-// Auf der eigenen Insel kämpft die Wache mit
-const attackAtk = place => crewAtk() + (place.own ? guardAtk(place) : 0);
+// Auf der eigenen Insel kämpfen die Divisions mit, die gerade Wache halten
+const attackAtk = place => crewAtk() + (place.own ? guardAtk() : 0);
 // Wer gewonnen hat (Piraten oder Leute auf Inseln), kämpft erst wieder, wenn die eigene Crew stärker ist als damals
 const canRematch = foe => foe.lostAtk === undefined || fullCrewAtk() > foe.lostAtk;
 function canBattle(place) {
@@ -46,7 +46,7 @@ function askForBattle(place) {
   ask({
     title: place.crew ? `Attack the ${enemy.name}?` : place.own ? `Defend ${place.name}?` : isEmperor(place) ? `Challenge ${enemy.crew[0].name}?` : `${isMarine(place) ? 'Capture' : 'Free'} ${place.name}?`,
     text: (place.crew ? '' : place.own ? `The ${enemy.name} are attacking your island. ` : isEmperor(place) ? `${enemy.crew[0].name} is one of the four Emperors and rules this island with the ${enemy.name}. ` : `The ${enemy.name} ${isMarine(place) ? 'run a marine base on' : 'have taken'} this island. `)
-      + `Your crew has ${ours} ATK${ours > crewAtk() ? ' together with your guards' : ''}, theirs has ${atk}${place.crew || place.own ? '' : ' with their home advantage'}. ${chanceText(Math.round(chance * 100))} `
+      + `Your crew has ${ours} ATK${ours > crewAtk() ? ' together with your Division' : ''}, theirs has ${atk}${place.crew || place.own ? '' : ' with their home advantage'}. ${chanceText(Math.round(chance * 100))} `
       + `${lootText(enemy)}${lossWarning(place, chance)}`,
     content: threatBox(place)[0],
     buttons: [...fightButtons(place, 'Yes, attack'), { label: 'No, leave them' }],
@@ -296,7 +296,7 @@ function battleView(place) {
   const scene = battleScene(place);
   const sides = element('div', 'battleSides');
   const numbers = [
-    [game.crew.name, attackAtk(place), place.own ? 'ATK with guards' : 'Total ATK'],
+    [game.crew.name, attackAtk(place), place.own && guardAtk() ? 'ATK with your Division' : 'Total ATK'],
     [enemy.name, defenseAtk(place), place.crew ? 'Total ATK' : 'ATK at home'],
   ].map(([name, atk, label]) => {
     const side = element('div'), number = element('div', 'battleAtk', '0');

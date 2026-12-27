@@ -62,7 +62,7 @@ function askToLeave() {
 function closeGame() {
   game = null;
   closeMap();
-  hidePlace(); hideCrew(); showMessage(''); $('toast').hidden = true;
+  hidePlace(); hideCrew(); hideDivisions(); showMessage(''); $('toast').hidden = true;
   openMenu();
 }
 // Dasselbe Spiel läuft jetzt in einem zweiten Fenster. Dieses hier hört auf, sonst überschreiben sich beide gegenseitig.

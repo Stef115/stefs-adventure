@@ -171,7 +171,7 @@ function openCrewPart(id) {
 }
 function drawCrew({ crew, berry, shipLevel }) {
   $('crewTitle').textContent = crew.name;
-  $('crewStats').replaceChildren(...crewStats(berry, crewAtk(), sumBounty(crew.members)));
+  $('crewStats').replaceChildren(...crewStats(berry, crewAtk(), sumBounty(tuned('crewPeople', crew.members))));
   $('inventoryTitle').textContent = `Inventory (${game.inventory.length + game.maps.length})`;
   $('inventory').replaceChildren(...inventoryRows());
   const own = myTerritories().length, attacked = attackedIslands().length;
