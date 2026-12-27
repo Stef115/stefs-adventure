@@ -12,7 +12,8 @@ function atkBounty(person) {
 }
 const sumBounty = people => people.reduce((sum, person) => sum + bountyOf(person), 0);
 // Das zahlt die Marine, wenn man jemanden ausliefert
-const rewardFor = person => Math.round(bountyOf(person) * REWARD_SHARE / 1000) * 1000;
+const rewardFor = person => Math.round(bountyOf(person) * tuned('rewardShare', REWARD_SHARE) / 1000) * 1000;
+const rewardNote = () => tuned('rewardNote', '');
 function payReward(people) {
   const reward = people.reduce((sum, person) => sum + rewardFor(person), 0);
   playSound('coin');
@@ -92,10 +93,10 @@ function huntPlayer(now) {
 function askForHunt(ship) {
   releaseKeys();
   reopenFight = () => askForHunt(ship);
-  const atk = sumAtk(ship.crew), chance = battleChance(ship), toll = Math.floor(game.berry * ESCAPE_COST);
+  const atk = sumAtk(ship.crew), chance = battleChance(ship), toll = Math.floor(game.berry * tuned('escapeCost', ESCAPE_COST));
   const buttons = [
     ...fightButtons(ship, 'Fight'),
-    { label: toll ? `Escape: lose ${formatBerry(toll)}` : 'Escape', action: () => escapeHunt(ship, toll) },
+    { label: toll ? `Escape: lose ${formatBerry(toll)}` : tuned('escapeLabel', 'Escape'), action: () => escapeHunt(ship, toll) },
   ];
   if (chance < .5) buttons.reverse();          // der vernünftige Knopf steht vorne
   ask({

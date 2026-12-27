@@ -411,7 +411,7 @@ function winBattle(place, view, share = 1) {
   }
   afterDeal();
   view.prepend(element('div', 'battleResult win', 'Win'));
-  if (!marine) view.append(offerList(tuned('joiners', enemy.faction === 'emperor' ? [] : enemy.crew.filter(member => Math.random() < joinChance(fullAtk(member))), enemy), enemy.crew, tuned('certainOffer', '', enemy, share)));
+  if (!marine) view.append(offerList(tuned('joiners', enemy.faction === 'emperor' ? [] : enemy.crew.filter(member => Math.random() < tuned('joinChance', joinChance(fullAtk(member)))), enemy), enemy.crew, tuned('certainOffer', '', enemy, share)));
   emit('win', { place, enemy, gained, view, marine, defended, strength });
   ask({
     title: `You beat the ${enemy.name}`,
@@ -476,7 +476,7 @@ function offerList(people, prisoners, certain = '') {
     if (!rest.length) return [];
     const deal = element('div', 'deal'), reward = rest.reduce((sum, p) => sum + rewardFor(p), 0);
     deal.append(button(`Hand over ${rest.length === 1 ? '1 pirate' : `${rest.length} pirates`}: ${formatBerry(reward)}`, true, handOver));
-    return [element('p', '', 'The marines pay for everybody who does not join you:'), deal];
+    return [element('p', '', `The marines pay for everybody who does not join you${rewardNote()}:`), deal];
   }
   function chooseBox() {
     const rest = certain ? prisoners.filter(p => !people.includes(p) && !decided.has(p)) : [];

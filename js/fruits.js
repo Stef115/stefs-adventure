@@ -12,15 +12,31 @@ const FRUIT_SYMBOLS = {
   logia: '<path d="M14 8.5L7 17.5h4.2L9.5 24.5 17 14.8h-4.4z" fill="#fff"/>',
   unknown: '<text x="12" y="21.5" text-anchor="middle" font-size="16" font-weight="bold" fill="#fff">?</text>',
 };
-// Frucht mit Stiel und Kringeln, darauf das Symbol der Art; ohne Art mit Fragezeichen
-function fruitIcon(type = 'unknown', size = 24) {
+// Zeichen einer einzigartigen Frucht (POWERS in js/powers.js): 7 x 7 Kästchen
+const powerSign = ({ sign }) => `<path d="${sign.flatMap((row, y) => [...row].map((c, x) => c === '#' ? `M${5 + x * 2} ${9.5 + y * 2}h2v2h-2z` : '')).join('')}" fill="#fff"/>`;
+// Frucht mit Stiel und Kringeln, darauf das Symbol der Art oder der einzigartigen Frucht; ohne Art mit Fragezeichen
+function fruitIcon(type = 'unknown', size = 24, power) {
   const icon = element('span', 'fruitIcon');
   icon.innerHTML = `<svg width="${size}" height="${size * 28 / 24}" viewBox="0 0 24 28" aria-hidden="true">
     <path d="M12 6c0-3 2-5 5-5" stroke="#8fbf4d" stroke-width="2.4" fill="none"/>
-    <path d="M12 6C5 3.5 1 9 2 16c1 7 6 11 10 11s9-4 10-11c1-7-3-12.5-10-10z" fill="${FRUIT_COLORS[type]}"/>
+    <path d="M12 6C5 3.5 1 9 2 16c1 7 6 11 10 11s9-4 10-11c1-7-3-12.5-10-10z" fill="${power ? POWERS[power].color : FRUIT_COLORS[type]}"/>
     <path d="M4 12c0-3 3-4 4-2M20 12c0-3-3-4-4-2M4.5 20c2 0 2 2 1 3M19.5 20c-2 0-2 2-1 3" stroke="#fff" stroke-opacity=".45" fill="none"/>
-    ${FRUIT_SYMBOLS[type]}</svg>`;
+    ${power ? powerSign(POWERS[power]) : FRUIT_SYMBOLS[type]}</svg>`;
   return icon;
+}
+// Für Personen und bekannte Früchte im Inventar: beide haben fruit (Art) und vielleicht power
+const fruitName = ({ fruit, power }) => power ? `${POWERS[power].name} Fruit` : `${FRUITS[fruit].name} Devil Fruit`;
+function fruitTag(person) {
+  const { fruit, power, awake } = person, tag = element('span', awake ? 'fruit awake' : 'fruit');
+  tag.title = `${fruitName(person)}${power ? ` (${FRUITS[fruit].name})` : ''}: +${FRUITS[fruit].atk} ATK${power ? `. ${SPECIALS[powerMove(person)].name}: ${SPECIALS[powerMove(person)].text}` : ''}`;
+  tag.append(fruitIcon(fruit, 20, power), power ? `${POWERS[power].name} (${FRUITS[fruit].name})${awake ? ', awakened' : ''}` : FRUITS[fruit].name);
+  return tag;
+}
+// Große Ansicht nach dem Essen, Bestimmen und Erwachen
+function fruitView(owner) {
+  const { fruit, power } = owner, view = element('div', 'eaten');
+  view.append(fruitIcon(fruit, 72, power), element('b', '', power ? fruitName(owner) : FRUITS[fruit].name), element('span', '', `${power ? `${FRUITS[fruit].name}, ` : ''}+${FRUITS[fruit].atk} ATK`), ...powerLines(owner));
+  return view;
 }
 
 function buyFruit(island) {
@@ -28,13 +44,13 @@ function buyFruit(island) {
   playSound('coin');
   game.berry -= island.fruitPrice;
   delete island.fruitPrice;
-  game.inventory.push({ fruit: randomFruit() });
+  game.inventory.push(tuned('shopFruit', { fruit: randomFruit() }, island));
   showToast('The Devil Fruit is now in your inventory.');
   afterDeal();
   openCrewPart('inventory');
 }
 
-// Inventar im Crew-Fenster: { fruit, known? } ist eine Teufelsfrucht, ohne known kennt der Spieler die Art noch nicht.
+// Inventar im Crew-Fenster: { fruit, power, known? } ist eine Teufelsfrucht, ohne known kennt der Spieler die Art noch nicht.
 // { weapon } ist eine Waffe (js/weapons.js).
 function inventoryRows() {
   const reds = redsRead() || game.newWorldSeen ? [element('p', '', `Red Poneglyphs read: ${redsRead()} of ${RED_PONEGLYPHS}`)] : [];
@@ -49,7 +65,7 @@ function inventoryRows() {
       row.append(weaponTag(item.weapon), element('span', 'atk', `+${item.weapon.atk} ATK`));
       return row;
     }
-    if (item.known) row.append(fruitIcon(item.fruit), element('span', '', `${FRUITS[item.fruit].name} Devil Fruit`), element('span', 'atk', `+${FRUITS[item.fruit].atk} ATK`));
+    if (item.known) row.append(fruitIcon(item.fruit, 24, item.power), element('span', '', `${fruitName(item)}${item.power ? ` (${FRUITS[item.fruit].name})` : ''}`), element('span', 'atk', `+${FRUITS[item.fruit].atk} ATK`));
     else row.append(fruitIcon(), element('span', '', UNKNOWN_FRUIT));
     return row;
   }));
@@ -66,8 +82,8 @@ function askWhoEats(n) {
     return row;
   }));
   ask({
-    title: `Who should eat the ${item.known ? fruit.name : 'Devil'} Fruit?`,
-    text: (item.known ? `It adds ${fruit.atk} ATK.` : canIdentify ? 'Your Poneglyph can tell you what it is.' : 'You will only find out what it is afterwards.') + ' Nobody can eat more than one.',
+    title: `Who should eat the ${!item.known ? 'Devil Fruit' : item.power ? fruitName(item) : `${fruit.name} Fruit`}?`,
+    text: (item.known ? `It adds ${fruit.atk} ATK.${item.power ? ` ${powerText(item)}` : ''}` : canIdentify ? 'Your Poneglyph can tell you what it is.' : 'You will only find out what it is afterwards.') + ' Nobody can eat more than one.',
     content: list,
     buttons: [...(canIdentify ? [{ label: 'Identify', action: () => identifyFruit(n) }] : []), { label: 'Keep it for now' }],
   });
@@ -79,9 +95,7 @@ function identifyFruit(n) {
   item.known = true;
   playSound('magic');
   afterDeal();
-  const { name, atk } = FRUITS[item.fruit], view = element('div', 'eaten');
-  view.append(fruitIcon(item.fruit, 72), element('b', '', name), element('span', '', `+${atk} ATK`));
-  ask({ title: 'The Poneglyph reveals your Devil Fruit!', content: view, buttons: [{ label: 'Give it to somebody', action: () => askWhoEats(n) }, { label: 'Keep it for now' }] });
+  ask({ title: 'The Poneglyph reveals your Devil Fruit!', content: fruitView(item), buttons: [{ label: 'Give it to somebody', action: () => askWhoEats(n) }, { label: 'Keep it for now' }] });
 }
 
 function eatFruit(n, member) {
@@ -90,9 +104,7 @@ function eatFruit(n, member) {
   game.inventory.splice(n, 1);
   playSound('magic');
   member.fruit = item.fruit;
-  const { name, atk } = FRUITS[member.fruit];
+  if (item.power) member.power = item.power;
   afterDeal();
-  const view = element('div', 'eaten');
-  view.append(fruitIcon(member.fruit, 72), element('b', '', name), element('span', '', `+${atk} ATK`));
-  ask({ title: `${member.name} ate the Devil Fruit!`, content: view, buttons: [{ label: 'Continue' }] });
+  ask({ title: `${member.name} ate the Devil Fruit!`, content: fruitView(member), buttons: [{ label: 'Continue' }] });
 }

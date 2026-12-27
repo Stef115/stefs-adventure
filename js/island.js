@@ -256,8 +256,8 @@ function fightWildlife(island) {
   afterDeal();
 }
 
-function addMember({ name, atk, role, haki, fruit, weapon }) {
-  game.crew.members.push({ name, atk, role, haki, fruit, ...(weapon && { weapon }) });
+function addMember({ name, atk, role, haki, fruit, weapon, power }) {
+  game.crew.members.push({ name, atk, role, haki, fruit, ...(weapon && { weapon }), ...(power && { power }) });
 }
 function addDeckhand(person) {
   const { deckhands } = game.crew;
@@ -298,10 +298,11 @@ function demote(member) {
   afterDeal();
 }
 
+const hireCost = person => Math.round(tuned('hireCost', person.price) / 1000) * 1000;
 function hire(island, person) {
-  if (crewIsFull() || game.berry < person.price) return;
+  if (crewIsFull() || game.berry < hireCost(person)) return;
   playSound('coin');
-  game.berry -= person.price;
+  game.berry -= hireCost(person);
   joinCrew(island, person);
   showToast(`${person.name} joined your crew!`);
   afterDeal();
@@ -315,7 +316,7 @@ function fight(island, person) {
     const full = crewIsFull(), reward = rewardFor(person);      // voll: nur noch als Lower tier member
     ask({
       title: `You beat ${person.name}!`,
-      text: `Your crew gains ${gain} ATK. Take them with you or hand them over to the marines for their bounty?`,
+      text: `Your crew gains ${gain} ATK. Take them with you or hand them over to the marines for their bounty${rewardNote()}?`,
       content: posterView(person),
       buttons: [
         { label: full ? `Lower tier: ${lowerTierAtk(person)} ATK` : 'Join your crew', action: () => {
@@ -389,7 +390,7 @@ function personRow(island, person) {
   const buttons = element('div', 'deal');
   const chance = Math.round(winChance(fullAtk(person)) * 100);
   buttons.append(
-    button(`Hire: ${formatBerry(person.price)}`, !crewIsFull() && game.berry >= person.price, () => hire(island, person)),
+    button(`Hire: ${formatBerry(hireCost(person))}`, !crewIsFull() && game.berry >= hireCost(person), () => hire(island, person)),
     button(canRematch(person) ? `Fight: ${chance}%` : 'Fight lost', canRematch(person), () => fight(island, person)),
   );
   row.append(head, buttons);
@@ -403,7 +404,7 @@ const SERVICE_CONTENT = {
     if (!island.people.length) return [element('p', '', 'Nobody is left to hire here.')];
     const rows = island.people.map(person => personRow(island, person));
     if (crewIsFull()) rows.unshift(element('p', 'warning', 'Your crew is full. People you beat become lower tier members.'));
-    return rows;
+    return [...tuned('hireNotes', []), ...rows];
   },
   shop(island) {
     const fruit = element('span', 'personName', UNKNOWN_FRUIT);

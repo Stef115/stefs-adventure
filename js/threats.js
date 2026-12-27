@@ -50,11 +50,11 @@ function battleChance(place, ours = attackAtk(place), own = ownSpecials()) {
 // Kasten für das Fenster links, die Nachfrage und die Auswahl; ohne Eigenheit leer
 function threatBox(place) {
   const threat = threatOf(place);
-  if (!threat) return [];
+  if (!threat) return tuned('threatBox', [], place);
   const own = ownSpecials(), met = threat.met(own), box = element('div', `threat ${met ? 'met' : ''}`);
   box.append(...pictureOf(threat.id), element('b', '', `${threat.name}:`), ` ${threat.text(threat.who)} `,
     element('span', met ? 'win' : 'loss', met ? threat.answer(threat.counters(own)) : `${threat.missing} In a quick battle, only ${Math.round(threat.quick * 100)}% of your ATK counts.`));
-  return [box];
+  return tuned('threatBox', [box], place);
 }
 
 // ---------- Auswahl vor dem Kampf Runde für Runde ----------
@@ -93,6 +93,7 @@ function chooseMoves(place, start) {
     if (answers.includes(id)) head.append(element('span', 'counterTag', 'Counter'));
     if (dear) head.append(element('span', 'dearTag', 'Costs more'));
     b.append(head, element('span', '', text));
+    emit('pickRow', b, id, who);
     list.append(b);
     return { id, b };
   });
@@ -104,7 +105,7 @@ function chooseMoves(place, start) {
       b.disabled = !on && picks.length >= PICKS;
     }
     const left = PICKS - picks.length;
-    hint.textContent = left ? `Pick ${left} more.` : 'Click a picked move to swap it. ● is the spirit it costs.';
+    hint.textContent = left ? `Pick ${left} more.` : `Click a picked move to swap it. ● is the spirit it costs. ${edgeText(PICKS)}`;
     const go = $('dialogButtons').firstChild;
     if (go && view.isConnected) go.disabled = left > 0;
   }

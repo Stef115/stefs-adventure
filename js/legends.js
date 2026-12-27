@@ -517,7 +517,7 @@ const FIGHT_NOTES = {
   stillness: 'Raizen Akatori turns the draw into a clash you won!', poisoned: 'Veshna Moor poisons their water.', poison: `The poison takes ${POISON} health.`,
   sender: 'Tatsuo Ganseki throws some of it back!', snack: 'Pema Sundrop serves dumplings: +15 health.',
 };
-tune('fightNotes', (lines, notes) => [...lines, ...notes.map(id => FIGHT_NOTES[id])]);
+tune('giftNotes', (lines, notes) => [...lines, ...notes.map(id => FIGHT_NOTES[id])]);
 tune('laterText', () => 'Shiori Vale already sees the round after');
 tune('fightFoot', (parts, fight, playing, rewind) => {
   if (!fight.gifts.rewind) return parts;

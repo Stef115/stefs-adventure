@@ -120,10 +120,7 @@ function personName(person, isCaptain = false, marine = false) {
       return tag;
     }));
     if (fruit) {
-      const tag = element('span', 'fruit');
-      tag.title = `${FRUITS[fruit].name} Devil Fruit: +${FRUITS[fruit].atk} ATK`;
-      tag.append(fruitIcon(fruit, 20), FRUITS[fruit].name);
-      tags.prepend(tag);
+      tags.prepend(fruitTag(person));
     }
     if (weapon) tags.append(weaponTag(weapon));
     cell.append(tags);

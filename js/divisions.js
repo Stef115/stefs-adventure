@@ -412,7 +412,7 @@ function guardStrength(islands = myTerritories()) {
   fill.style.width = Math.min(100, atk / needed * 100) + '%';
   bar.append(fill);
   return [element('p', '', `Guard: ${atk.toLocaleString('en-US')} / ${needed.toLocaleString('en-US')} ATK`), bar, element('p', 'label', atk >= needed ? 'Nobody dares to attack your islands.'
-    : `The more ATK, the fewer attacks.${atk ? ` They beat even the strongest attackers ${Math.round(worst * 100)}% of the time.` : ''}`)];
+    : `The more ATK, the fewer attacks.${atk ? ` They beat even the strongest attackers ${Math.round(worst * 100)}% of the time.` : ''}`), ...tuned('guardNotes', [])];
 }
 
 function targetList(division) {

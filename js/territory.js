@@ -34,7 +34,7 @@ const listNames = islands => islands[0].name + (islands.length > 1 ? ` and ${isl
 function safeAtk(island) {
   const area = islandArea(island), [start, end] = TERRITORY_SAFE[area];
   const progress = island.kind ? 1 : island.route === undefined ? 0 : island.step / (ROUTE_LENGTH - 1);
-  return Math.round((start + (end - start) * progress) / 10) * 10;
+  return tuned('safeAtk', Math.round((start + (end - start) * progress) / 10) * 10, island);
 }
 // Die Wache teilt sich auf alle Inseln in diesem Meer auf
 const safeTotal = () => myTerritories().reduce((sum, island) => sum + safeAtk(island), 0);

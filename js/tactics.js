@@ -15,7 +15,8 @@ const ROUND_LUCK = [.4, 1.6];
 const HIT_MAX = 55, CHARGE_MAX = 80;      // mehr Schaden macht keine Runde, damit niemand mit dem ersten Treffer untergeht
 const POWER_EXPONENT = .7;           // wie stark das Verhältnis der ATK den Schaden verändert
 const FOE_EDGE = 1.4;                // gleicht aus, dass der Spieler den Ausguck und seine Crew hat
-const SPECIAL_EDGE = .06;            // je mitgenommenem besonderen Zug, denn der schnelle Kampf kennt keine
+const SPECIAL_EDGE = .06;            // je mitgenommenem besonderen Zug, denn der schnelle Kampf kennt keine. Steht in der Auswahl und im Kampf.
+const edgeText = count => `With ${count} special ${count === 1 ? 'move' : 'moves'}, they hit ${Math.round(SPECIAL_EDGE * count * 100)}% harder.`;
 const LOOKOUT = .55, OBSERVATION = .7;      // so oft hat der Ausguck recht, mit Observation Haki öfter
 const SPIRIT_START = 1, SPIRIT_MAX = 4;
 const CHARGE_ROUNDS = [3, 7, 11];    // in diesen Runden holen starke Captains zu einem großen Schlag aus
@@ -46,10 +47,11 @@ const EMPEROR_QUIRKS = [
 ];
 
 // ---------- Regeln, ohne Anzeige: so lassen sie sich auch simulieren ----------
+// effects, news, omen und autos gehören zu den Teufelsfrüchten (js/powers.js)
 // threat: Eigenheit des Gegners aus THREATS (js/threats.js) · broken: für den ganzen Kampf aufgehoben · opened: nur für den nächsten Angriff
 // gifts: was besondere Leute an Bord im Kampf bewirken, siehe LEGENDS (js/legends.js) und playRound · foeHealth: mit so viel fängt der Gegner an
-function newFight({ ours, theirs, love, charger = null, quirk = {}, observation = false, specials = 0, threat = null, gifts = {}, foeHealth = 100 }) {
-  const fight = { gifts, later: null, past: null, rhythm: [], still: false, poison: 0, saved: false, fed: false, us: 100, foe: foeHealth, round: 0, spirit: SPIRIT_START + (gifts.spirit || 0), next: 1, used: [], power: (ours / theirs) ** POWER_EXPONENT, love: quirk.love || love, charger, quirk, observation, threat, broken: false, opened: false, edge: FOE_EDGE * (1 + SPECIAL_EDGE * specials) * (1 + GIFT_EDGE * Math.max(0, Object.keys(gifts).length - 1)) };
+function newFight({ ours, theirs, love, charger = null, quirk = {}, observation = false, specials = 0, threat = null, gifts = {}, foeHealth = 100, ...extra }) {
+  const fight = { ...extra, effects: [], news: [], gifts, later: null, past: null, rhythm: [], still: false, poison: 0, saved: false, fed: false, us: 100, foe: foeHealth, round: 0, spirit: SPIRIT_START + (gifts.spirit || 0), next: 1, used: [], power: (ours / theirs) ** POWER_EXPONENT, love: quirk.love || love, charger, quirk, observation, threat, broken: false, opened: false, edge: FOE_EDGE * (1 + SPECIAL_EDGE * specials) * (1 + GIFT_EDGE * Math.max(0, Object.keys(gifts).length - 1)) };
   planRound(fight);
   return fight;
 }
@@ -64,19 +66,23 @@ function planRound(fight) {
   fight.plan = fight.later?.plan || roll();
   fight.trust = (quirk.blind ? (fight.observation ? LOOKOUT : quirk.blind) : fight.observation ? OBSERVATION : LOOKOUT) + (gifts.sharp || 0);
   fight.hint = report(fight.plan);
+  emit('planned', fight);              // Früchte können den Plan ändern oder aufdecken
   if (!gifts.foresight) return;
-  const plan = roll();                 // der Ausguck sieht auch schon die Runde danach
-  fight.later = { plan, hint: report(plan), charging: !!fight.charger && CHARGE_ROUNDS.includes(fight.round + 1) };
+  // Der Ausguck sieht auch schon die Runde danach. Züge und Schläge, die eine Frucht erzwingt oder verhindert, stehen schon fest.
+  const forced = fight.force?.[0], plan = forced ? (forced === 'love' ? fight.love : forced) : roll();
+  const charging = !!fight.charger && CHARGE_ROUNDS.includes(fight.round + 1) && !fight.steal && !(fight.lull && forced);
+  fight.later = { plan, hint: forced ? plan : report(plan), charging };
 }
 // move: ein Zug aus MOVES oder ein Schlüssel aus SPECIALS. Gibt zurück, was passiert ist.
 function playRound(fight, move) {
   const { gifts } = fight, notes = [];         // notes: ids der Gaben, die in dieser Runde gewirkt haben
-  if (gifts.rewind) fight.past = { ...fight, past: null, used: [...fight.used] };
+  if (gifts.rewind) fight.past = { ...fight, past: null, used: [...fight.used], effects: fight.effects.map(e => ({ ...e })), ...(fight.force && { force: [...fight.force] }) };
   const special = SPECIALS[move], { quirk, threat } = fight, soft = !special && isSoft(fight), luck = () => ROUND_LUCK[0] + (ROUND_LUCK[1] - ROUND_LUCK[0]) * Math.random();
-  let result = special ? 'special' : fight.charging ? (move === 'cover' ? 'braced' : 'charge') : MOVES[move].beats === fight.plan ? 'win' : MOVES[fight.plan].beats === move ? 'lose' : 'tie';
+  fight.news = [];
+  let result = special ? 'special' : fight.charging ? (move === 'cover' ? 'braced' : 'charge') : tuned('clash', MOVES[move].beats === fight.plan ? 'win' : MOVES[fight.plan].beats === move ? 'lose' : 'tie', fight, move);
   if (gifts.stillness && result === 'tie' && (fight.still = !fight.still)) { result = 'win'; notes.push('stillness'); }
   if (gifts.heavy && result === 'lose' && move === 'board') { result = 'tie'; notes.push('heavy'); }      // danach, sonst würde Raizen auch daraus einen Sieg machen
-  let [deal, take] = special ? [special.deal, special.take] : CLASH[result];
+  let [deal, take] = tuned('moveValues', special ? [special.deal, special.take] : CLASH[result], fight, move);
   if (special && fight.charging && take > 0) take *= 1.5;
   if (special) { fight.spirit -= specialCost(fight, move); fight.used.push(move); }
   else if (result === 'win' || result === 'braced') fight.spirit = Math.min(SPIRIT_MAX, fight.spirit + 1);
@@ -98,21 +104,23 @@ function playRound(fight, move) {
   if (gifts.sender && result === 'braced') { dealt += Math.min(SENDER_MAX, Math.round(ROUND_DAMAGE * CLASH.charge[1] * foePower / fight.power * luck() / 2)); notes.push('sender'); }
   if (fight.poison) { fight.poison--; dealt += POISON; notes.push('poison'); }
   if (gifts.poison && move === 'cover' && ['win', 'braced'].includes(result)) { fight.poison = POISON_ROUNDS; notes.push('poisoned'); }
+  ({ dealt, taken, healed } = tuned('hit', { dealt, taken, healed }, fight, move, result));
   fight.foe = Math.max(0, fight.foe - dealt);
   // Wer den Gegner in derselben Runde besiegt, geht selbst nicht mehr unter
   const before = fight.us;
   fight.us = Math.max(fight.foe ? 0 : 1, fight.us + healed - taken);
   if (gifts.unsinkable && !fight.us && !fight.saved && before >= UNSINKABLE_FROM) { fight.us = 1; fight.saved = true; notes.push('unsinkable'); }
   if (gifts.snack && fight.us && fight.us < 50 && !fight.fed) { fight.us += gifts.snack; healed += gifts.snack; fight.fed = true; notes.push('snack'); }
-  if (quirk.drain && fight.foe && result === 'lose') fight.foe = Math.min(100, fight.foe + quirk.drain);
+  if (quirk.drain && fight.foe && result === 'lose' && !fight.effects.some(e => e.noHeal)) fight.foe = Math.min(100, fight.foe + quirk.drain);
   const report = { result, move, plan: fight.plan, charging: fight.charging, dealt, taken, healed, notes };
   if (fight.us && fight.foe) planRound(fight);
-  return report;
+  return { ...report, news: fight.news };
 }
 // Macht die letzte Runde ungeschehen: einmal pro Kampf. Den Plan des Gegners kennt man jetzt.
 const canRewind = fight => !!fight.gifts.rewind && !!fight.past;
 function rewindRound(fight) {
   const { plan } = fight.past;
+  for (const key of Object.keys(fight)) if (!(key in fight.past)) delete fight[key];      // was erst in dieser Runde dazukam, etwa durch eine Frucht
   Object.assign(fight, fight.past, { past: null, gifts: { ...fight.gifts, rewind: false }, hint: plan, trust: 1 });
 }
 
@@ -122,6 +130,8 @@ tune('fightButtons', (buttons, place) => canCommand(place)
   ? [{ label: 'Fight round by round', action: () => commandBattle(place) }, { ...buttons[0], label: 'Quick battle' }]
   : buttons);
 
+const retreatCost = () => tuned('retreatCost', RETREAT_COST);
+const rematchNow = place => !!place.own || tuned('rematchNow', false);      // darf man nach einem Rückzug gleich wieder angreifen?
 const fightLoves = enemy => MOVE_LIST[hashText(enemy.name) % MOVE_LIST.length];        // jede Bande hat einen Lieblingszug
 const specialName = (id, who) => id === 'weapon' ? who.weapon.name : SPECIALS[id].name;
 // picks: die mitgenommenen besonderen Züge, ohne Angabe wählt der Spieler sie vorher aus
@@ -133,9 +143,9 @@ function commandBattle(place, picks) {
     ours: attackAtk(place), theirs: defenseAtk(place), love: fightLoves(enemy),
     charger: captain.haki?.length || captain.fruit || captain.weapon?.rare || emperor >= 0 ? captain.name : null,
     quirk: EMPEROR_QUIRKS[emperor] || {}, observation: crew.some(m => m.haki?.includes('observation')), specials: picks.length, threat: threatOf(place),
-  }, place));
+  }, place, picks));
   const view = element('div', 'battle tactics'), scene = battleScene(place);
-  const bars = element('div', 'battleSides'), threat = element('p', 'threatNow'), report = element('p', 'report'), lookout = element('p', 'lookout');
+  const bars = element('div', 'battleSides'), threat = element('p', 'threatNow'), notes = element('p', 'fightNotes'), report = element('p', 'report'), lookout = element('p', 'lookout');
   const moves = element('div', 'moves'), specials = element('div', 'specials'), foot = element('div', 'fightFoot');
   const sides = [[game.crew.name, attackAtk(place), 'us'], [enemy.name, defenseAtk(place), 'foe']].map(([name, atk, side]) => {
     const box = element('div'), bar = element('div', `health ${side}`), fill = element('div'), value = element('span');
@@ -144,7 +154,7 @@ function commandBattle(place, picks) {
     bars.append(box);
     return { side, fill, value };
   });
-  view.append(scene.canvas, bars, ...(fight.threat ? [threat] : []), report, lookout, moves, specials, foot);
+  view.append(scene.canvas, bars, ...(fight.threat ? [threat] : []), notes, report, lookout, moves, specials, foot);
   report.textContent = `${place.plans ? 'Cannons beat ramming, boarding beats diving, cover beats spitting.' : 'Cannons beat boarding, boarding beats cover, cover beats cannons.'}${fight.quirk.text ? ` ${captain.name}: ${fight.quirk.text}` : ''}`;
   report.setAttribute('role', 'status');
 
@@ -196,7 +206,7 @@ function commandBattle(place, picks) {
     if (r.healed) float(`+${r.healed}`, 60, '#7dff9a');
     playRoundSound(r);
     report.className = `report ${{ win: 'win', braced: 'win', lose: 'loss', charge: 'loss' }[r.result] || ''}`;
-    report.textContent = [describeRound(r, captain, place.plans), ...tuned('fightNotes', [], r.notes)].join(' ');
+    report.textContent = [describeRound(r, captain, place.plans), ...tuned('giftNotes', [], r.notes), ...r.news].join(' ');
     draw();
     const wait = calm ? 0 : fight.us && fight.foe ? 520 : 900;
     setTimeout(() => {
@@ -209,9 +219,9 @@ function commandBattle(place, picks) {
   function finish(won) {
     over = { won, at: clock(), finish: () => {
       const masterful = won && fight.us >= MASTERFUL;
-      for (const box of [threat, report, lookout, moves, specials, foot]) box.remove();
+      for (const box of [threat, notes, report, lookout, moves, specials, foot]) box.remove();
       if (masterful) view.append(element('p', 'win masterful', `Masterful victory! Your crew learns ${Math.round((MASTERFUL_GAIN - 1) * 100)}% more.`));
-      emit('commanded', { place, won, health: fight.us, rounds: fight.round });
+      emit('commanded', { place, won, health: fight.us, rounds: fight.round, picks, used: fight.used, view });
       endBattle(place, won, view, masterful ? MASTERFUL_GAIN : 1);
       // Wer gerade noch einen Zug gedrückt hat, soll das Ergebnis nicht aus Versehen wegklicken
       const buttons = [...$('dialogButtons').children].filter(b => !b.disabled);
@@ -225,11 +235,11 @@ function commandBattle(place, picks) {
     busy = true;
     delete game.fighting;
     playSound('cannons');
-    const lost = Math.floor(game.berry * RETREAT_COST);
+    const lost = Math.floor(game.berry * retreatCost());
     over = { won: false, done: true };
     game.berry -= lost;
     enemy.berry += lost;
-    if (!place.own) enemy.lostAtk = fullCrewAtk();      // das eigene Gebiet darf man gleich wieder verteidigen
+    if (!rematchNow(place)) enemy.lostAtk = fullCrewAtk();      // das eigene Gebiet darf man gleich wieder verteidigen
     if (place.hunter) removeShip(place);
     emit('retreat', { place, enemy, health: fight.foe });
     afterDeal();
@@ -248,6 +258,9 @@ function commandBattle(place, picks) {
       threat.textContent = `${fight.threat.name}: ${calmed ? (fight.broken ? 'broken! Your attacks hit with full force.' : 'open! Your next attack hits with full force.') : fight.threat.short}`;
       threat.prepend(...pictureOf(fight.threat.id));
     }
+    const texts = tuned('fightNotes', [], fight);
+    notes.hidden = !texts.length && !picks.some(id => SPECIALS[id].power);      // sonst springen die Knöpfe
+    notes.textContent = texts.length ? `Active: ${texts.join(' · ')}` : '';
     const playing = !busy && !over && fight.us > 0 && fight.foe > 0;
     if (!busy) {
       lookout.replaceChildren(element('b', '', `Round ${fight.round}. `), fight.charging
@@ -262,18 +275,18 @@ function commandBattle(place, picks) {
       return b;
     }));
     const own = Object.keys(SPECIALS).filter(id => picks.includes(id)).map(id => ({ id, who: crew.find(SPECIALS[id].has) })).filter(s => s.who);
-    specials.replaceChildren(...(own.length ? [element('div', 'label', `Spirit ${'●'.repeat(fight.spirit)}${'○'.repeat(SPIRIT_MAX - fight.spirit)}  Win a clash to gain spirit for special moves.`)] : []),
+    specials.replaceChildren(...(own.length ? [element('div', 'label', `Spirit ${'●'.repeat(fight.spirit)}${'○'.repeat(SPIRIT_MAX - fight.spirit)}  Win a clash to gain spirit for special moves. ${edgeText(picks.length)}`)] : []),
       ...own.map(({ id, who }) => {
-        const { text } = SPECIALS[id], cost = specialCost(fight, id), used = fight.used.includes(id);
-        const b = button(`${specialName(id, who)} ${'●'.repeat(cost)}`, playing && !used && fight.spirit >= cost, () => act(id));
-        b.prepend(moveIcon(id));
+        const { text, auto, power } = SPECIALS[id], cost = specialCost(fight, id), used = fight.used.includes(id);
+        const b = button(`${specialName(id, who)} ${auto ? '(automatic)' : '●'.repeat(cost)}`, playing && !auto && !used && fight.spirit >= cost, () => act(id));
+        b.prepend(moveIcon(id) || (power ? fruitIcon(POWERS[power].type, 16, power) : ''));
         b.title = `${who.name}: ${text}`;
         if (used) b.classList.add('used');
         return b;
       }));
     const away = button('Retreat', playing && fight.round > 1, retreat);
     away.title = 'Everybody survives a retreat.';
-    foot.replaceChildren(...(place.noRetreat ? [] : [away, element('span', 'label', `Everybody lives, but you lose ${RETREAT_COST * 100}% of your Berry${place.own || place.hunter ? '' : ' and need a stronger crew to try again'}.`)]));
+    foot.replaceChildren(...(place.noRetreat ? [] : [away, element('span', 'label', `Everybody lives, but you lose ${Math.round(retreatCost() * 100)}% of your Berry${rematchNow(place) || place.hunter ? '' : ' and need a stronger crew to try again'}.`)]));
     foot.prepend(...tuned('fightFoot', [], fight, playing, () => { rewindRound(fight); playSound('magic'); report.className = 'report win'; report.textContent = `Round ${fight.round} never happened. This time, you know what they will do.`; draw(true); }));
     if (focus && playing && !view.contains(document.activeElement)) moves.children[lastMove].focus({ preventScroll: true });
   }
@@ -292,13 +305,13 @@ function commandBattle(place, picks) {
 // Wer die Seite mitten im Kampf schließt, hat sich zurückgezogen. game.fighting ist der Name des Gegners.
 on('start', () => {
   if (!game.fighting) return;
-  const place = [...game.ships, ...game.islands].find(p => piratesAt(p)?.name === game.fighting), lost = Math.floor(game.berry * RETREAT_COST);
+  const place = [...game.ships, ...game.islands].find(p => piratesAt(p)?.name === game.fighting), lost = Math.floor(game.berry * retreatCost());
   emit('leftFight', game.fighting);
   delete game.fighting;
   if (!place) return;
   game.berry -= lost;
   piratesAt(place).berry += lost;
-  if (!place.own) piratesAt(place).lostAtk = fullCrewAtk();
+  if (!rematchNow(place)) piratesAt(place).lostAtk = fullCrewAtk();
   if (place.hunter) removeShip(place);
   if (shownPlace) showPlace(shownPlace);      // das Fenster links war schon offen und kennt den Rückzug noch nicht
   updateHud();
