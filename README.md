@@ -3,7 +3,7 @@
 A simple 2D open-world sailing game for the browser, inspired by the world of One Piece.
 Name your crew, set sail in one of four oceans and find your way to the Grand Line.
 
-**Current version:** 0.058 ([patch notes](PATCH_NOTES.txt))
+**Current version:** 0.059 ([patch notes](PATCH_NOTES.txt))
 
 ## Features
 
@@ -31,6 +31,8 @@ Name your crew, set sail in one of four oceans and find your way to the Grand Li
   - **Cook:** raises the ATK of everybody else by 5%.
 - **Haki:** some people have Armament or Observation Haki, and each one doubles their ATK. Conqueror's Haki doubles it once more, but only people with both others and at least 100 ATK of their own can have it. Haki is extremely rare in the oceans, rare on the Grand Line and more common in the New World. Conqueror's Haki is rare everywhere. When you win a fight, you gain ATK without their Haki or Devil Fruit.
 - **Devil Fruits:** they add ATK on top of everything else. Zoan (paw) and Paramecia (body) add 50, Logia (lightning) adds 100. Nobody can have more than one.
+- **Unique Devil Fruits:** 30 fruits have their own name and special move, and each exists only once per world. Some also help outside of fights. If a carrier is gone, the fruit turns up in a shop again.
+- **Awakening:** win 8 to 12 fights round by round with a fruit's move against crews with at least half your ATK, and it becomes much stronger.
 - **Inventory:** items you own are shown in the crew window. Click a Devil Fruit there to choose who eats it.
 - **Shipyard:** upgrade your ship for more crew. The Sloop holds 5, the Caravel 10 (two tiles long, 20,000,000 Berry) and the Galleon 20 (2 × 2 tiles, 100,000,000 Berry). Shipyards in the four oceans only build the Caravel, so the Galleon has to wait until you reach the Grand Line.
 - **Ship rooms:** shipyards can build rooms on your ship. The Caravel and the Galleon have space for one, and you can buy a second space on the Galleon for 1,000,000,000 Berry.

@@ -2,6 +2,21 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.059
+-------------
+
+NEW
+- 30 unique Devil Fruits, each with its own special move or gift, and each only once per
+  world. Win often enough with a fruit and it awakens.
+- Some enemy captains carry one, which changes their huge attack.
+- Some fruits also help outside of fights, for example your ship, your shops or your
+  islands.
+
+CHANGED
+- The Poneglyph now also tells you a fruit's name and power.
+- The fight window now tells you how much harder enemies hit when you bring special moves.
+
+
 Version 0.058
 -------------
 
