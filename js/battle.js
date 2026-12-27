@@ -384,7 +384,7 @@ function winBattle(place, view, share = 1) {
   playSound('win');
   const enemy = piratesAt(place), marine = isMarine(place), defended = !!place.own, strength = defenseAtk(place) / attackAtk(place);
   game.berry += enemy.berry;
-  const gained = gainAtk(enemy.crew, share);
+  const gained = tuned('battleGain', () => gainAtk(enemy.crew, share), place, share)();
   if (place.crew) {              // besiegtes Schiff verschwindet von der Karte
     removeShip(place);
   } else {                       // befreite Insel lässt sich ab jetzt nutzen
@@ -396,7 +396,7 @@ function winBattle(place, view, share = 1) {
   }
   afterDeal();
   view.prepend(element('div', 'battleResult win', 'Win'));
-  if (!marine) view.append(offerList(enemy.faction === 'emperor' ? [] : enemy.crew.filter(member => Math.random() < joinChance(fullAtk(member))), enemy.crew));
+  if (!marine) view.append(offerList(tuned('joiners', enemy.faction === 'emperor' ? [] : enemy.crew.filter(member => Math.random() < joinChance(fullAtk(member))), enemy), enemy.crew));
   emit('win', { place, enemy, gained, view, marine, defended, strength });
   ask({
     title: `You beat the ${enemy.name}`,

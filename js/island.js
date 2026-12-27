@@ -54,7 +54,7 @@ function randomName() {
 
 function randomPerson(island) {
   const [fighter] = armSome([randomFighter(islandArea(island), islandAtkRange(island))]);
-  return { ...fighter, price: hirePrice(fullAtk(fighter)) };
+  return tuned('newPerson', { ...fighter, price: hirePrice(fullAtk(fighter)) }, island);
 }
 
 // island.poneglyph ist eine Fähigkeit aus PONEGLYPHS, island.poneglyphRead = schon entziffert. Erst nach hideRedPoneglyphs aufrufen.
