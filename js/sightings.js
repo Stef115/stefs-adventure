@@ -334,8 +334,11 @@ const SEA_KINGS = ['Longneck Sea King', 'Horned Sea King', 'Striped Sea King', '
 const SEA_KING_PLANS = {
   cannons: ['spit a wall of water', 'spat a wall of water'], board: ['ram your ship', 'rammed your ship'], cover: ['dive down and wait', 'dived down'],
 };
+// Etwas schwächer als die Crew, aber nie stärker, als es zum Meer passt. Eine starke Crew gewinnt dort also sicher.
+const SEA_KING_ATK = { ocean: [6, 250], grand: [250, 1500], newWorld: [700, 12000] }, SEA_KING_SHARE = [.5, .95];
 function openSeaKing({ x, y }) {
-  const area = hereArea(), floor = { ocean: 30, grand: 250, newWorld: 700 }[area], atk = Math.round(Math.max(floor, crewAtk() * (.75 + Math.random() * .55)));
+  const area = hereArea(), [weakest, strongest] = SEA_KING_ATK[area], [low, high] = SEA_KING_SHARE;
+  const atk = Math.round(Math.max(weakest, Math.min(strongest, crewAtk() * (low + (high - low) * Math.random()))));
   const name = pick(SEA_KINGS), reward = lootIn(SEA_LOOT[area].crate) * 2, art = seaArt.seaKing;
   const place = { x, y, level: 1, name, crew: [{ name, atk, role: null, haki: [], fruit: null }], berry: 0, art, plans: SEA_KING_PLANS, noRetreat: true, finish(won, view, share) {
     if (won) {
