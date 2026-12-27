@@ -5,8 +5,10 @@
 // game.blades[id] = { state, met, heard, back, stay?, lostAtk?, berry? }
 //   state: 'away' gerade nirgends · 'here' ihr Schiff ist in diesem Meer (ship.bearer = id in game.ships) · 'won' gehört dem Spieler
 //   back: Spielzeit in ms, bis das Schiff auftauchen darf · stay: so lange bleibt es an seinem Platz · lostAtk, berry: gehen mit, wenn es weiterfährt
-//   Hier wäre auch Platz für das, was eine Klinge später einmal dazulernt. Bisher gibt es dafür keine Regel, deshalb steht nichts davon im Spielstand.
+//   dark: Siege auf dem Weg zur schwarzen Klinge, siehe js/blackblades.js
 // game.bladeSea: Meer, in dem die Schiffe gerade verteilt sind
+const DARK_WINS = 4;                                 // so viele Siege über andere Träger machen eine Klinge schwarz
+const darkOf = id => game?.blades?.[id]?.dark || 0;
 const BEARERS_AT_ONCE = 3;                           // so viele kreuzen höchstens zugleich in einem Meer
 const BEARER_BACK_MS = [60e3, 120e3], BEARER_STAY_MS = [360e3, 540e3], BEARER_RETRY_MS = 6e3;
 const BEARER_FLOOR = [0, 800, 4000];                 // wer erst in einem späteren Meer auftaucht, hat dort mindestens so viel ATK
@@ -75,14 +77,16 @@ saveChecks.push((g, { num, text }) => {
 // Eine Klinge gehört entweder dem Spieler oder ihrem Träger, nie beiden und nie keinem. Findet sich eine gewonnene nirgends mehr, liegt sie wieder im Inventar.
 // Erbt ein neues Spiel eine Klinge, taucht ihr Träger in dieser Welt nicht mehr auf.
 function keepBlades(g) {
-  const own = new Set(allWeapons(g).map(w => w.blade).filter(isBlade));
+  const own = new Map(allWeapons(g).filter(w => isBlade(w.blade)).map(w => [w.blade, w]));
   let found = false;
   for (const id of BLADE_IDS) {
     const r = g.blades[id];
     if (own.has(id) && r.state !== 'won') {
       if (g === game && bearerShip(id)) removeShip(bearerShip(id));
       g.ships = g.ships.filter(s => s.bearer !== id);
-      g.blades[id] = { state: 'won', met: true, heard: true, back: 0 };
+      const { dark } = own.get(id);                      // geerbt: sie bleibt so dunkel, wie sie war
+      delete own.get(id).dark;
+      g.blades[id] = { state: 'won', met: true, heard: true, back: 0, ...(dark > 0 && { dark: Math.min(DARK_WINS, Math.round(dark)) }) };
     } else if (!own.has(id) && r.state === 'won') { g.inventory.push({ weapon: newBlade(id) }); found = true; }
   }
   return found;
@@ -259,9 +263,17 @@ function drawBlade(id) {
 const bladeArts = new Map();
 const bladeArt = id => bladeArts.get(id) || bladeArts.set(id, drawBlade(id)).get(id);
 function bladePicture(id, known = true) {
-  const picture = copyCanvas(bladeArt(id), 'bladePicture');
-  if (known) return picture;
-  const g = picture.getContext('2d');
+  const picture = copyCanvas(bladeArt(id), 'bladePicture'), dark = darkOf(id), g = picture.getContext('2d');
+  if (known) {
+    if (!dark) return picture;
+    g.globalCompositeOperation = 'source-atop';      // mit jedem Sieg dunkler, zuletzt schwarz mit roter Schneide
+    g.fillStyle = `rgba(8, 4, 12, ${[0, .25, .42, .58, .78][dark]})`;
+    g.fillRect(16, 0, BLADE_W, BLADE_H);
+    if (dark < DARK_WINS) return picture;
+    g.fillStyle = 'rgba(255, 48, 72, .8)';
+    for (let x = 18; x < BLADE_W; x += 3) for (let y = 0; y < BLADE_H; y++) if (g.getImageData(x, y, 1, 1).data[3]) { g.fillRect(x, y + 1, 2, 1); break; }
+    return picture;
+  }
   g.globalCompositeOperation = 'source-in';
   g.fillStyle = '#0b1626';
   g.fillRect(0, 0, BLADE_W, BLADE_H);
@@ -304,11 +316,12 @@ on('crewWindow', () => {
   bladesTitle.textContent = `Famous blades (${won.length} of ${BLADE_IDS.length})`;
   grid.append(...BLADE_IDS.map(id => {
     const r = game.blades[id], b = button('', true, () => showBlade(id)), mine = r.state === 'won';
-    b.className = `albumCard ${r.met ? 'met' : ''} ${mine ? 'crew' : ''}`;
+    b.className = `albumCard ${r.met ? 'met' : ''} ${mine ? 'crew' : ''} ${mine && isBlack(id) ? 'black' : ''}`;
     b.append(bladePicture(id, r.met), element('b', '', r.met ? BLADES[id].name : '???'), element('span', '', mine ? bladeOwner(id)?.name || 'In your inventory' : r.state === 'here' && r.heard ? 'Seen nearby' : r.met ? BLADES[id].bearer.name : 'Unknown'));
     return b;
   }));
-  bladeBook.replaceChildren(element('p', 'label', 'Each exists only once. Beat its bearer to win it. Click one to learn more.'), grid);
+  bladeBook.replaceChildren(element('p', 'label', 'Each exists only once. Beat its bearer to win it. Click one to learn more.'), grid,
+    element('p', 'label', `Somebody with Armament Haki aboard carries one of your blades? Then it darkens with every bearer you beat. After ${DARK_WINS} wins it is black for good, and its style hits ${BLACK_TEXT}.`));
 });
 function bladeHint(id) {
   const r = game.blades[id], { sea, sails, bearer: { she } } = BLADES[id], ship = bearerShip(id), who = she ? 'She' : 'He';
@@ -322,6 +335,7 @@ function showBlade(id) {
   view.append(bladePicture(id, r.met), element('p', 'fresh', bladeHint(id)));
   if (r.met) {
     view.append(bladeRule(id), element('p', '', `+${weapon ? weapon.atk : atk} ATK`));
+    if (mine) view.append(element('p', 'darkDots', `${darkDots(id)} ${isBlack(id) ? `Black blade: its style hits ${BLACK_TEXT}.` : `${darkOf(id)} of ${DARK_WINS} wins until it turns black`}`));
     if (!mine) {
       const ship = bearerShip(id), card = element('div', 'legendCard'), text = element('div');
       text.append(element('b', '', bearer.name), element('div', 'legendTitle', bearer.title), element('div', 'label', `${ship ? `${sumAtk(ship.crew).toLocaleString('en-US')} ATK with crew. ` : ''}${BLADES[id].quirk.text}`));

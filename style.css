@@ -613,6 +613,12 @@ body:has(#dreamPanel:not([hidden])):not(:has(dialog[open])) #toast { inset: auto
 .bladeWon { margin: 10px 0; padding: 10px; text-align: center; border: 1px solid #ffd13c; border-radius: 4px; background: rgba(200, 146, 42, .18); }
 .bladeWon > b { font-size: 17px; color: #ffe14d; }
 .weapon.famous { box-shadow: 0 0 0 1px #fff1a8; }
+.weapon.black { color: #ffb8c0; background: linear-gradient(#2a1420, #0c060c); box-shadow: 0 0 0 1px #ff3048; }
+.albumCard.black { background: linear-gradient(#3a1a28, #140a12); color: #ffb8c0; }
+.albumCard.black span { color: #ff8a98; }
+.darkDots { color: #ff8a98; }
+.bladeDark { border-color: #ff3048; background: rgba(60, 10, 24, .35); }
+.bladeDark .deal { flex-wrap: wrap; justify-content: center; align-items: center; margin-top: 6px; }
 
 /* The Sea Above */
 #skyPanel { --top: 12px; left: 50%; width: min(738px, calc(100vw - 24px)); max-height: calc(100vh - 24px); margin-left: calc(min(738px, 100vw - 24px) / -2); }

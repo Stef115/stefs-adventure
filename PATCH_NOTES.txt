@@ -2,6 +2,17 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.069
+-------------
+
+NEW
+- Black blades: when somebody with Armament Haki carries a famous blade, it darkens with
+  every famous bearer you beat. After four wins it is black for good, and its style hits
+  30% harder.
+- If several of your blades could darken, you choose which one.
+- An heir keeps a famous blade as dark as it was.
+
+
 Version 0.068
 -------------
 

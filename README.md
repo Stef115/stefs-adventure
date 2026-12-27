@@ -3,7 +3,7 @@
 A simple 2D open-world sailing game for the browser, inspired by the world of One Piece.
 Name your crew, set sail in one of four oceans and find your way to the Grand Line.
 
-**Current version:** 0.068 ([patch notes](PATCH_NOTES.txt))
+**Current version:** 0.069 ([patch notes](PATCH_NOTES.txt))
 
 ## Features
 
@@ -55,7 +55,7 @@ Name your crew, set sail in one of four oceans and find your way to the Grand Li
 - **Ranks:** your bounty takes you from Rookie to King of the Pirates. It rises with your ATK and most of all with your deeds: beaten crews, islands, marine bases and Emperors. Each of the nine ranks attracts stronger people or brings better weapons to the shops, but beyond the four oceans the marines send stronger hunters.
 - **Legends:** 15 famous people with their own wanted poster and an ability nobody else has. Look for golden flags, rafts and rumours. Some join if you beat them several times, others want a high rank, islands or a gift. At most five fit on your ship; others can serve in a Division. Losing to a legend costs 20% of your Berry, but never ends your adventure. The Legends section in the crew window shows whom you have met.
 - **Lords of the Deep:** seven named Sea Kings roam the seas. Choose which part to break before the fight. They keep their scars and come back, and their trophies hang on your ship and help you. Losing to one costs 20% of your Berry, but never ends your adventure. The logbook is in the crew window.
-- **Crossed Blades:** twelve famous blades exist only once per world. Each has a bearer with their own sails and a fighting style of its own. Beat the bearer and the blade is yours forever. The register in the crew window tells you where to look.
+- **Crossed Blades:** twelve famous blades exist only once per world. Each has a bearer with their own sails and a fighting style of its own. Beat the bearer and the blade is yours forever. The register in the crew window tells you where to look. Carry one with Armament Haki and beat four other bearers: it turns black, and its style hits harder.
 - **Handing people over:** the marines pay 2% of the bounty for everybody you beat, except for other marines. After a fight, choose who joins you and who is handed over.
 - **Marine hunts:** once you are wanted, a marine ship may suddenly attack you while you sail. In the four oceans it is as strong as other ships there, later it grows with your rank. You can fight, or escape and lose 10% of your Berry.
 - **Game over:** on the Grand Line and in the New World, your adventure ends if you lose a battle against pirates or marines. You cannot continue that game, but an heir can take over. With a sick bay that is ready or a Doctor in your crew, you only lose your Berry and use up the sick bay, 10 potions or the Doctor instead. A retreat in time also saves you. Fights against people on islands and wildlife are not deadly.
