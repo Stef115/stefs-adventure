@@ -2,10 +2,10 @@
 // game.divisions = [{ ship, members, deckhands: { count, atk }, order, repair, reports: [{ text, good }] }]
 //   ship wie in SHIPS · members[0] ist der Commander · repair: Rest der Reparatur in ms · reports: der neueste zuerst
 //   order = { type, target, left } oder null, solange niemand an Bord ist. type ist ein Eintrag aus ORDERS,
-//   target der Name einer Insel oder null, left der Rest des Wegs in ms Spielzeit.
+//   target der Name einer Insel oder null, left der Rest des Wegs in ms Spielzeit. Was die Rolle des Commanders ausmacht: js/commanders.js
 // Es gilt immer genau ein Befehl. Ohne anderen Befehl hält eine Division Wache: Eine Wache gilt für alle eigenen Inseln im Meer.
 // game.guardsMoved: Wachen aus einem alten Spielstand wurden umgezogen, das bekommt der Spieler einmal gesagt.
-const DIVISIONS_MAX = 1;             // höchstens so viele, später 3: Preise und Namen stehen schon bereit, es fehlt nur die Auswahl im Fenster
+const DIVISIONS_MAX = 3;             // höchstens so viele. Wann der zweite und dritte Platz frei wird, steht in js/rank.js
 const DIVISION_PRICES = [10e6, 100e6, 1e9];
 const DIVISION_NAMES = ['1st Division', '2nd Division', '3rd Division'];
 const DIVISION_RELIEF_MS = 20e3;     // so lange braucht eine Wache bis zu einer angegriffenen Insel
@@ -52,24 +52,28 @@ saveChecks.push((g, { num, text, list, people }) => list(g.divisions) && g.divis
   if (!list(d.reports) || d.reports.length > DIVISION_REPORTS || !d.reports.every(r => !!r && text(r.text) && r.text.length <= REPORT_TEXT && typeof r.good === 'boolean')) return false;
   if (!d.members.length || !d.order) return !d.members.length && d.order === null;
   const { type, target, left } = d.order;
-  return Object.hasOwn(ORDERS, type) && num(left) && (target === null ? type === 'guard' : g.islands.some(i => i.name === target));
+  return Object.hasOwn(ORDERS, type) && num(left) && (target === null ? type === 'guard' || !!ORDERS[type].roams : g.islands.some(i => i.name === target));
 }));
 
 // ---------- Stärke ----------
 const divisionName = division => DIVISION_NAMES[game.divisions.indexOf(division)];
+const yourDivisions = () => `your Division${game.divisions.length > 1 ? 's' : ''}`;
 // Als Wache zählen Lower tier members viel mehr, bei Eroberungen wie auf dem eigenen Schiff
 const divisionAtk = ({ members, deckhands }, guarding = false) => sumAtk(members) + deckhands.atk * (guarding ? GUARD_DECKHAND_FACTOR : 1);
 const isOnGuard = ({ order, repair }) => order?.type === 'guard' && !repair;
 const isLocked = ({ order }) => !!order && ORDERS[order.type].locked;
 // ATK aller Divisions, die gerade Wache halten. Sie hilft auch, wenn der Spieler eine Insel selbst verteidigt.
 const guardAtk = () => game.divisions.filter(isOnGuard).reduce((sum, division) => sum + divisionAtk(division, true), 0);
-const guardedBy = island => game.divisions.find(({ order }) => order?.type === 'guard' && order.target === island.name);
+const isRelieved = island => game.divisions.some(({ order }) => order?.type === 'guard' && order.target === island.name);
+const othersGuard = division => game.divisions.some(d => d !== division && isOnGuard(d));
+const repairTime = division => tuned('divisionRepair', DIVISION_REPAIR_MS, division);
 
 // ---------- Befehle ----------
-// run(division, ms) läuft in der Spielzeit. locked: solange kommt niemand an oder von Bord. Neue Befehle (z. B. Training) hier eintragen.
+// run(division, ms) läuft in der Spielzeit. time(island, division): ganze Dauer. locked: solange kommt niemand an oder von Bord.
+// Weitere Befehle trägt js/commanders.js ein: line(order) steht im HUD, status(division) im Fenster, roams: ohne Insel als Ziel.
 const ORDERS = {
   guard: { run: runGuard, time: () => DIVISION_RELIEF_MS },
-  conquer: { run: runConquer, time: conquerTime, locked: true },
+  conquer: { run: runConquer, time: conquerTime, locked: true, line: ({ target }) => `to ${target}`, status: conquerStatus },
 };
 const islandNamed = name => game.islands.find(i => i.name === name);
 const isTargeted = island => game.divisions.some(({ order }) => order?.target === island.name);
@@ -94,7 +98,7 @@ function runGuard(division, passed) {
     return refreshDivisions();
   }
   if (!island) {
-    const [next] = attackedIslands().filter(i => !isTargeted(i)).sort((a, b) => b.own.rate - a.own.rate);
+    const [next] = attackedIslands().filter(i => !isRelieved(i)).sort((a, b) => b.own.rate - a.own.rate);
     if (!next) return;
     Object.assign(order, { target: next.name, left: DIVISION_RELIEF_MS });
     return refreshDivisions();
@@ -113,7 +117,7 @@ function runGuard(division, passed) {
 
 // Alles in diesem Meer, was einem nicht gehört, außer den Sitzen der Kaiser und Merrow Deep
 const canConquer = island => !island.crew && !island.own && island.kind !== 'deep' && emperorAt(island) < 0 && inMySea(island);
-function conquerTime(island) { return island.enemy ? DIVISION_CONQUER_MS[islandArea(island)] : DIVISION_CLAIM_MS; }
+function conquerTime(island, division) { return tuned('conquerTime', island.enemy ? DIVISION_CONQUER_MS[islandArea(island)] : DIVISION_CLAIM_MS, division); }
 const divisionSpecials = division => ownSpecials(division.members);
 const conquerChance = (division, island) => island.enemy ? battleChance(island, divisionAtk(division), divisionSpecials(division)) : 1;
 // Bedrohung, gegen die niemand in der Division eine Antwort hat
@@ -149,25 +153,26 @@ function runConquer(division, passed) {
   markVisited(island);               // sonst weht dort keine Flagge
   report(division, text);
   playSound(enemy ? 'divisionWin' : 'coin');
+  if (enemy) emit('divisionWon', division, island);
   afterDeal();                       // dabei werden auch die Kaiser neu berechnet
 }
 
 function beatDivision(division, text) {
-  division.repair = DIVISION_REPAIR_MS;
+  division.repair = repairTime(division);
   report(division, text, false);
   playSound('divisionLost');
   showToast(`${divisionName(division)}: ${text} Everybody lives, but their ship needs repairs.`, 7000);
   afterDeal();
 }
-let freshReports = 0;                // seit das Fenster zuletzt offen war
+const freshReports = new Set();      // Divisions mit einem Bericht, den der Spieler noch nicht gesehen hat
 function report(division, text, good = true) {
   division.reports = [{ text: text.slice(0, REPORT_TEXT), good }, ...division.reports].slice(0, DIVISION_REPORTS);
-  freshReports++;
+  freshReports.add(division);
 }
 
 function sendToConquer(division, island) {
   if (!isOnGuard(division) || !canConquer(island) || isTargeted(island)) return;
-  division.order = { type: 'conquer', target: island.name, left: conquerTime(island) };
+  division.order = { type: 'conquer', target: island.name, left: conquerTime(island, division) };
   divisionView = 'main';
   afterDeal();
 }
@@ -177,7 +182,7 @@ function askToConquer(division, island) {
   releaseKeys();
   ask({
     title: `Send them to ${island.name}?`,
-    text: `The chance to win is only ${Math.round(chance * 100)}%. If they lose, nobody dies, but their ship needs ${DIVISION_REPAIR_MS / 60e3} minutes of repairs.`,
+    text: `The chance to win is only ${Math.round(chance * 100)}%. If they lose, nobody dies, but their ship needs repairs for ${clockText(repairTime(division))}.`,
     buttons: [{ label: 'No, stay here' }, { label: 'Yes, send them', action: () => sendToConquer(division, island) }],
   });
 }
@@ -199,9 +204,12 @@ function foundDivision() {
   playSound('divisionNew', .2);
   game.berry -= price;
   game.divisions.push(newDivision());
+  shownDivision = game.divisions.length - 1;
   afterDeal();
 }
-const divisionIsFull = ({ ship, members }) => members.length >= SHIPS[ship].crew;
+// Ein Captain, der Treue geschworen hat (js/commanders.js), kommt dazu und braucht keinen Platz
+const seatsTaken = ({ members }) => members.filter(m => !m.sworn).length;
+const divisionIsFull = division => seatsTaken(division) >= SHIPS[division.ship].crew;
 // Der Captain bleibt immer an Bord, wer im Dojo ist auch, und einer muss noch kämpfen können
 const canPost = division => !isLocked(division) && !divisionIsFull(division) && fighters().length > 1;
 const postable = () => fighters().filter(member => member !== game.crew.members[0]);
@@ -215,9 +223,13 @@ function postMember(division, member) {
 const mayBoard = member => !crewIsFull() && tuned('mayBoard', true, member);
 function fetchMember(division, member) {
   if (isLocked(division) || !mayBoard(member) || !division.members.includes(member)) return;
+  leaveDivision(division, member);
+  game.crew.members.push(member);
+  afterDeal();
+}
+function leaveDivision(division, member) {
   const wasCommander = division.members[0] === member;
   division.members = division.members.filter(m => m !== member);
-  game.crew.members.push(member);
   if (!division.members.length) {    // ohne Commander fährt niemand
     const { deckhands } = division;
     game.crew.deckhands.count += deckhands.count;
@@ -226,8 +238,14 @@ function fetchMember(division, member) {
     division.order = null;
   } else if (wasCommander) {         // der Stärkste rückt nach
     const [next] = [...division.members].sort(strongestFirst);
-    division.members = [next, ...division.members.filter(m => m !== next)];
+    putInCommand(division, next);
   }
+}
+// members[0] führt, wer bisher führte, bleibt als Mitglied an Bord
+function putInCommand(division, member) { division.members = [member, ...division.members.filter(m => m !== member)]; }
+function chooseCommander(division, member) {
+  if (isLocked(division) || !division.members.includes(member)) return;
+  putInCommand(division, member);
   afterDeal();
 }
 // So viel ATK haben n von ihnen zusammen (jeder hat 1 bis 3)
@@ -260,8 +278,9 @@ let divisionView = 'main';           // 'main' oder 'targets'
 let clocks = [];                     // laufende Anzeigen, nur ihr Text ändert sich: so geht kein Klick verloren
 let postListHeight = 0;
 
-function openDivisions(view = 'main') {
+function openDivisions(view = 'main', n = shownDivision) {
   divisionView = view;
+  shownDivision = n;
   postListHeight = 0;
   hideCrew();
   divisionPanel.hidden = false;
@@ -275,7 +294,7 @@ function refreshDivisions() {
   if (!divisionPanel.hidden) showDivisions();
 }
 on('deal', () => { if (!divisionPanel.hidden) showDivisions(); });
-on('start', () => { hideDivisions(); freshReports = shownDivision = 0; });
+on('start', () => { hideDivisions(); freshReports.clear(); shownDivision = 0; });
 
 const clockText = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function clockBar(division, total) {
@@ -294,12 +313,32 @@ function updateClocks() {
   updateDivisionHud();
 }
 
+// Reiter gibt es erst, wenn es etwas auszuwählen gibt: die eigenen Divisions und den nächsten freien Platz
+function divisionTabs() {
+  const { length } = game.divisions, count = Math.min(length + 1, Math.max(length, divisionPlaces()));
+  if (count < 2) return [];
+  const tabs = element('div', 'divisionTabs');
+  tabs.append(...Array.from({ length: count }, (_, n) => {
+    const division = game.divisions[n], b = button(division ? DIVISION_NAMES[n].split(' ')[0] : `Found ${DIVISION_NAMES[n].split(' ')[0]}`, true, () => { if (n !== shownDivision) playSound('click'); openDivisions('main', n); });
+    b.classList.toggle('chosen', n === shownDivision);
+    b.setAttribute('aria-pressed', n === shownDivision);
+    b.setAttribute('aria-label', division ? DIVISION_NAMES[n] : `Found your ${DIVISION_NAMES[n]}`);
+    if (division) {
+      const news = freshReports.has(division) && n !== shownDivision;
+      b.append(clockLine(`label${division.repair ? ' warning' : ''}`, () => shortNow(division) + (news ? ' (new)' : '')));
+    }
+    return b;
+  }));
+  return [tabs];
+}
 function showDivisions() {
+  shownDivision = Math.min(shownDivision, game.divisions.length, Math.max(game.divisions.length, divisionPlaces()) - 1);
   const division = game.divisions[shownDivision];
   if (!division || !isOnGuard(division)) divisionView = 'main';
   clocks = [];
-  freshReports = 0;
-  divisionContent.replaceChildren(element('div', 'label', 'Divisions'), element('h2', '', DIVISION_NAMES[shownDivision]),
+  freshReports.delete(division);
+  const tabs = divisionTabs();
+  divisionContent.replaceChildren(...(tabs.length ? tabs : [element('div', 'label', 'Divisions')]), tuned('divisionTitle', element('h2', '', DIVISION_NAMES[shownDivision]), division),
     ...(!division ? foundingOffer() : divisionView === 'targets' ? targetList(division) : divisionDetails(division)));
   updateClocks();
 }
@@ -318,7 +357,8 @@ function foundingOffer() {
   return [
     picture,
     element('p', '', `They get their own ${SHIPS[0].name} with room for ${SHIPS[0].crew} and need no room on your ship.`),
-    element('p', '', 'They guard all your islands in this sea, or sail out and conquer new ones for you.'), deal,
+    element('p', '', 'They guard all your islands in this sea, or sail out and conquer new ones for you.'),
+    ...(shownDivision ? [element('p', '', 'Several Divisions guard together: their ATK adds up. While one is away, the others keep watch.')] : []), deal,
   ];
 }
 
@@ -330,19 +370,21 @@ function keepListPlace(selector, change) {
   const after = top();
   if (before !== undefined && after !== undefined) divisionPanel.scrollTop += after - before;
 }
-function peopleList(className, list, label, enabled, action) {
+// extra(person, row) ergänzt die Zeile oder ersetzt den Knopf darin
+function peopleList(className, list, label, enabled, action, extra = () => {}) {
   const ul = element('ul', `members ${className}`);
   ul.append(...list.map(member => {
     const row = memberRow(member, false), b = button(label, typeof enabled === 'function' ? enabled(member) : enabled, () => keepListPlace(`.${className}`, () => action(member)));
     b.className = 'demote';
     b.setAttribute('aria-label', `${label}: ${member.name}`);
     row.append(b);
+    extra(member, row, b);
     return row;
   }));
   return ul;
 }
 function crewToPost(division, label) {
-  const list = peopleList('postList', postable(), label, canPost(division), member => postMember(division, member));
+  const list = peopleList('postList', postable(), label, canPost(division), member => postMember(division, member), (member, row) => { if (!division.members.length) emit('commanderChoice', member, row); });
   list.style.minHeight = postListHeight + 'px';
   return list;
 }
@@ -350,17 +392,25 @@ function crewToPost(division, label) {
 function divisionDetails(division) {
   const { ship, members, deckhands, repair, order } = division, { crew } = game, { picture, name } = shipPicture(division);
   const inTraining = crew.members.length > fighters().length ? ' Nobody in training can leave.' : '';
-  name.append(element('b', '', SHIPS[ship].name), element('div', '', `${members.length} of ${SHIPS[ship].crew} members`));
+  name.append(element('b', '', SHIPS[ship].name), element('div', '', `${seatsTaken(division)} of ${SHIPS[ship].crew} members${seatsTaken(division) < members.length ? ' and a sworn captain' : ''}`));
   if (!members.length) return [
     picture, ...(repair ? [element('p', 'warning', 'The ship still needs repairs.')] : []),
-    ...(crew.members.length > 1 ? [element('p', '', `Who should be the commander?${inTraining}`), crewToPost(division, 'Choose')]
+    ...(crew.members.length > 1 ? [element('p', '', `Who should be the commander?${tuned('commanderHint', '')}${inTraining}`), crewToPost(division, 'Choose')]
       : [element('p', 'warning', 'You have nobody to lead it. Your captain always stays on your ship.')]),
     ...reportList(division),
   ];
   const locked = isLocked(division), full = divisionIsFull(division);
-  name.append(element('div', '', `${divisionAtk(division).toLocaleString('en-US')} ATK`),
-    ...(deckhands.count ? [element('div', '', `${divisionAtk(division, true).toLocaleString('en-US')} ATK on guard`)] : []));
-  const crewRows = peopleList('divisionCrew', members, 'Send back', !locked && mayBoard, member => fetchMember(division, member));
+  name.append(element('div', '', `${divisionAtk(division).toLocaleString('en-US')} ATK${deckhands.count ? ` (${divisionAtk(division, true).toLocaleString('en-US')} on guard)` : ''}`));
+  const crewRows = peopleList('divisionCrew', members, 'Send back', !locked && mayBoard, member => fetchMember(division, member), (member, row, back) => {
+    if (member !== members[0]) {
+      const lead = button('Lead', !locked, () => keepListPlace('.divisionCrew', () => chooseCommander(division, member)));
+      lead.className = 'demote lead';
+      lead.title = 'Make them the commander';
+      lead.setAttribute('aria-label', `Lead: ${member.name}`);
+      back.before(lead);
+    }
+    emit('divisionMember', division, member, row, back);
+  });
   crewRows.querySelector('.role').prepend('Commander, ');
   const tierRow = (label, from, to) => {
     const row = element('div', `deal tier${label.replace(' ', '')}`), move = n => () => keepListPlace(`.${row.classList[1]}`, () => moveDeckhands(from, to, n));
@@ -369,16 +419,16 @@ function divisionDetails(division) {
   };
   const mates = postable();
   return [
-    picture, ...(repair ? repairStatus(division) : order.type === 'conquer' ? conquerStatus(division) : guardStatus(division)),
-    element('h3', '', `Members: ${members.length} of ${SHIPS[ship].crew}`),
+    picture, ...(repair ? repairStatus(division) : (ORDERS[order.type].status || guardStatus)(division)), ...tuned('commanderInfo', [], division),
+    element('h3', '', `Members: ${seatsTaken(division)} of ${SHIPS[ship].crew}${seatsTaken(division) < members.length ? ', sworn: 1' : ''}`),
     ...(locked ? [element('p', 'label', 'Nobody can join or leave until they are back.')] : crewIsFull() ? [element('p', 'label', 'Your own ship is full, so nobody can come back.')]
-      : members.some(m => !mayBoard(m)) ? [element('p', 'label', 'Your ship has no room for another legend, so the legends here cannot come back.')] : []),
+      : members.some(m => m.legend && !mayBoard(m)) ? [element('p', 'label', 'Your ship has no room for another legend, so the legends here cannot come back.')] : []),
     crewRows,
     ...(deckhands.count ? [element('p', '', `Lower tier members: ${deckhands.count} (${deckhands.atk} ATK, ${deckhands.atk * GUARD_DECKHAND_FACTOR} on guard)`), tierRow('Send back', deckhands, crew.deckhands)] : []),
     element('h3', '', 'On your ship'),
     ...(crew.deckhands.count ? [element('p', '', `Lower tier members: ${crew.deckhands.count}. On guard, they count ${GUARD_DECKHAND_FACTOR} times.`), tierRow('Send', crew.deckhands, deckhands)] : []),
     ...(full ? [element('p', 'warning', 'The Division is full. Lower tier members need no room.')] : []),
-    ...(mates.length ? [element('p', 'label', `Roles only work on your own ship.${inTraining}`)] : !crew.deckhands.count ? [element('p', 'label', 'Nobody left to send. Your captain always stays on board.')] : []),
+    ...(mates.length ? [element('p', 'label', `In a Division, only the role of the commander counts.${inTraining}`)] : !crew.deckhands.count ? [element('p', 'label', 'Nobody left to send. Your captain always stays on board.')] : []),
     crewToPost(division, 'Send'),
     ...reportList(division),
   ];
@@ -386,23 +436,25 @@ function divisionDetails(division) {
 
 const statusBox = (...content) => { const box = element('div', 'divisionStatus'); box.append(...content); return [box]; };
 function repairStatus(division) {
-  return statusBox(clockLine('warning', () => `Beaten. Repairs: ${clockText(division.repair)}`), clockBar(division, DIVISION_REPAIR_MS),
-    element('p', 'label', 'Nobody guards your islands until the ship is ready.'));
+  return statusBox(clockLine('warning', () => `Beaten. Repairs: ${clockText(division.repair)}`), clockBar(division, repairTime(division)),
+    element('p', 'label', othersGuard(division) ? 'Your other Divisions keep watch.' : 'Nobody guards your islands until the ship is ready.'));
 }
 function conquerStatus(division) {
   const { order } = division, island = islandNamed(order.target), threat = openThreat(division, island), deal = element('div', 'deal');
   deal.append(button('Call back', true, () => callBack(division)));
-  return statusBox(clockLine('', () => `On the way to ${island.name}: ${clockText(order.left)}`), clockBar(division, conquerTime(island)),
+  return statusBox(clockLine('', () => `On the way to ${island.name}: ${clockText(order.left)}`), clockBar(division, conquerTime(island, division)),
     element('p', '', island.enemy ? `Chance to win: ${Math.round(conquerChance(division, island) * 100)}%` : 'Nobody lives there who could stop them.'),
     ...(threat ? [element('p', 'warning', `${threat.name}: they have no counter.`)] : []),
-    ...(myTerritories().length ? [element('p', 'label', 'Meanwhile, nobody guards your islands.')] : []), deal);
+    ...awayNote(division, 'Meanwhile'), deal);
 }
+const awayNote = (division, when) => myTerritories().length ? [element('p', 'label', othersGuard(division) ? `${when}, your other Divisions keep watch.` : `${when}, nobody guards your islands.`)] : [];
 function guardStatus(division) {
   const { order } = division, islands = myTerritories(), deal = element('div', 'deal'), parts = [], targets = conquerTargets(division).length;
   if (order.target) parts.push(clockLine('fresh', () => `Defending ${order.target}: ${clockText(divisionLeft(division))}`), clockBar(division, DIVISION_RELIEF_MS));
   else parts.push(element('p', '', islands.length ? `On guard for ${islands.length === 1 ? 'your island' : `all your ${islands.length} islands`} here.` : 'On guard, but you own no islands here yet.'));
   if (islands.length) parts.push(...guardStrength(islands));
   deal.append(button('Conquer an island', targets > 0, () => { divisionView = 'targets'; showDivisions(); divisionPanel.scrollTop = 0; }));
+  emit('divisionOrders', division, deal, parts);
   parts.push(deal);
   if (!targets) parts.push(element('p', 'label', 'There is nothing left to conquer in this sea.'));
   return statusBox(...parts);
@@ -410,10 +462,11 @@ function guardStatus(division) {
 // Wie gut die Wache reicht, auch im Fenster einer eigenen Insel
 function guardStrength(islands = myTerritories()) {
   const atk = guardAtk(), needed = safeTotal(), bar = element('div', 'trainingBar'), fill = element('div');
-  const worst = atk ? winChance(Math.max(...islands.map(safeAtk)) * RAIDER_STRENGTH[1], atk) : 0;
+  // Entlasten muss eine Division allein, auch wenn mehrere Wache halten
+  const alone = Math.min(...game.divisions.filter(isOnGuard).map(d => divisionAtk(d, true))), worst = atk ? winChance(Math.max(...islands.map(safeAtk)) * RAIDER_STRENGTH[1], alone) : 0;
   fill.style.width = Math.min(100, atk / needed * 100) + '%';
   bar.append(fill);
-  return [element('p', '', `Guard: ${atk.toLocaleString('en-US')} / ${needed.toLocaleString('en-US')} ATK`), bar, element('p', 'label', atk >= needed ? 'Nobody dares to attack your islands.'
+  return [element('p', '', `${game.divisions.filter(isOnGuard).length > 1 ? 'All guards' : 'Guard'}: ${atk.toLocaleString('en-US')} / ${needed.toLocaleString('en-US')} ATK`), bar, element('p', 'label', atk >= needed ? 'Nobody dares to attack your islands.'
     : `The more ATK, the fewer attacks.${atk ? ` They beat even the strongest attackers ${Math.round(worst * 100)}% of the time.` : ''}`), ...tuned('guardNotes', [])];
 }
 
@@ -426,12 +479,12 @@ function targetList(division) {
     b.setAttribute('aria-label', `Send them to ${island.name}, chance to win ${Math.round(chance * 100)}%`);
     text.append(element('div', 'label', enemy ? `${isMarine(island) ? 'Marines' : 'Pirates'}, ${atk.toLocaleString('en-US')} ATK${enemy.berry ? `, ${formatBerry(enemy.berry)}` : ''}` : 'Free island, half the income'),
       ...(enemy && island.realm !== undefined && isOccupiedByPirates(island) ? [element('div', 'label', `Outpost of ${EMPERORS[island.realm].name}`)] : []),
-      ...(threat ? [element('div', 'warning', `${threat.name}: they have no counter`)] : []), element('div', 'label', `Takes ${clockText(conquerTime(island))}`));
+      ...(threat ? [element('div', 'warning', `${threat.name}: they have no counter`)] : []), element('div', 'label', `Takes ${clockText(conquerTime(island, division))}`));
     row.append(text, b);
     return row;
   }));
   return [back, element('p', '', `Where should they go with ${divisionAtk(division).toLocaleString('en-US')} ATK? You get the loot, and they learn half as much as your own crew would.`),
-    ...(myTerritories().length ? [element('p', 'label', 'While they are away, nobody guards your islands.')] : []), list];
+    ...awayNote(division, 'While they are away'), list];
 }
 function reportList({ reports }) {
   const list = element('ul', 'reports');
@@ -440,17 +493,24 @@ function reportList({ reports }) {
 }
 
 // ---------- Kurzfassung im HUD und im Crew-Fenster ----------
-function divisionLine(division) {
-  const name = divisionName(division), { order, repair } = division, time = clockText(divisionLeft(division));
-  if (!order) return `${name}: no commander`;
-  if (repair) return `${name}: repairs ${time}`;
-  return order.type === 'conquer' ? `${name}: ${time} to ${order.target}` : `${name}: ${order.target ? `defends ${order.target}` : 'on guard'}`;
-}
-const divisionHud = button('', true, () => { if (divisionPanel.hidden) { playSound('click'); openDivisions(); } else hideDivisions(); divisionHud.blur(); });
+const divisionNow = division => {
+  const { order, repair } = division, time = clockText(divisionLeft(division));
+  if (!order) return 'no commander';
+  if (repair) return `repairs ${time}`;
+  return ORDERS[order.type].line ? `${time} ${ORDERS[order.type].line(order)}` : order.target ? `defends ${order.target}` : 'on guard';
+};
+const shortNow = division => { const { order, repair } = division; return order && !repair && order.target && !isLocked(division) ? 'defending' : order && !repair && isLocked(division) ? `away ${clockText(order.left)}` : divisionNow(division); };
+// Bei mehreren Divisions öffnet ein Klick auf eine Zeile diese Division
+const divisionHud = button('', true, event => {
+  const { length } = game.divisions, { top, height } = divisionHud.getBoundingClientRect();
+  const n = length > 1 && event.detail ? Math.max(0, Math.min(length - 1, Math.floor((event.clientY - top) / height * length))) : shownDivision;
+  if (divisionPanel.hidden || n !== shownDivision) { playSound('click'); openDivisions('main', n); } else hideDivisions();
+  divisionHud.blur();
+});
 divisionHud.id = 'divisionHud';
 $('hudAlert').after(divisionHud);
 function updateDivisionHud() {
-  const text = game.divisions.length ? game.divisions.map(divisionLine).join('\n') + (freshReports ? ' (new)' : '') : 'Found a Division';
+  const text = game.divisions.length ? game.divisions.map(d => `${divisionName(d)}: ${divisionNow(d)}${freshReports.has(d) ? ' (new)' : ''}`).join('\n') : 'Found a Division';
   divisionHud.hidden = !game.divisions.length && (game.berry < DIVISION_PRICES[0] || !myTerritories().length);
   if (divisionHud.textContent !== text) divisionHud.textContent = text;
 }
@@ -462,7 +522,7 @@ on('crewWindow', () => {
   hideDivisions();
   divisionRows.hidden = divisionLabel.hidden = !shows('divisions');
   const deal = element('div', 'deal'), { length } = game.divisions;
-  deal.append(button(length ? 'Command your Division' : 'Found a Division', true, () => openDivisions()));
+  deal.append(button(length ? `Command ${yourDivisions()}` : 'Found a Division', true, () => openDivisions()));
   divisionRows.replaceChildren(...(length ? game.divisions.map(division => element('p', '', `${DIVISION_NAMES[game.divisions.indexOf(division)]}: ${division.members.length
     ? `${plural(division.members.length, 'member')}${division.deckhands.count ? ` and ${division.deckhands.count} lower tier` : ''}, ${divisionAtk(division).toLocaleString('en-US')} ATK` : 'no commander yet'}`))
     : [element('p', '', 'None yet. A Division guards all your islands and conquers new ones.')]), deal);
@@ -478,17 +538,22 @@ on('place', place => {
   const ready = game.divisions.filter(division => isOnGuard(division) && !isTargeted(place));
   if (!ready.length) return;
   const deal = element('div', 'deal');
-  deal.append(...ready.map(division => button(`Send your ${divisionName(division)}: ${Math.round(conquerChance(division, place) * 100)}%`, true, () => askToConquer(division, place))));
+  if (ready.length > 1) deal.append(element('div', 'label sendLabel', 'Send a Division:'));
+  deal.append(...ready.map(division => {
+    const name = divisionName(division), b = button(`${ready.length > 1 ? name.split(' ')[0] : `Send your ${name}`}: ${Math.round(conquerChance(division, place) * 100)}%`, true, () => askToConquer(division, place));
+    b.setAttribute('aria-label', `Send your ${name}, ${b.textContent}`);
+    return b;
+  }));
   if (place.enemy) $('placeInfo').firstChild.after(deal);
   else $('placeInfo').append(deal);
 });
 
 // Das Schiff der Division liegt an der Insel, um die sie sich gerade kümmert, und kommt ihr dabei immer näher
 on('drawMap', (g, camX, camY, now) => {
-  for (const [n, { order, ship }] of game.divisions.entries()) {
-    const island = order?.target && islandNamed(order.target);
+  for (const [n, division] of game.divisions.entries()) {
+    const { order, ship } = division, island = order?.target && islandNamed(order.target);
     if (!island) continue;
-    const { x, y } = islandBox(island), { w } = SHIPS[ship], far = order.left / ORDERS[order.type].time(island);
+    const { x, y } = islandBox(island), { w } = SHIPS[ship], far = Math.min(1, order.left / ORDERS[order.type].time(island, division));
     const px = (x - w - far * 3) * TILE - camX, py = y * TILE - camY;
     drawShip('player', ship, 'side', false, px, py, now, false, 2);
     emit('divisionShip', g, n, px, py, w * TILE, now);

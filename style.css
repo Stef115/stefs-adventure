@@ -424,6 +424,30 @@ dialog .swatches button { width: 32px; }
 .target button { flex: none; margin-left: auto; padding: 6px 8px; font-size: 13px; }
 .reports { margin: 0; padding-left: 18px; font-size: 13px; }
 .reports li { margin: 4px 0; overflow-wrap: anywhere; }
+.divisionTabs { display: flex; gap: 6px; margin: 0 40px 10px 0; }
+.divisionTabs button { flex: 1 1 0; min-width: 0; padding: 5px 4px; font-size: 14px; background: #203a53; }
+.divisionTabs .chosen { background: #2f7fd8; }
+.divisionTabs .chosen .label { color: #eaf4ff; }
+#divisionPanel .divisionTabs .label { margin: 1px 0 0; font-size: 11px; font-weight: normal; line-height: 1.25; }
+.sendLabel { flex: 1 0 100%; margin: 6px 0 -2px; }
+#placeInfo .deal + .stats { margin-top: 12px; }
+.bannerName { font-size: 17px; color: #ffe14d; }
+.calling { font-size: 13px; }
+.calling b { color: #ffe14d; }
+.members li .calling { order: 1; flex: 1 0 100%; margin: 0; }
+.fame { margin: 1px 0; font-size: 12px; font-weight: normal; }
+.fame { color: #ffd84a; }
+.fameRow { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.fameRow > div { flex: 1; }
+.fameRow .trainingBar { margin: 3px 0; }
+.bannerButton { flex: none; padding: 5px 7px; line-height: 0; background: #143654; }
+.bannerButton canvas { width: 40px; height: 52px; }
+.bannerPreview { display: grid; place-items: center; }
+.bannerPreview canvas { width: 80px; height: 104px; }
+.bannerEditor input { width: 100%; margin: 12px 0; }
+#divisionPanel .lead:hover:not(:disabled) { background: #2f7fd8; }
+.offers .sakeCup { flex: none; width: 32px; height: 24px; }
+.offers .extra { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 13px; }
 #divisionRows { margin-bottom: 14px; }
 #divisionRows p { margin: 4px 0; }
 #divisionHud { width: 100%; margin-top: 6px; padding: 3px 8px; font-size: 13px; text-align: left; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
