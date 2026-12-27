@@ -8,8 +8,11 @@ function claimIsland(island, share = 1) {
 }
 // Merrow Deep ist nur ein Durchgang. Wo noch ein Kaiser erscheint (emperorDue), lässt sich nichts besetzen.
 const canClaim = island => !island.own && !island.enemy && island.kind !== 'deep' && island.emperorDue === undefined;
+// Erst wer stark genug ist, darf freie Inseln beanspruchen, selbst oder durch eine Division. Eroberte gehören einem immer.
+const claimAtk = island => CLAIM_ATK[islandArea(island)];
+const strongEnough = island => fullCrewAtk() >= claimAtk(island);
 function raiseFlag(island) {
-  if (!canClaim(island) || placeUnderShip() !== island) return;
+  if (!canClaim(island) || !strongEnough(island) || placeUnderShip() !== island) return;
   claimIsland(island, PEACEFUL_INCOME);
   playSound('coin');
   playSound('outpost', .1);
@@ -19,9 +22,10 @@ function raiseFlag(island) {
   emit('flagRaised', island);
 }
 function claimOffer(island) {
-  const deal = element('div', 'deal claim');
-  deal.append(button('Raise your flag', true, () => raiseFlag(island)));
-  return [element('p', '', 'This island belongs to nobody. Make it yours and it earns Berry for you.'), deal];
+  const deal = element('div', 'deal claim'), ready = strongEnough(island), need = claimAtk(island).toLocaleString('en-US');
+  deal.append(button(ready ? 'Raise your flag' : `Raise your flag (needs ${need} ATK)`, ready, () => raiseFlag(island)));
+  return [element('p', '', 'This island belongs to nobody. Make it yours and it earns Berry for you.'),
+    ...(ready ? [] : [element('p', 'warning', `Nobody respects your flag yet. You need ${need} ATK to claim an island here, and you have ${fullCrewAtk().toLocaleString('en-US')}.`)]), deal];
 }
 const myTerritories = () => game.islands.filter(i => i.own && inMySea(i));
 const islandIncome = island => island.own.rate * (hasPoneglyph('wealth') ? 1 + WEALTH_BONUS : 1);      // Berry pro Minute

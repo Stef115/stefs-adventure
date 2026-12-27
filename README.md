@@ -3,7 +3,7 @@
 A simple 2D open-world sailing game for the browser, inspired by the world of One Piece.
 Name your crew, set sail in one of four oceans and find your way to the Grand Line.
 
-**Current version:** 0.069 ([patch notes](PATCH_NOTES.txt))
+**Current version:** 0.07 ([patch notes](PATCH_NOTES.txt))
 
 ## Play it
 
@@ -78,7 +78,7 @@ This is a private fan project, free and not connected to One Piece or its owners
 - **Red Poneglyphs and the great treasure:** four red Poneglyphs are hidden on islands in the New World. Only an Archaeologist in your crew can read them. Read all four and your Log Pose leads you to the great treasure on Last Laugh Island. If you still need an Archaeologist, one waits there once you have freed the island.
 - **War of the Emperors:** each of the four Emperors rules several islands of the New World, marked by a color and a symbol. Every outpost you take makes its Emperor 10% weaker, down to 70%. If an Emperor falls, the others inherit the remaining outposts and grow stronger, up to 115%. Click an Emperor's island to see the balance of power.
 - **The four Emperors:** each red Poneglyph is guarded by an Emperor on a purple island. They have 7,500 to 22,000 ATK, more the further east they rule, and always fight with at least 56 to 65% of your ATK, less for every outpost they lose. So train and take their outposts before you challenge them. They never join you and do not come back once beaten, but from the rank of Emperor's Rival on, one of their commanders asks to join you.
-- **Your territories:** raise your flag on any free island you visit, or take one from pirates or marines. Your islands earn Berry while you play, more for bigger islands and later seas. Islands you had to fight for earn twice as much. The more islands you own, the more of them can be attacked at the same time. Only the sea you are in pays.
+- **Your territories:** raise your flag on any free island you visit once you have enough ATK (150 in the four oceans, 500 on the Grand Line, 2,000 in the New World), or take one from pirates or marines. Your islands earn Berry while you play, more for bigger islands and later seas. Islands you had to fight for earn twice as much. The more islands you own, the more of them can be attacked at the same time. Only the sea you are in pays.
 - **Divisions:** found your own Division for 10,000,000 Berry and choose a commander from your crew. It has its own ship, and its members need no room on yours. On guard, it protects all your islands in your sea: the more ATK, the fewer attacks, and it sails to every island under attack. Lower tier members count 10 times on guard. Or send it out to conquer an island: you get the loot, and it learns at most half as much as your crew would. If it loses, nobody dies, but its ship needs 2 minutes of repairs. Emperors are too strong for it. If you leave a sea for good, you lose your islands there, but your Division comes with you.
 - **Commanders With a Calling:** lead up to three Divisions, the second from the rank of Supernova, the third as a Warlord. The commander's role decides what a Division does best. Islands taken from enemies make commanders famous: they get their own banner, faster orders and a vice commander. Beaten captains may swear loyalty over a cup of sake and lead a Division.
 - **The Dream Ship:** turn your Galleon into your own flagship in three stages: name her, choose a figurehead and fill up to five of seven rooms, all shown in a living cross-section.

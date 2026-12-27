@@ -117,6 +117,7 @@ function runGuard(division, passed) {
 
 // Alles in diesem Meer, was einem nicht gehört, außer den Sitzen der Kaiser und Merrow Deep
 const canConquer = island => !island.crew && !island.own && island.kind !== 'deep' && emperorAt(island) < 0 && inMySea(island);
+const maySend = island => canConquer(island) && (!!island.enemy || strongEnough(island));      // freie Inseln erst ab einer Mindest-ATK, zählt beim Losfahren
 function conquerTime(island, division) { return tuned('conquerTime', island.enemy ? DIVISION_CONQUER_MS[islandArea(island)] : DIVISION_CLAIM_MS, division); }
 const divisionSpecials = division => ownSpecials(division.members);
 const conquerChance = (division, island) => island.enemy ? battleChance(island, divisionAtk(division), divisionSpecials(division)) : 1;
@@ -125,7 +126,7 @@ function openThreat(division, island) {
   const threat = island.enemy && threatOf(island);
   return threat && !threat.met(divisionSpecials(division)) ? threat : null;
 }
-const conquerTargets = division => game.islands.filter(i => canConquer(i) && !isTargeted(i))
+const conquerTargets = division => game.islands.filter(i => maySend(i) && !isTargeted(i))
   .map(island => ({ island, chance: conquerChance(division, island), atk: island.enemy ? defenseAtk(island) : 0 }))
   .sort((a, b) => b.chance - a.chance || b.atk - a.atk);
 
@@ -171,7 +172,7 @@ function report(division, text, good = true) {
 }
 
 function sendToConquer(division, island) {
-  if (!isOnGuard(division) || !canConquer(island) || isTargeted(island)) return;
+  if (!isOnGuard(division) || !maySend(island) || isTargeted(island)) return;
   division.order = { type: 'conquer', target: island.name, left: conquerTime(island, division) };
   divisionView = 'main';
   afterDeal();
@@ -536,7 +537,7 @@ tune('crewPeople', people => [...people, ...divisionPeople(game)]);      // für
 
 // Direkt vom Fenster einer Insel aus losschicken
 on('place', place => {
-  if (place.crew || !canConquer(place) || !place.enemy && placeUnderShip() === place) return;
+  if (place.crew || !maySend(place) || !place.enemy && placeUnderShip() === place) return;
   const ready = game.divisions.filter(division => isOnGuard(division) && !isTargeted(place));
   if (!ready.length) return;
   const deal = element('div', 'deal');

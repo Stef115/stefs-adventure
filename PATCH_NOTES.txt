@@ -2,6 +2,15 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.07
+------------
+
+CHANGED
+- You need some strength before you can raise your flag on a free island: 150 ATK in the
+  four oceans, 500 on the Grand Line and 2,000 in the New World. Islands you already own
+  stay yours, and you can still take any island by beating the crew on it.
+
+
 Version 0.069
 -------------
 

@@ -1,5 +1,5 @@
 // ---------- Einstellungen: hier kannst du herumspielen ----------
-const VERSION = '0.069';
+const VERSION = '0.07';
 
 const MAP_W = 321, MAP_H = 249;      // Kartengröße in Tiles (ungerade, damit es eine Mitte gibt)
 const TILE = 32;                     // Tile-Größe in Pixeln
@@ -180,6 +180,7 @@ const POTION_PRICE = 2e6, POTIONS_MAX = 10, POTIONS_PER_RESCUE = 10;
 const TERRITORY_INCOME = { ocean: 100e3, grand: 400e3, newWorld: 600e3 };      // Berry je Tile und Minute Spielzeit
 const PEACEFUL_INCOME = .5;           // freie Inseln, auf denen man nur die Flagge hisst, bringen weniger als eroberte
 const TERRITORIES_PER_ATTACK = 5;    // je so viele Gebiete ist ein Angriff gleichzeitig möglich
+const CLAIM_ATK = { ocean: 150, grand: 500, newWorld: 2000 };      // so viel ATK braucht man, bevor man auf freien Inseln seine Flagge hissen darf
 const TERRITORY_LUCK = [.8, 1.2];    // einmalige Streuung je Insel
 const TERRITORY_SAFE = { ocean: [60, 60], grand: [250, 250], newWorld: [500, 1000] };      // ab so viel ATK der Wache herrscht Ruhe [Anfang, Ende]
 const GUARD_DECKHAND_FACTOR = 10;    // Lower tier members zählen als Wache so viel mal
