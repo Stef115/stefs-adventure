@@ -188,7 +188,7 @@ on('crewWindow', () => {
   const carriers = [...game.crew.members, ...divisionPeople(game)].filter(m => m.power);
   powerBox.hidden = !carriers.length;
   powerBox.replaceChildren(element('summary', '', `Unique Devil Fruits (${carriers.length})`), ...carriers.map(member => {
-    const row = element('div', 'power'), text = element('div'), bar = element('div', 'trainingBar'), fill = element('div'), done = member.mastery || 0;
+    const row = element('div', 'power'), text = element('div'), bar = element('div', 'trainingBar'), fill = element('div'), done = Math.min(member.mastery || 0, masteryGoal(member) - 1);      // früher brauchte es mehr Siege
     text.append(element('b', '', fruitName(member)), ` of ${member.name}${game.crew.members.includes(member) ? '' : ' (Division)'}`, ...powerLines(member));
     fill.style.width = done / masteryGoal(member) * 100 + '%';
     bar.append(fill);

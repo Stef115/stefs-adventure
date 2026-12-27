@@ -16,6 +16,17 @@ NEW
 - When you leave a sea, one building comes with you. The old town stays as a picture in
   the crew window.
 - In the New World you can build a statue of your captain.
+- Short tips explain new things once, when they start to matter.
+
+CHANGED
+- The crew window and the buttons at the top only show what you can already use.
+- News no longer pops up window after window, and messages no longer hide each other.
+- Fight windows are wider and shorter.
+- Devil Fruits awaken after fewer wins.
+- The Porcupine Fruit returns 40% of the damage.
+
+FIXED
+- A legend who left the crew could keep a Devil Fruit that also turned up in a shop.
 
 
 Version 0.059
