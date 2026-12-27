@@ -27,7 +27,7 @@ function armSome(people) {
 }
 // island.shopWeapon ist { weapon, price } oder null
 function stockWeapon(island) {
-  island.shopWeapon = island.services.includes('shop') && Math.random() < SHOP_WEAPON_CHANCE ? randomWeapon(islandArea(island)) : null;
+  island.shopWeapon = tuned('shopWeapon', island.services.includes('shop') && Math.random() < SHOP_WEAPON_CHANCE ? randomWeapon(islandArea(island)) : null, island);
 }
 
 function buyWeapon(island) {

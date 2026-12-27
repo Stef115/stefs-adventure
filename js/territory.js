@@ -15,6 +15,7 @@ function raiseFlag(island) {
   showToast(`${island.name} is yours now and earns ${formatBerry(islandIncome(island))} per minute!`);
   openService = 'territory';
   afterDeal();
+  emit('flagRaised', island);
 }
 function claimOffer(island) {
   const deal = element('div', 'deal claim');
