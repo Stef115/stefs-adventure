@@ -1,18 +1,85 @@
 # Stefs Adventure
 
-A simple 2D open-world sailing game for the browser, inspired by the world of One Piece.
+A free 2D open-world sailing game for the browser, inspired by the world of One Piece.
 Name your crew, set sail in one of four oceans and find your way to the Grand Line.
 
-**Current version:** 0.079 ([patch notes](PATCH_NOTES.txt))
+## [⬇ Download the game](https://github.com/Stef115/stefs-adventure/releases/latest/download/Stefs-Adventure.zip)
 
-## Play it
+**Current version:** 0.079 ([what is new?](PATCH_NOTES.txt))
 
-**[Download Stefs Adventure](https://github.com/Stef115/stefs-adventure/releases/latest/download/Stefs-Adventure.zip)**, unzip it and double-click `index.html`.
-You need a computer with a keyboard and an up-to-date browser. No account, no installation, and it works offline.
+![Your ship at sea, next to pirate ships and islands](images/sailing.png)
 
-This is a private fan project, free and not connected to One Piece or its owners.
+## Installation
 
-## Features
+You need a computer with a keyboard and an up-to-date browser (Chrome, Edge or Firefox). There is nothing to install, you need no account, and the game works offline.
+
+1. **[Download the ZIP file](https://github.com/Stef115/stefs-adventure/releases/latest/download/Stefs-Adventure.zip).** It lands in your Downloads folder.
+2. **Extract it.** On Windows, right-click the file and choose **Extract All**. On a Mac, double-click it.
+3. **Open the extracted folder** `Stefs Adventure` and **double-click `index.html`**. Windows may show it as just `index`.
+
+The game opens in your browser. Have fun!
+
+### If something does not work
+
+| Problem | Solution |
+| --- | --- |
+| The page is empty or looks broken | You probably opened the game from inside the ZIP. Extract it first (step 2). |
+| It opens in a text editor or another program | Right-click `index.html`, choose **Open with** and pick your browser. |
+| Your save is gone | Saves belong to one browser. Open the game in the same browser and from the same folder as before. |
+| You are on a phone or tablet | The game needs a keyboard, so play it on a computer. |
+
+## Your first minutes
+
+1. Click an empty save slot, name your crew and your captain, and choose your sea.
+2. Sail with `W` `A` `S` `D` or the arrow keys.
+3. Sail onto an island to land there. Hire people, or fight wild animals to get stronger.
+4. Sail onto a red pirate ship to attack it. Before the fight, you see your chance to win.
+5. Press `Tab` to see your crew and `Escape` to save and open the menu.
+
+The game explains everything else with short tips when it matters.
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| `W` `A` `S` `D` or arrow keys | Sail (hold to keep moving) |
+| Sail onto an island | Land and open the island window to hire, fight or upgrade |
+| Sail onto another ship or a red island | Choose whether to attack |
+| `1` `2` `3` in a fight | Cannons, board, take cover |
+| Sail onto something floating in the water | Pick it up or meet it |
+| Click an island or another ship | Open its window from a distance, as long as it is in the same sea as you |
+| Click the minimap | Look around: drag the map with the mouse. `Back to ship`, `Escape` or a sailing key takes you back |
+| Mouse wheel, `+` and `-`, or the `Zoom` button | Zoom in up to 4x to see islands and ships in detail, and out again |
+| `Tab`, the `Crew` button or click your ship | Open and close the crew window, where you can also demote members and use your inventory |
+| Click `Under attack` | Show the attacked island |
+| `X` in a window | Close it |
+| `Sound` and `Music` buttons | Turn them on or off, below the save slots or at the bottom left in the game |
+| `Menu` button or `Escape` | Save and return to the save slots. Press `Escape` again to go back to your game |
+
+## Updating
+
+Your saves stay in your browser. To be safe, click **Export** next to your save slot first.
+
+1. Delete the old ZIP file, so that the new one gets the same name. Then [download the newest ZIP file](https://github.com/Stef115/stefs-adventure/releases/latest/download/Stefs-Adventure.zip).
+2. Extract it to the same place as before and choose to replace the old files.
+3. Start the game. The version is at the bottom right.
+
+## Your saves
+
+The game saves automatically in the browser you play in. Clearing your browser data deletes your saves.
+To keep a backup, click **Export** next to a save slot. You get a file that you can load into any slot with **Import**, also in another browser or on another computer.
+Keep the game in the same folder, because some browsers tie saves to the file location.
+
+## What is in the game
+
+- Sail an open world with 315 islands, four oceans, the Grand Line and the New World.
+- Build your crew, with roles, weapons, Haki and Devil Fruits.
+- Fight pirates, marines, Sea Kings and the four Emperors, quickly or round by round.
+- Take islands, found your own harbor town and send out Divisions.
+- Build your own flagship, find legends and famous blades, and look for the great treasure.
+
+<details>
+<summary><b>Show all features in detail</b> (long, with spoilers)</summary>
 
 - **Open world:** a top-down map of 321 × 249 tiles with four oceans: North Blue, East Blue, West Blue and South Blue.
 - **Living pixel world:** every sea has its own animated water, and every island looks different, from palm beaches and deserts to snow, volcanoes, castles and whole cities. Day turns into night, with lanterns, lighthouses and stars on the water, and you sail through rain, fog and storms past dolphins and whales. Your ship has its own look sailing sideways, up and down, and everybody has their own face.
@@ -95,44 +162,16 @@ This is a private fan project, free and not connected to One Piece or its owners
 - **Visited islands:** a white flag shows where you have already been. Click such an island to look up what it has to offer, even from a distance. The flag turns green once there is nothing left to do: nobody to hire or fight, no Devil Fruit or weapon for sale and no ship upgrade. The minimap shows these islands in the same colors, and in pink if somebody new has arrived. Finish every island in an ocean and the game tells you that it is cleared.
 - **Minimap:** shows your ship, all islands and your route. Click it to look around the whole map without sailing there.
 
-## Controls
+</details>
 
-| Input | Action |
-| --- | --- |
-| `W` `A` `S` `D` or arrow keys | Sail (hold to keep moving) |
-| Sail onto an island | Land and open the island window to hire, fight or upgrade |
-| Sail onto another ship or a red island | Choose whether to attack |
-| `1` `2` `3` in a fight | Cannons, board, take cover |
-| Sail onto something floating in the water | Pick it up or meet it |
-| Click an island or another ship | Open its window from a distance, as long as it is in the same sea as you |
-| Click the minimap | Look around: drag the map with the mouse. `Back to ship`, `Escape` or a sailing key takes you back |
-| Mouse wheel, `+` and `-`, or the `Zoom` button | Zoom in up to 4x to see islands and ships in detail, and out again |
-| `Tab`, the `Crew` button or click your ship | Open and close the crew window, where you can also demote members and use your inventory |
-| Click `Under attack` | Show the attacked island |
-| `X` in a window | Close it |
-| `Sound` and `Music` buttons | Turn them on or off, below the save slots or at the bottom left in the game |
-| `Menu` button or `Escape` | Save and return to the save slots. Press `Escape` again to go back to your game |
-
-## Installation
-
-You need a computer with a keyboard and an up-to-date browser (Chrome, Edge or Firefox). There is nothing else to install, and the game works offline.
-
-1. [Download the ZIP file](https://github.com/Stef115/stefs-adventure/releases/latest/download/Stefs-Adventure.zip).
-2. Unzip the file. On Windows, right-click it and choose **Extract All**. The game does not start from inside the ZIP.
-3. Open the extracted folder and double-click `index.html`.
-
-If you use Git, you can clone the repository instead:
+## For Git users
 
 ```
 git clone https://github.com/Stef115/stefs-adventure.git
 ```
 
-### Updating
+Then open `index.html`. To update, run `git pull`.
 
-Download the ZIP again and replace the old files in the same folder. With Git, run `git pull`.
+---
 
-### Your saves
-
-Saves are stored in the browser you play in. They do not move to another browser or computer, and clearing your browser data deletes them.
-To keep a backup, click **Export** next to a save slot. You get a file that you can load into any slot with **Import**, also in another browser or on another computer.
-Keep the game in the same folder, because some browsers tie saves to the file location.
+This is a fan project, free and not connected to One Piece or its owners.

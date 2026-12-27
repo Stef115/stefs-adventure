@@ -1,0 +1,24 @@
+STEFS ADVENTURE
+===============
+
+HOW TO START
+1. Extract the ZIP file first: right-click it and choose "Extract All".
+   The game does not work from inside the ZIP.
+2. Open the extracted folder "Stefs Adventure".
+3. Double-click "index.html" (Windows may show it as just "index").
+   The game opens in your browser.
+
+You need a computer with a keyboard and an up-to-date Chrome, Edge or Firefox.
+You do not need an account or the internet.
+
+YOUR FIRST MINUTES
+1. Click an empty save slot, name your crew and your captain, and choose your sea.
+2. Sail with W A S D or the arrow keys.
+3. Sail onto an island to land there. Hire people or fight wild animals to get stronger.
+4. Attack red pirate ships once your chance to win looks good.
+5. Press Tab to see your crew. Press Escape to save and go to the menu.
+
+The game also saves automatically, in the browser you play in.
+
+HELP AND UPDATES
+https://github.com/Stef115/stefs-adventure

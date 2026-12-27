@@ -1,9 +1,15 @@
 STEFS ADVENTURE - PATCH NOTES
 =============================
 
+The newest version is at the top. Old saves keep working after an update.
+
 
 Version 0.079
 -------------
+
+NEW
+- The game is now public: anybody can download and play it. START HERE.txt in the download
+  explains the first steps.
 
 CHANGED
 - The Shipyard in your home port now also makes ship upgrades cheaper, not only rooms and
