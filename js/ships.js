@@ -99,7 +99,7 @@ function returnShip() {
   const farX = Math.ceil(canvas.width / TILE / 2) + 3, farY = Math.ceil(canvas.height / TILE / 2) + 4;
   const ship = placeShip(region, blocked, usedCrewNames(), 500, (x, y) => Math.abs(x - game.ship.x) > farX || Math.abs(y - game.ship.y) > farY);
   if (!ship) return false;
-  addShip(ship);
+  addShip(tuned('newShip', ship));
   return true;
 }
 function returnPerson() {

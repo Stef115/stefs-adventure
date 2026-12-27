@@ -333,3 +333,18 @@ button.miniPoster:hover { background: linear-gradient(#fff0cb, #ecd29a); }
 @keyframes fromRight { from { opacity: 0; translate: 18px 0; } }
 @keyframes appear { from { opacity: 0; } }
 @keyframes stampIn { from { opacity: 0; scale: 1.6; } }
+
+/* Einzigartige Teufelsfrüchte */
+.fruit.awake { color: #ffe14d; text-shadow: 0 0 6px #ff9a2e; }
+.eaten .powerText { max-width: 420px; margin: 0; font-size: 15px; text-align: center; }
+.awakening .fruitIcon { filter: drop-shadow(0 0 12px #ffe14d); }
+.powers { margin-bottom: 14px; }
+.power { display: flex; gap: 10px; margin-top: 6px; padding: 8px 10px; background: rgba(0, 0, 0, .22); border-radius: 3px; }
+.power > div { flex: 1; min-width: 0; }
+.power p { margin: 2px 0; font-size: 13px; }
+.omen { margin-top: 6px; }
+#dialogContent .fightNotes { min-height: 36px; margin: 10px 0 0; font-size: 13px; color: #ffe08a; }
+#dialogContent .fightNotes + .report { margin-top: 4px; }
+.picks button .autoTag { display: inline-block; margin: 0 0 0 6px; padding: 0 5px; border-radius: 3px; background: #1b6f86; color: #fff; }
+.picks button .carrier { color: #ffe08a; }
+.picks button .fruitIcon { display: inline-flex; margin: 0; vertical-align: -3px; }

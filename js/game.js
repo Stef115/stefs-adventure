@@ -120,6 +120,7 @@ function placeUnderShip() {
     if (island) return island;
   }
 }
+const stepMs = () => tuned('stepMs', STEP_MS);
 // Mitte des Schiffs in Tile-Koordinaten
 const shipCenter = () => [game.ship.x + (currentShip().w - 1) / 2, game.ship.y + (currentShip().h - 1) / 2];
 
@@ -726,7 +727,7 @@ const renderMenu = now => drawMenuScene(ctx, now);
 function render(now) {
   const ship = game.ship;
   const time = calmMotion.matches ? 0 : now;      // für alles, was sich nur zur Zierde bewegt
-  const t = Math.min(1, (now - anim.movedAt) / STEP_MS);
+  const t = Math.min(1, (now - anim.movedAt) / stepMs());
   const sx = camera.shipX = anim.fromX + (ship.x - anim.fromX) * t;
   const sy = camera.shipY = anim.fromY + (ship.y - anim.fromY) * t;
   const { w: shipW, h: shipH } = currentShip();
@@ -784,7 +785,7 @@ function render(now) {
       ctx.fillRect(dx > 0 ? cx : cx - 7, dy > 0 ? cy : cy - 2, 7, 2);
       ctx.fillRect(dx > 0 ? cx : cx - 2, dy > 0 ? cy : cy - 7, 2, 7);
     }
-  const still = now - anim.movedAt - STEP_MS - 60;            // so lange steht das Schiff schon, die Segel fallen erst nach und nach zusammen
+  const still = now - anim.movedAt - stepMs() - 60;            // so lange steht das Schiff schon, die Segel fallen erst nach und nach zusammen
   drawShip('player', game.shipLevel, anim.view, anim.flip, px, py, now, still < 0, still < 0 ? 2 : still < 700 ? 1 : 0);
   if (tileAt(ship) === TUNNEL) {        // Luftblase um das Schiff
     ctx.strokeStyle = '#9be7ff';
@@ -826,7 +827,7 @@ function loop(now) {
     runEncounter(now);
     if (becomesWanted() && !autopilot.length && !$('dialog').open) announcePoster();
     if (!autopilot.length && !$('dialog').open && !inEncounter()) emit('idle', now);
-    if (now - anim.movedAt >= STEP_MS && now >= dockedUntil && !$('dialog').open && !inEncounter()) {
+    if (now - anim.movedAt >= stepMs() && now >= dockedUntil && !$('dialog').open && !inEncounter()) {
       if (autopilot.length) {
         releaseKeys();
         moveTo(...autopilot.shift(), now);

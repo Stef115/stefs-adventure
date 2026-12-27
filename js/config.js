@@ -132,7 +132,7 @@ const HOME_ADVANTAGE = .25;          // so viel stärker kämpfen Piraten auf ih
 // Auf der Grand Line hat jede Route einen Poneglyph, dabei kommt jede Fähigkeit vor. In der New World gibt es jede einmal. Sie wirkt nur, solange einem die Insel
 // gehört und ein Archaeologist den Stein einmal gelesen hat. Neue Fähigkeiten hier eintragen, die Wirkung prüft hasPoneglyph(name).
 const PONEGLYPHS = {
-  fruits: { name: 'Knowledge of the Devil Fruits', ability: 'You can identify unknown Devil Fruits in your inventory.' },
+  fruits: { name: 'Knowledge of the Devil Fruits', ability: 'You can identify unknown Devil Fruits in your inventory: their name and what they can do.' },
   hideout: { name: 'Secret Hideout', ability: 'The marines cannot hunt you in this sea.' },
   wealth: { name: 'Blessing of Wealth', ability: 'All your islands in this sea earn 25% more Berry.' },
 };

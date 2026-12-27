@@ -6,6 +6,7 @@
 //   place(place) Fenster einer Insel oder eines Schiffs neu aufgebaut · crown(island) ein Kaiser ist erschienen · miniBase(ctx) Inseln der Minikarte gemalt
 //   slot(slot, saved, open, info) belegter Slot im Hauptmenü, open ist sein Knopf und info der Text darin
 //   drawWater(ctx, camX, camY, now) auf dem Wasser, unter Inseln und Schiffen · drawMap(ctx, camX, camY, now) unter dem eigenen Schiff · drawOver(ctx, camX, camY, now) über allem · drawMini(ctx, now) · idle(now) kein Fenster offen
+//   commanded({ place, won, health, rounds, picks, used, view }) Kampf Runde für Runde entschieden, vor win und lose · planned(fight) nächste Runde geplant · pickRow(row, id, who) Knopf in der Zugauswahl
 // Werte: siehe die Aufrufe von tuned(...)
 const listeners = {}, tuners = {};
 const on = (event, action) => { (listeners[event] ||= []).push(action); };

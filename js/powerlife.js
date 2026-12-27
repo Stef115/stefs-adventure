@@ -1,0 +1,230 @@
+// ---------- Einzigartige Teufelsfrüchte in der Welt: wer sie trägt, wo sie auftauchen, wie sie erwachen ----------
+// Tabelle und Kampfregeln stehen in js/powers.js. Nur Captains von Schiffen und Inseln tragen eine eigene Frucht, dazu kommen alle, die man findet.
+// Kaiser und einfache Leute haben nur die Art. person.mastery: Fortschritt bis zum Erwachen. person.awake: true, oder 'new', bis das Fenster dazu zu sehen war.
+// Im Inventar: { fruit: Art, power: Schlüssel oder null, known? }. Im Shop: island.fruitPower, sonst wird erst beim Kaufen ausgelost.
+// game.powersAround: Früchte, die gerade jemand hat. game.powersLost = [{ id, left }]: ihr Träger ist weg, nach left ms Spielzeit liegen sie in einem Shop.
+const POWER_CAPTAINS = { ocean: 3, grand: 5, newWorld: 6 };      // so viele Captains tragen am Anfang höchstens eine, der Rest bleibt für Funde
+const NEW_CAPTAIN_POWER = .5, POWERS_KEPT = 8;       // auch neue Schiffe bringen welche mit, solange noch genug für Funde übrig sind
+const POWER_RETURN_MS = [3 * 60e3, 6 * 60e3], POWER_RETRY_MS = 20e3;
+const MASTERY_WINS = [12, 10, 8];    // so oft muss man mit dem Zug gewinnen, je nach rarity 1 bis 3. Ein Durchlauf hat etwa 15 bis 30 solche Kämpfe ...
+const MASTERY_STRENGTH = .5;         // ... gegen mindestens so starke Gegner im Vergleich zur eigenen Crew
+
+// ---------- Wer hat was? ----------
+const masteryGoal = ({ power }) => MASTERY_WINS[POWERS[power].rarity - 1];
+const powerItems = g => (g.inventory || []).filter(item => item.fruit);
+const ownPeople = g => [...g.crew.members, ...g.islands.flatMap(i => i.own?.guards?.members || [])];
+const strangers = place => [...(place.crew || []), ...(place.enemy?.crew || []), ...(place.people || [])];
+// Die vier Ozeane liegen nebeneinander, danach geht es nur vorwärts: Grand Line, New World
+const seaLevel = ({ x, y }) => world[key(x, y)] === OCEAN ? 0 : 1 + seaAt(x);
+const canReach = (g, place) => seaLevel(place) > seaLevel(g.ship) || seaLevel(place) === seaLevel(g.ship) && (seaLevel(place) > 0 || regionName(place.x, place.y) === regionName(g.ship.x, g.ship.y));
+// Was man nie wieder erreicht, zählt nicht mehr: diese Früchte sind wieder frei
+function forgetFarPowers(g) {
+  for (const place of [...g.ships, ...g.islands]) {
+    if (canReach(g, place)) continue;
+    for (const person of strangers(place)) delete person.power;
+    delete place.fruitPower;
+  }
+}
+const powersIn = g => [...ownPeople(g), ...g.ships.flatMap(strangers), ...g.islands.flatMap(strangers), ...powerItems(g)].map(owner => owner.power)
+  .concat(g.islands.map(i => i.fruitPower)).filter(Boolean);
+const freePowers = (g, type) => {
+  const taken = new Set([...powersIn(g), ...(g.powersLost || []).map(lost => lost.id)]);
+  return Object.keys(POWERS).filter(id => !taken.has(id) && (!type || POWERS[id].type === type));
+};
+// Seltene werden seltener gezogen. null: von dieser Art ist keine mehr übrig
+function drawPower(g, type) {
+  const free = freePowers(g, type);
+  let roll = Math.random() * free.reduce((sum, id) => sum + POWERS[id].rarity, 0);
+  return free.find(id => (roll -= POWERS[id].rarity) < 0) || free[0] || null;
+}
+function givePower(g, person) {
+  const id = person.fruit && !person.power && drawPower(g, person.fruit);
+  if (id) person.power = id;
+}
+function namePowerItems(g) {
+  for (const item of powerItems(g)) if (item.power === undefined) item.power = drawPower(g, item.fruit);
+}
+// Neue und alte Spielstände: erst die eigene Crew und das Inventar, dann ein paar Captains
+function spreadPowers(g) {
+  forgetFarPowers(g);
+  const [captain, ...others] = ownPeople(g);
+  for (const person of [captain, ...others.sort((a, b) => fullAtk(b) - fullAtk(a))]) givePower(g, person);
+  namePowerItems(g);
+  const places = [...g.ships, ...g.islands].filter(place => canReach(g, place)), sea = ['ocean', 'grand', 'newWorld'];
+  for (const area of sea) {
+    const captains = places.filter(place => sea[seaLevel(place)] === area).map(place => place.crew ? place : place.enemy)
+      .filter(enemy => enemy && enemy.faction !== 'emperor' && enemy.crew[0].fruit && !enemy.crew[0].legend).map(enemy => enemy.crew[0]);
+    for (let n = 0; n < POWER_CAPTAINS[area] && captains.length; n++) givePower(g, captains.splice(randInt(0, captains.length - 1), 1)[0]);
+  }
+}
+on('game', g => {
+  if (!g.powersAround) { g.powersLost = []; spreadPowers(g); }
+  g.powersLost ??= [];
+  g.powersAround = [...new Set(powersIn(g))];
+});
+saveChecks.push((g, { list, num }) => {
+  const known = id => typeof id === 'string' && Object.hasOwn(POWERS, id), all = [...powersIn(g), ...g.powersLost.map(lost => lost?.id)];
+  const fits = o => (o.power === undefined || o.power === null || known(o.power) && POWERS[o.power].type === o.fruit)
+    && (o.mastery === undefined || num(o.mastery) && Number.isInteger(o.mastery)) && (o.awake === undefined || [true, 'new'].includes(o.awake) && !!o.power);
+  return list(g.powersAround) && g.powersAround.every(known) && list(g.powersLost) && g.powersLost.every(lost => !!lost && known(lost.id) && Number.isFinite(lost.left))
+    && all.every(known) && new Set(all).size === all.length && [...ownPeople(g), ...g.ships.flatMap(strangers), ...g.islands.flatMap(strangers), ...powerItems(g)].every(fits);
+});
+
+// Nach jedem Handel und Kampf: neue Früchte bekommen ihren Namen, und wer nicht mehr da ist, gibt seine frei
+function sweepPowers() {
+  namePowerItems(game);
+  forgetFarPowers(game);
+  const here = new Set(powersIn(game));
+  game.powersLost = game.powersLost.filter(lost => !here.has(lost.id));
+  for (const id of game.powersAround) if (!here.has(id) && !game.powersLost.some(lost => lost.id === id)) game.powersLost.push({ id, left: randInt(...POWER_RETURN_MS) });
+  game.powersAround = [...here];
+}
+on('deal', sweepPowers);
+tune('newShip', ship => {
+  if (ship.crew[0].fruit && Math.random() < NEW_CAPTAIN_POWER && freePowers(game).length > POWERS_KEPT) {
+    givePower(game, ship.crew[0]);
+    if (ship.crew[0].power) game.powersAround.push(ship.crew[0].power);
+  }
+  return ship;
+});
+// Verlorene Früchte tauchen in einem Shop auf, den man schon kennt
+on('tick', passed => {
+  if (!game.powersLost.length) return;
+  for (const lost of game.powersLost) lost.left -= passed;
+  const due = game.powersLost.find(lost => lost.left <= 0);
+  if (!due) return;
+  const here = placeUnderShip(), shops = game.islands.filter(i => i !== here && inMySea(i) && !i.enemy && !i.fruitPrice && i.services?.includes('shop'));
+  if (!shops.length) { due.left = POWER_RETRY_MS; return; }
+  const island = pick(shops);
+  game.powersLost = game.powersLost.filter(lost => lost !== due);
+  game.powersAround.push(due.id);
+  island.fruitPower = due.id;
+  island.fruitPrice = Math.round(randInt(...SHOP_FRUIT_PRICE) / 1000) * 1000;
+  unsaved = true;
+  playSound('spot');
+  drawMiniBase();
+  if (shownPlace === island) showPlace(island);
+  showToast(`Sailors say a Devil Fruit has turned up in the shop of ${island.name}!`, 7000);
+});
+tune('shopFruit', (item, island) => {
+  const id = island.fruitPower;
+  delete island.fruitPower;
+  return id ? { fruit: POWERS[id].type, power: id } : item;
+});
+
+// ---------- Texte ----------
+const powerMoveText = owner => { const { name, text } = SPECIALS[powerMove(owner)]; return `${name}: ${text}`; };
+const worldText = ({ power, awake }) => POWERS[power].world?.[awake ? 1 : 0] || '';
+const powerText = owner => [powerMoveText(owner), worldText(owner)].filter(Boolean).join(' ');
+const powerLines = owner => owner.power ? [element('p', 'powerText', powerMoveText(owner)), ...(worldText(owner) ? [element('p', 'powerText', worldText(owner))] : [])] : [];
+tune('demoteText', (text, { power }) => power ? `${text} The ${POWERS[power].name} Fruit will turn up in a shop again.` : text);
+
+// ---------- Gegnerische Captains ----------
+tune('threatBox', (boxes, place) => {
+  const [captain] = piratesAt(place).crew;
+  if (!captain.power) return boxes;
+  const box = element('div', boxes.length ? 'omen' : 'threat omen'), all = boxes[0] || box;
+  box.append(element('b', '', `${POWERS[captain.power].name} Fruit:`), ` ${captain.name} has it. In a fight round by round: ${OMENS[POWERS[captain.power].omen]}`);
+  if (boxes.length) all.append(box);
+  return [all];
+});
+on('win', ({ enemy, view }) => {
+  const [captain] = enemy.crew;
+  if (captain.power) view.append(element('p', '', `${captain.name} carries the ${POWERS[captain.power].name} Fruit. Without ${captain.name} in your crew, it turns up in a shop sooner or later.`));
+});
+
+// ---------- Anzeige im Kampf und bei der Auswahl ----------
+tune('fight', (options, place, picks) => ({ ...options, specials: powerWeight(picks), autos: picks.filter(id => SPECIALS[id].auto), omen: POWERS[piratesAt(place).crew[0].power]?.omen }));
+tune('fightNotes', (texts, fight) => [...texts, ...effectTexts(fight), ...(fight.omen && fight.charging ? [OMENS[fight.omen]] : [])]);
+on('pickRow', (row, id, who) => {
+  const { power, auto } = SPECIALS[id];
+  if (!power) return;
+  const [head] = row.children;
+  head.prepend(fruitIcon(POWERS[power].type, 16, power), ' ');
+  if (auto) head.append(element('span', 'autoTag', 'Automatic'));
+  row.append(element('span', 'carrier', `${POWERS[power].name} Fruit of ${who.name}`));
+});
+
+// ---------- Erwachen ----------
+on('commanded', ({ place, won, picks, used, view }) => {
+  if (!won) return;
+  const strong = defenseAtk(place) >= attackAtk(place) * MASTERY_STRENGTH;
+  for (const member of fighters()) {
+    if (!member.power || member.awake) continue;
+    const { name } = POWERS[member.power], move = powerMove(member), goal = masteryGoal(member);
+    if (!picks.includes(move) || !SPECIALS[move].auto && !used.includes(move)) continue;
+    if (!strong) { view.append(element('p', 'label', `${name} Fruit: they were too weak to help its awakening.`)); continue; }
+    member.mastery = (member.mastery || 0) + 1;
+    unsaved = true;
+    if (member.mastery < goal) { view.append(element('p', '', `${name} Fruit: awakening ${member.mastery} of ${goal}`)); continue; }
+    delete member.mastery;
+    member.awake = 'new';
+    for (const list of Object.values(game.picks)) if (list.includes(move)) list[list.indexOf(move)] = powerMove(member);
+    view.append(element('p', 'win masterful', `Something stirs in the ${name} Fruit...`));
+  }
+});
+on('idle', () => {
+  const member = game.crew.members.find(m => m.awake === 'new');
+  if (!member) return;
+  member.awake = true;
+  unsaved = true;
+  releaseKeys();
+  playSound('magic');
+  if (!$('crewPanel').hidden) showCrew(game);
+  const view = fruitView(member);
+  view.classList.add('awakening');
+  ask({ title: `The ${POWERS[member.power].name} Fruit awakens!`, text: `${member.name} has mastered it. From now on, its power is much greater.`, content: view, buttons: [{ label: 'Continue' }] });
+});
+
+// ---------- Crew-Fenster: alle eigenen Früchte mit Zug, Wirkung und Fortschritt ----------
+const powerBox = element('div', 'powers');
+$('rooms').after(powerBox);
+on('crewWindow', () => {
+  const carriers = game.crew.members.filter(m => m.power);
+  powerBox.hidden = !carriers.length;
+  powerBox.replaceChildren(element('div', 'label', `Unique Devil Fruits: ${carriers.length}`), ...carriers.map(member => {
+    const row = element('div', 'power'), text = element('div'), bar = element('div', 'trainingBar'), fill = element('div'), done = member.mastery || 0;
+    text.append(element('b', '', fruitName(member)), ` of ${member.name}`, ...powerLines(member));
+    fill.style.width = done / masteryGoal(member) * 100 + '%';
+    bar.append(fill);
+    text.append(...(member.awake ? [element('p', 'win', 'Awakened')] : [element('p', 'label', `Awakening ${done} of ${masteryGoal(member)}`), bar]));
+    row.append(fruitIcon(member.fruit, 30, member.power), text);
+    return row;
+  }), ...(carriers.some(m => !m.awake) ? [element('p', 'label', `To awaken a fruit, win fights round by round in which you use its move, against at least ${MASTERY_STRENGTH * 100}% of your ATK.`)] : []));
+});
+
+// ---------- Wirkungen außerhalb des Kampfs ----------
+// 0: niemand an Bord hat sie, 1: ja, 2: erwacht
+const powerAboard = id => { const member = game?.crew.members.find(m => m.power === id); return member ? member.awake ? 2 : 1 : 0; };
+const withPower = (id, change) => (value, ...data) => { const level = powerAboard(id); return level ? change(value, level, ...data) : value; };
+tune('stepMs', withPower('albatross', (ms, level) => ms / (1 + .2 * level)));
+tune('joinChance', withPower('applause', (chance, level) => chance * (1 + .25 * level)));
+tune('hireCost', withPower('ledger', (price, level) => price * (1 - .1 * level)));
+tune('hireNotes', withPower('ledger', (notes, level) => [...notes, element('p', 'label', `Your Ledger Fruit makes hiring ${10 * level}% cheaper.`)]));
+tune('rewardShare', withPower('rumor', share => share * 1.5));
+tune('rewardNote', withPower('rumor', note => `${note} (50% more thanks to your Rumor Fruit)`));
+tune('retreatCost', withPower('fog', share => share / 2));
+tune('escapeCost', withPower('fog', () => 0));
+tune('escapeLabel', withPower('fog', () => 'Escape into the fog for free'));
+tune('rematchNow', withPower('fog', (now, level) => now || level === 2));
+on('tick', passed => {
+  if (powerAboard('rumor') === 2 && game.wanted && !hasPoneglyph('hideout')) game.hunt += passed / 2;
+  game.respawn.people -= passed * .25 * powerAboard('pollen');
+});
+on('win', ({ place, enemy, view }) => {
+  const level = powerAboard('magpie'), more = place.crew ? Math.round(enemy.berry * .2 * level) : 0;
+  if (!more) return;
+  game.berry += more;
+  view.append(element('p', 'berry', `Your Magpie Fruit finds ${formatBerry(more)} more.`));
+  updateHud();
+});
+// Snail wirkt nur als Wache, erwacht auch auf den zwei nächsten eigenen Inseln
+function snailGuards(island) {
+  const home = game?.islands.find(i => i.own?.guards.members.some(m => m.power === 'snail'));
+  if (!home || home === island) return !!home;
+  if (!home.own.guards.members.find(m => m.power === 'snail').awake || !island.own) return false;
+  const far = i => Math.hypot(i.x - home.x, i.y - home.y);
+  return myTerritories().filter(i => i !== home).sort((a, b) => far(a) - far(b)).slice(0, 2).includes(island);
+}
+tune('safeAtk', (atk, island) => snailGuards(island) ? Math.round(atk * .75 / 10) * 10 : atk);
+tune('guardNotes', (notes, island) => snailGuards(island) ? [...notes, element('p', 'label', 'The Snail Fruit makes this island 25% easier to guard.')] : notes);

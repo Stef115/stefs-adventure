@@ -33,7 +33,7 @@ const guardAtk = island => sumAtk(island.own.guards.members) + island.own.guards
 function safeAtk(island) {
   const area = islandArea(island), [start, end] = TERRITORY_SAFE[area];
   const progress = island.kind ? 1 : island.route === undefined ? 0 : island.step / (ROUTE_LENGTH - 1);
-  return Math.round((start + (end - start) * progress) / 10) * 10;
+  return tuned('safeAtk', Math.round((start + (end - start) * progress) / 10) * 10, island);
 }
 const attackChance = island => Math.max(0, 1 - guardAtk(island) / safeAtk(island));
 
@@ -160,6 +160,7 @@ function territoryContent(island) {
   return [
     element('p', '', `This island is yours. It earns ${formatBerry(islandIncome(island))} per minute.`),
     element('p', '', `Guards: ${atk} / ${safe} ATK`), bar,
+    ...tuned('guardNotes', [], island),
     element('p', 'label', atk >= safe ? 'Nobody dares to attack this island. It needs no more guards.' : 'The more ATK your guards have, the less likely an attack is.'),
     ...(hasTier ? [element('p', '', `Lower tier members on your ship: ${crew.deckhands.count}. On guard, they count ${GUARD_DECKHAND_FACTOR} times.`), moveRow('Leave', crew.deckhands, deckhands, needed)] : []),
     ...(crew.members.length > 1 || crewListHeight ? [element('p', '', busy ? 'Your crew (nobody in training can leave):' : 'Your crew:'), crewList] : []),
