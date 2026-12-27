@@ -184,7 +184,7 @@ function digTreasure(map) {
   }
   if (Math.random() < .18) { game.inventory.push({ fruit: randomFruit() }); extras.push('an unknown Devil Fruit'); }
   releaseKeys();
-  playSound('win');
+  playSound('chest');
   afterDeal();
   emit('treasure', map);
   const chest = copyCanvas(seaArt.chest, 'seaPicture');
@@ -241,19 +241,19 @@ function openWreck() {
       content: copyCanvas(seaArt.wreck, 'seaPicture'),
       buttons: [...(room < 4 ? [{ label: 'Go deeper', action: () => {
         if (Math.random() < risk) {
-          playSound('lose');
+          playSound('wreckBreak');
           return ask({ title: 'The wreck breaks apart!', text: `Your crew barely makes it back to the ship. ${haul()} sinks to the bottom of the sea.`, buttons: [{ label: 'So close...' }] });
         }
         room++;
         loot();
-        playSound('winSmall');
+        playSound('wreckStep');
         show();
       } }] : []), { label: 'Take it and leave', action: leave }],
       mustChoose: true,
     });
   };
   loot();
-  playSound('danger');
+  playSound('wreck');
   show();
 }
 
@@ -353,7 +353,7 @@ function openSeaKing({ x, y }) {
   }, fled(lost) {
     ask({ title: 'You got away', text: `The ${name} loses interest.${lost ? ` ${formatBerry(lost)} went overboard on the way.` : ''}`, buttons: [{ label: 'Continue' }] });
   } };
-  playSound('danger');
+  playSound('seaKing');
   ask({
     title: `The ${name} rises!`,
     text: `A Sea King with ${atk} ATK blocks your way. Your crew has ${crewAtk()} ATK. Your chance to win is ${Math.round(winChance(atk) * 100)}%. Beating it is the best training there is. If you lose, it only costs some Berry.`,
@@ -368,7 +368,7 @@ const CARD_NAMES = ['', 'Ace', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Ja
 const GHOST_FACTOR = 1.45, GHOST_ROUNDS = 5;
 function openGhost() {
   const area = hereArea(), most = SEA_LOOT[area].box * 5, stakes = [.1, .25, .5].map(share => Math.min(most, roundBerry(game.berry * share))).filter((s, n, all) => s > 0 && all.indexOf(s) === n);
-  playSound('danger');
+  playSound('ghost');
   ask({
     title: 'A ghost ship',
     text: '"Card game?" asks the bony captain. "Higher or lower. Every right guess raises the pot by 45%, a wrong one costs it all. Five in a row, and you get something from my own chest."',
@@ -384,7 +384,7 @@ function openGhost() {
         playSound('lose');
         return ask({ title: `${CARD_NAMES[next]}!`, text: next === card ? '"The same card! The house wins," laughs the ghost.' : '"Wrong! Dead men know their cards," laughs the ghost.', buttons: [{ label: 'Sail on' }] });
       }
-      playSound('winSmall');
+      playSound('card');
       const more = roundBerry(pot * GHOST_FACTOR);
       if (round + 1 < GHOST_ROUNDS) return play(more, next, round + 1);
       const weapon = { name: 'Ghost Cutlass', atk: WEAPONS[area].atk[1] * RARE_WEAPON_ATK, rare: true };
@@ -409,7 +409,7 @@ function openWhirlpool() {
     const x = randInt(region.x0, region.x1), y = randInt(region.y0, region.y1);
     if (!shipTiles(x, y, SHIPS[2]).every(([a, b]) => inMap(a, b) && world[key(a, b)] === region.water && !blocked.has(key(a, b)))) continue;
     if (Math.hypot(x - game.ship.x, y - game.ship.y) < 25) continue;
-    playSound('danger');
+    playSound('whirlpool');
     game.ship.x = anim.fromX = x;
     game.ship.y = anim.fromY = y;
     wakes = [];
@@ -507,4 +507,3 @@ on('drawMap', (g, camX, camY, now) => {
 on('drawMini', (g, now) => {
   if (now % 800 < 500) for (const s of game.sightings) { g.fillStyle = '#000'; g.fillRect(s.x - 2, s.y - 2, 5, 5); g.fillStyle = '#ffb52e'; g.fillRect(s.x - 1, s.y - 1, 3, 3); }
 });
-SOUNDS.spot = t => melody(t, [79, 86], .09, { length: .3, volume: .04, type: 'sine' });
