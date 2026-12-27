@@ -306,7 +306,7 @@ function openCastaway() {
 function openMerchant() {
   const area = hereArea(), box = SEA_LOOT[area].box, offer = randomWeapon(area), price = n => roundBerry(tuned('price', n));
   const goods = [
-    { name: weaponTag(offer.weapon), atk: `+${offer.weapon.atk} ATK`, text: 'Cheaper than in any shop.', price: price(offer.price * .7), buy: () => game.inventory.push({ weapon: offer.weapon }) },
+    { name: weaponTag(offer.weapon), atk: `+${offer.weapon.atk} ATK`, text: 'Cheaper than in any shop. Needs room in your inventory.', item: true, price: price(offer.price * .7), buy: () => game.inventory.push({ weapon: offer.weapon }) },
     { name: element('span', 'personName', 'Mystery box'), text: '"No refunds!" It may hold anything from old socks to a fortune.', price: price(box), buy: () => {
       const roll = Math.random();
       if (roll < .4) return `The box holds ${pick(['a pile of old socks', 'an angry crab', 'another, smaller box', 'a very detailed painting of the merchant'])}.`;
@@ -324,7 +324,7 @@ function openMerchant() {
   const list = element('div', 'merchant');
   const draw = () => list.replaceChildren(element('p', 'berry', `You have ${formatBerry(game.berry)}.`), ...goods.flatMap(good => good.sold
     ? [element('p', 'label', good.sold)]
-    : shopOffer(good.name, good.atk, good.text, good.price, true, () => {
+    : shopOffer(good.name, good.atk, good.text, good.price, !(good.item && bagIsFull()), () => {
       if (game.berry < good.price) return;
       game.berry -= good.price;
       playSound('coin');

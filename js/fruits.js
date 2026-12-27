@@ -40,7 +40,7 @@ function fruitView(owner) {
 }
 
 function buyFruit(island) {
-  if (!island.fruitPrice || game.berry < island.fruitPrice) return;
+  if (!island.fruitPrice || game.berry < island.fruitPrice || bagIsFull()) return;
   playSound('coin');
   game.berry -= island.fruitPrice;
   delete island.fruitPrice;
@@ -59,15 +59,16 @@ function inventoryRows() {
   // Erst die Früchte, dann die Waffen, die stärksten oben. n bleibt der Platz in game.inventory.
   const sorted = game.inventory.map((item, n) => [item, n]).sort(([a], [b]) => !!a.weapon - !!b.weapon || (a.weapon ? b.weapon.atk - a.weapon.atk : !!b.known - !!a.known));
   return reds.concat(sorted.map(([item, n]) => {
-    const row = button('', true, () => item.weapon ? askWhoGets(n) : askWhoEats(n));
+    const row = button('', true, () => item.weapon ? askWhoGets(n) : askWhoEats(n)), line = element('div', 'itemLine');
     row.className = 'item';
+    line.append(row, ...(needsSpace(item) ? [throwButton(item, () => showCrew(game))] : []));
     if (item.weapon) {
       row.append(weaponTag(item.weapon), element('span', 'atk', `+${item.weapon.atk} ATK`));
-      return row;
+      return line;
     }
     if (item.known) row.append(fruitIcon(item.fruit, 24, item.power), element('span', '', `${fruitName(item)}${item.power ? ` (${FRUITS[item.fruit].name})` : ''}`), element('span', 'atk', `+${FRUITS[item.fruit].atk} ATK`));
     else row.append(fruitIcon(), element('span', '', UNKNOWN_FRUIT));
-    return row;
+    return line;
   }));
 }
 

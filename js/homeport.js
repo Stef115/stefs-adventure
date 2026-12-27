@@ -267,7 +267,7 @@ function checkOffers() {
 function buyOffer(offer) {
   const { home } = game;
   checkOffers();
-  if (!homeIsOpen() || !atHome() || !home.offers.includes(offer) || game.berry < offerPrice(offer)) return;
+  if (!homeIsOpen() || !atHome() || !home.offers.includes(offer) || game.berry < offerPrice(offer) || bagIsFull()) return;
   playSound('coin');
   game.berry -= offerPrice(offer);
   home.offers = home.offers.filter(o => o !== offer);
@@ -954,8 +954,9 @@ function tavernView() {
   ];
 }
 function marketView() {
-  const { offers } = game.home, ready = homeIsOpen() && atHome();
+  const { offers } = game.home, ready = homeIsOpen() && atHome() && !bagIsFull();
   return tuned('marketView', [
+    ...(bagIsFull() ? [element('p', 'warning', `Your inventory is full (${bagText()}). Make room before you buy something.`)] : []),
     homeLine('label', () => homeIsOpen() ? `New offers: ${clockText(game.home.offersIn)}` : 'The dealers hide while the town is under attack.'), ...sailHomeHint('buy something'),
     ...(offers.length ? offers.flatMap(offer => {
       const { item } = offer, price = offerPrice(offer), { weapon, fruit } = item, buy = () => buyOffer(offer);

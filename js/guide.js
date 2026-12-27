@@ -19,6 +19,10 @@ const TIPS = {
     title: 'Take a closer look', used: () => mapZoom > 1, when: () => game.islands.some(i => i.visited),
     text: 'Turn the mouse wheel over the sea to zoom in and out. The Zoom button at the bottom left does the same.',
   },
+  bag: {
+    title: 'Your inventory is full', used: g => g.bag > BAG_START, when: () => bagIsFull(),
+    text: 'Give weapons and Devil Fruits to your crew, sell them in a shop or throw them away. Some shops also sell a bigger inventory.', show: () => openCrewPart('inventory'),
+  },
   attack: {
     title: 'Your island is under attack', used: g => g.divisions.length > 0, when: () => attackedIslands().length > 0 && !guardAtk(),
     text: 'It earns nothing until you sail there and beat the attackers. A Division could guard all your islands for you.',

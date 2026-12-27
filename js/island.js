@@ -437,7 +437,7 @@ const SERVICE_CONTENT = {
     const fruit = element('span', 'personName', UNKNOWN_FRUIT);
     fruit.prepend(fruitIcon(), ' ');
     return [
-      ...(island.fruitPrice ? shopOffer(fruit, '', 'Nobody knows what it does.', island.fruitPrice, true, () => buyFruit(island)) : []),
+      ...(island.fruitPrice ? shopOffer(fruit, '', 'Nobody knows what it does.', island.fruitPrice, !bagIsFull(), () => buyFruit(island)) : []),
       ...(island.shopWeapon ? weaponOffer(island) : []),
       ...potionOffer(),
     ];

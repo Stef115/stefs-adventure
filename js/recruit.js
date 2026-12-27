@@ -56,6 +56,8 @@ function crewManager(changed, folded = false) {
     box.append(part('ship', `Your ship: ${members.length} of ${currentShip().crew} places taken`, full && !folded, mates.map(shipRow)),
       ...game.divisions.filter(d => d.members.length).map(d => part(divisionName(d), `${divisionName(d)}: ${seatsTaken(d)} of ${SHIPS[d.ship].crew} places taken${isLocked(d) ? ', away' : ''}`, false, d.members.map(divisionRow(d)))));
     if (full) box.prepend(element('p', 'warning', `Your ship is full. Make room here:${game.divisions.length ? ' send somebody to a Division or turn them into a lower tier member.' : ' turn somebody into a lower tier member. With a Division, you could also send them there.'}`));
+    // Waffe eines Degradierten: aufgeräumt wird, sobald dieses Fenster zu ist (askToTidy in js/bag.js)
+    if (bagUsed() > game.bag) box.append(element('p', 'warning', `Your inventory is too full (${bagText()}). You choose what to keep as soon as you close this window.`));
     return box;
   };
   draw.makeRoom = () => {

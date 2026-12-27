@@ -32,7 +32,7 @@ function stockWeapon(island) {
 
 function buyWeapon(island) {
   const offer = island.shopWeapon;
-  if (!offer || game.berry < offer.price) return;
+  if (!offer || game.berry < offer.price || bagIsFull()) return;
   playSound('coin');
   game.berry -= offer.price;
   game.inventory.push({ weapon: offer.weapon });
@@ -65,7 +65,7 @@ function shopOffer(name, atk, text, price, enabled, buy) {
 }
 function weaponOffer(island) {
   const { weapon, price } = island.shopWeapon;
-  return shopOffer(weaponTag(weapon), `+${weapon.atk} ATK`, weapon.rare ? 'A rare weapon with a name of its own.' : '', price, true, () => buyWeapon(island));
+  return shopOffer(weaponTag(weapon), `+${weapon.atk} ATK`, weapon.rare ? 'A rare weapon with a name of its own.' : '', price, !bagIsFull(), () => buyWeapon(island));
 }
 function potionOffer() {
   const name = element('span', 'personName', 'Potion');

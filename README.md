@@ -3,7 +3,7 @@
 A simple 2D open-world sailing game for the browser, inspired by the world of One Piece.
 Name your crew, set sail in one of four oceans and find your way to the Grand Line.
 
-**Current version:** 0.075 ([patch notes](PATCH_NOTES.txt))
+**Current version:** 0.076 ([patch notes](PATCH_NOTES.txt))
 
 ## Play it
 
@@ -41,7 +41,7 @@ This is a private fan project, free and not connected to One Piece or its owners
 - **Devil Fruits:** they add ATK on top of everything else. Zoan (paw) and Paramecia (body) add 50, Logia (lightning) adds 100. Nobody can have more than one.
 - **Unique Devil Fruits:** 30 fruits have their own name and special move, and each exists only once per world. Some also help outside of fights. If a carrier is gone, the fruit turns up in a shop again.
 - **Awakening:** win 6 to 8 fights round by round with a fruit's move against crews with at least half your ATK, and it becomes much stronger.
-- **Inventory:** items you own are shown in the crew window. Click a Devil Fruit there to choose who eats it.
+- **Inventory:** items you own are shown in the crew window. Click a Devil Fruit there to choose who eats it. You start with room for 3 items. Some shops sell a bigger inventory: up to 10 items in the four oceans, 20 on the Grand Line and 30 in the New World. Sell items in any shop or throw them away. Famous blades, treasure maps and potions need no room.
 - **Shipyard:** upgrade your ship for more crew. The Sloop holds 5, the Caravel 10 (two tiles long, 20,000,000 Berry) and the Galleon 20 (2 × 2 tiles, 100,000,000 Berry). Shipyards in the four oceans only build the Caravel, so the Galleon has to wait until you reach the Grand Line.
 - **Ship rooms:** shipyards can build rooms on your ship. The Caravel and the Galleon have space for one, and you can buy a second space on the Galleon for 1,000,000,000 Berry.
   - **Dojo (500,000,000 Berry):** somebody with Armament or Observation Haki teaches it to another member. Both miss your fights until you have won 5 battles against pirates or marines with at least 15% of your ATK. Everybody teaches only once, and nobody who learned in the dojo can teach.

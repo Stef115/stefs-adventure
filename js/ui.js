@@ -219,7 +219,7 @@ function showCrewPart(part) {
 function drawCrew({ crew, berry, shipLevel }) {
   $('crewTitle').textContent = crew.name;
   $('crewStats').replaceChildren(...crewStats(berry, crewAtk()));
-  $('inventoryTitle').textContent = `Inventory (${game.inventory.length + game.maps.length})`;
+  $('inventoryTitle').textContent = `Inventory (${bagText()})`;
   $('inventory').replaceChildren(...inventoryRows());
   const own = myTerritories().length, attacked = attackedIslands().length;
   $('territoriesTitle').replaceChildren(`Territories (${own})`, ...(attacked ? [element('span', 'alarm', `${attacked} under attack`)] : []));

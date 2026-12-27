@@ -2,6 +2,22 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.076
+-------------
+
+NEW
+- Your inventory has limited room: you start with 3 items. Some shops sell more room: 5 and
+  10 in the four oceans, 15 and 20 on the Grand Line and 30 in the New World. Each step
+  costs more than the last. Famous blades, treasure maps and potions need no room.
+- Sell weapons and Devil Fruits in any shop.
+- Throw items away in the crew window.
+
+CHANGED
+- You can only buy weapons and Devil Fruits if you have room for them. If you find something
+  while your inventory is full, you choose what to keep.
+- Old saves keep all their items and get enough room for them.
+
+
 Version 0.075
 -------------
 
