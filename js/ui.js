@@ -212,6 +212,7 @@ function renderSlots() {
       open.onclick = () => {
         newSlot = slot;
         $('crewInput').value = $('charInput').value = '';
+        setupOptions = {};
         showScreen('crewScreen');
       };
     } else {
@@ -263,7 +264,24 @@ $('crewScreen').onsubmit = e => {
 $('charScreen').onsubmit = e => {
   e.preventDefault();
   const name = readName($('charInput'));
-  if (name) startGame(newSlot, newGame($('crewInput').value.trim(), name), 'Safe travels');
+  if (name) showSetup(0);
 };
+// Weitere Schritte vor dem Start, z. B. die Flagge: { title, content(options) => [Elemente] }. Jeder trägt seine Wahl in options ein.
+const setupSteps = [];
+let setupOptions = {}, setupStep = 0;
+function showSetup(step) {
+  setupStep = step;
+  if (step >= setupSteps.length)
+    return startGame(newSlot, newGame($('crewInput').value.trim(), $('charInput').value.trim(), setupOptions), 'Safe travels');
+  const { title, content } = setupSteps[step];
+  $('setupTitle').textContent = title;
+  $('setupContent').replaceChildren(...content(setupOptions));
+  $('setupNext').textContent = step === setupSteps.length - 1 ? 'Set sail' : 'Next';
+  showScreen('setupScreen');
+  $('menu').scrollTop = 0;
+  $('setupNext').focus({ preventScroll: true });
+}
+$('setupScreen').onsubmit = e => { e.preventDefault(); showSetup(setupStep + 1); };
+$('setupScreen').querySelector('.back').onclick = () => { if (setupStep) showSetup(setupStep - 1); else showScreen('charScreen'); };
 $('crewScreen').querySelector('.back').onclick = () => showScreen('slotScreen');
 $('charScreen').querySelector('.back').onclick = () => showScreen('crewScreen');
