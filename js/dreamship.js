@@ -99,7 +99,7 @@ tune('lossText', (text, lost) => hasRoom('vault') ? `They took ${formatBerry(los
 
 tune('fight', options => hasRoom('galley') ? { ...options, galley: 1 } : options);
 
-SPECIALS.broadside = { name: 'Full Broadside', cost: 2, deal: 1.8, take: .85, text: 'Every gun of your flagship fires at once.', has: m => !!game?.dream && !!hasRoom('gundeck') && m === game.crew.members[0] };
+SPECIALS.broadside = { name: 'Full Broadside', cost: 2, deal: 2.3, take: .7, text: 'Every gun of your flagship fires at once.', has: m => !!game?.dream && !!hasRoom('gundeck') && m === game.crew.members[0] };
 MOVE_EFFECTS.broadside = (g, at, age) => {
   const from = at.ours.x - at.ours.w * .34, wide = at.ours.w * .62;
   for (let n = 0; n < 7; n++) {

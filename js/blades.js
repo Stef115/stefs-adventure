@@ -37,7 +37,7 @@ const BLADES = {
     sails: 'wine-red sails with a white heron', move: { name: 'Deep Drink', cost: 1, deal: 1.15, take: .5, drink: .5, text: 'Restores half of the damage it does.' } },
   answer: { name: 'Stone Answer', sea: 1, atk: 120, glow: '#a0ffb8', steel: ['#4d5666', '#8c98a8', '#c4ccd6'], grip: '#3c5a3c',
     bearer: { name: 'Abbot Renzo', title: 'The Unmoved', crew: 'Silent Bell Temple', level: 2, mates: 10, power: 2100, haki: ['armament', 'observation'] }, quirk: { love: 'cover', text: 'He likes to let you come to him.' },
-    sails: 'grey sails with a green ring', move: { name: 'Fair Reply', cost: 1, deal: .3, take: .6, reply: 1.3, text: 'You wait for their blow and return 130% of the damage you take.' } },
+    sails: 'grey sails with a green ring', move: { name: 'Fair Reply', cost: 1, deal: .3, take: .6, reply: .8, text: 'You wait for their blow and return 80% of the damage you take.' } },
   stillwind: { name: 'Stillwind', sea: 2, atk: 240, glow: '#8fb4ff', steel: ['#1c2c6a', '#4a70d8', '#c8dcff'], grip: '#dfe3ec',
     bearer: { name: 'Freya Nordahl', title: 'The Storm Rider', she: true, crew: 'Weather Wives', level: 1, mates: 8, power: 4500, haki: ['armament', 'observation'] }, quirk: { love: 'cannons', text: 'She likes to strike from afar.' },
     sails: 'dark blue sails with a lightning bolt', move: { name: 'Eye of the Storm', cost: 1, deal: 1.2, take: .7, style: f => (f.charging ? [1.7, .3] : [1.2, .7]), text: 'Best against a huge attack: it hits harder, and you take little damage.' } },
