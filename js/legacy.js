@@ -87,11 +87,11 @@ function chooseLegacy(source, target = source) {
     ['Weapon', 'weapon', legacyWeapons(saved)], ['Student', 'people', legacyStudents(saved)], ['Poneglyph', 'poneglyph', legacyStones(saved)],
   ].filter(([, , gifts]) => gifts.length);
   const box = element('div', 'legacy');
-  box.append(...groups.map(([label, picture, gifts], n) => {
+  box.append(...groups.map(([label, picture, gifts]) => {
     const section = element('details'), title = element('summary', '', `${label} (${gifts.length})`);
     title.prepend(icon(picture));
     section.name = 'legacy';
-    section.open = n === 0;
+    section.open = groups.length === 1;      // sonst verdeckt die lange Liste die anderen Arten
     section.append(title, ...gifts.map(gift => {
       const row = button('', true, () => { $('dialog').close(); confirmLegacy(source, target, saved, gift); });
       row.className = 'item';
@@ -189,8 +189,8 @@ function askToHandOver() {
 }
 
 // ---------- Stammbaum im Crew-Fenster ----------
-const ancestorBox = element('div', 'ancestors');
-$('crewPanel').append(ancestorBox);
+const ancestorBox = element('details', 'ancestors');
+$('crewRoom').parentNode.before(ancestorBox);
 function ancestorRow({ captain, crew, over, sea, treasure, gift }) {
   const row = element('li'), box = element('div', 'personName', captain);
   const end = over && `${treasure ? 'later beaten' : 'Beaten'} by the ${over} (${sea})`;
@@ -212,5 +212,5 @@ on('crewWindow', () => {
     deal.append(button('Hand over to an heir', true, askToHandOver));
     parts.push(deal);
   }
-  ancestorBox.replaceChildren(element('div', 'label', 'Inherited Will'), ...parts);
+  ancestorBox.replaceChildren(element('summary', '', `Inherited Will${ancestors.length ? ` (${ancestors.length})` : ''}`), ...parts);
 });

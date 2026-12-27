@@ -382,6 +382,7 @@ function personRow(island, person) {
   const row = element('div', 'person');
   const head = element('div', 'personHead');
   head.append(posterButton(person), personName(person), personAtk(person));
+  tagsBelow(head);
   const buttons = element('div', 'deal');
   const chance = Math.round(winChance(fullAtk(person)) * 100);
   buttons.append(

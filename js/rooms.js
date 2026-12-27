@@ -105,13 +105,14 @@ function roomOffers() {
 on('crewWindow', () => {
   const slots = roomSlots(game);
   $('rooms').hidden = !slots;
-  $('rooms').replaceChildren(element('div', 'label', `Ship rooms: ${game.rooms.length} of ${slots}`), ...(game.rooms.length
+  $('rooms').replaceChildren(element('summary', '', `Ship rooms (${game.rooms.length} of ${slots})`), ...(game.rooms.length
     ? game.rooms.flatMap(room => [element('b', '', ROOMS[room.type].name), ...ROOMS[room.type].status(room)])
     : [element('p', '', 'None yet. You can build one at a shipyard.')]));
   const pair = trainees();
-  game.crew.members.forEach((member, n) => {
-    if (pair?.includes(member)) $('crewMembers').children[n].querySelector('.role').append(member.lesson === 'teacher' ? ' (teaching)' : ' (learning)');
-  });
+  for (const row of $('crewMembers').children) {
+    const { member } = row;
+    if (pair?.includes(member)) row.querySelector('.role').append(member.lesson === 'teacher' ? ' (teaching)' : ' (learning)');
+  }
 });
 on('hud', () => { if (trainees()) $('hudAtk').append(element('div', '', '2 in training')); });
 

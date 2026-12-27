@@ -39,7 +39,7 @@ function buyWeapon(island) {
   island.shopWeapon = null;
   showToast(`${offer.weapon.name} is now in your inventory.`);
   afterDeal();
-  showCrew(game);
+  openCrewPart('inventory');
 }
 function buyPotion() {
   if (game.potions >= POTIONS_MAX || game.berry < POTION_PRICE) return;
@@ -77,8 +77,9 @@ function potionOffer() {
 function askWhoGets(n) {
   releaseKeys();
   const { weapon } = game.inventory[n], list = element('ul', 'members');
-  list.append(...game.crew.members.map((member, m) => {
-    const row = memberRow(member, m === 0);
+  // Wer noch keine Waffe hat, steht oben
+  list.append(...byStrength(game.crew.members).sort((a, b) => !!a.weapon - !!b.weapon).map(member => {
+    const row = memberRow(member, member === game.crew.members[0]);
     row.append(button(member.weapon ? 'Swap' : 'Give', true, () => { giveWeapon(n, member); $('dialog').close(); }));
     return row;
   }));
