@@ -3,7 +3,7 @@
 A simple 2D open-world sailing game for the browser, inspired by the world of One Piece.
 Name your crew, set sail in one of four oceans and find your way to the Grand Line.
 
-**Current version:** 0.055 ([patch notes](PATCH_NOTES.txt))
+**Current version:** 0.056 ([patch notes](PATCH_NOTES.txt))
 
 ## Features
 
@@ -49,8 +49,9 @@ Name your crew, set sail in one of four oceans and find your way to the Grand Li
   - **People on rafts:** most of them join you for free, some are thieves. Look closely before you take them aboard.
   - **Sea Kings:** beating one is the best training there is. They are never stronger than your crew, and a strong crew wins easily in the four oceans. They cannot end your adventure.
 - **Wanted posters:** everybody except the marines has a bounty. The more ATK somebody has, the higher it is, give or take a bit of luck. Click a small poster next to a name to see it in full. Your captain gets a poster as soon as a won fight has made them stronger.
+- **Ranks:** your bounty takes you from Rookie to King of the Pirates. It rises with your ATK and most of all with your deeds: beaten crews, islands, marine bases and Emperors. Each of the nine ranks attracts stronger people or brings better weapons to the shops, but beyond the four oceans the marines send stronger hunters.
 - **Handing people over:** the marines pay 2% of the bounty for everybody you beat, except for other marines. After a fight, choose who joins you and who is handed over.
-- **Marine hunts:** once you are wanted, a marine ship may suddenly attack you while you sail. It is as strong as other ships in the area. You can fight, or escape and lose 10% of your Berry.
+- **Marine hunts:** once you are wanted, a marine ship may suddenly attack you while you sail. In the four oceans it is as strong as other ships there, later it grows with your rank. You can fight, or escape and lose 10% of your Berry.
 - **Game over:** on the Grand Line and in the New World, your adventure ends if you lose a battle against pirates or marines. You cannot continue that game, but an heir can take over. With a sick bay that is ready or a Doctor in your crew, you only lose your Berry and use up the sick bay, 10 potions or the Doctor instead. A retreat in time also saves you. Fights against people on islands and wildlife are not deadly.
 - **Inherited Will:** after a game over or the great treasure, an heir can start in a new world and take exactly one thing along: a weapon, a student or a Poneglyph that has been read. An inherited weapon gives up to 20 ATK in the oceans, up to 60 on the Grand Line and its full power in the New World. A student starts with 25 ATK and keeps their role. One red Poneglyph can count as read. The crew window shows your last five ancestors.
 - **Occupied islands:** red islands have been taken by pirates, and blue islands are marine bases. In the New World, every single island is occupied, even Last Laugh Island. Beat the crew there to take the island, then you can use everything on it. They know the place, so they fight there with 25% more ATK.
@@ -60,7 +61,7 @@ Name your crew, set sail in one of four oceans and find your way to the Grand Li
   - **Blessing of Wealth:** all your islands in this sea earn 25% more Berry.
 - **Red Poneglyphs and the great treasure:** four red Poneglyphs are hidden on islands in the New World. Only an Archaeologist in your crew can read them. Read all four and your Log Pose leads you to the great treasure on Last Laugh Island. If you still need an Archaeologist, one waits there once you have freed the island.
 - **War of the Emperors:** each of the four Emperors rules several islands of the New World, marked by a color and a symbol. Every outpost you take makes its Emperor 10% weaker, down to 70%. If an Emperor falls, the others inherit the remaining outposts and grow stronger, up to 115%. Click an Emperor's island to see the balance of power.
-- **The four Emperors:** each red Poneglyph is guarded by an Emperor on a purple island. They have 6,000 to 16,000 ATK, more the further east they rule, so train before you challenge them. They never join you and do not come back once beaten.
+- **The four Emperors:** each red Poneglyph is guarded by an Emperor on a purple island. They have 6,000 to 16,000 ATK, more the further east they rule, so train before you challenge them. They never join you and do not come back once beaten, but from the rank of Emperor's Rival on, one of their commanders asks to join you.
 - **Your territories:** raise your flag on any free island you visit, or take one from pirates or marines. Your islands earn Berry while you play, more for bigger islands and later seas. Islands you had to fight for earn twice as much. The more islands you own, the more of them can be attacked at the same time. Only the sea you are in pays.
 - **Divisions:** found your own Division for 10,000,000 Berry and choose a commander from your crew. It has its own ship, and its members need no room on yours. On guard, it protects all your islands in your sea: the more ATK, the fewer attacks, and it sails to every island under attack. Lower tier members count 10 times on guard. Or send it out to conquer an island: you get the loot, and it learns at most half as much as your crew would. If it loses, nobody dies, but its ship needs 2 minutes of repairs. Emperors are too strong for it. If you leave a sea for good, you lose your islands there, but your Division comes with you.
 - **Shop:** sells potions, often a weapon and very rarely an unknown Devil Fruit. You only find out what it is once somebody has eaten it.

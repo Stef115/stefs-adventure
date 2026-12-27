@@ -2,6 +2,20 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.056
+-------------
+
+NEW
+- Nine ranks, from Rookie to King of the Pirates. Each one unlocks something, and the
+  morning paper brings your new wanted poster.
+- Your deeds raise your bounty, and you see by how much.
+- Notables: much stronger people who want to be hired because of your bounty.
+
+CHANGED
+- Beyond the four oceans, marine hunters grow with your rank. You can still escape.
+- From Emperor's Rival on, a commander of each beaten Emperor asks to join you.
+
+
 Version 0.055
 -------------
 
