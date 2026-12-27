@@ -3,7 +3,7 @@
 // eigenen Datei und lässt sich entfernen, indem man die Datei und ihr <script>-Tag löscht.
 // Ereignisse: game(g) neuer oder geladener Spielstand, fehlende Felder ergänzen · start · tick(ms, now) Spielzeit · step(now, place) gefahrenes Tile
 //   dock(island) · win({ place, enemy, gained, view }) · lose({ place, enemy, view, over }) · deal · hud · crewWindow
-//   drawMap(ctx, camX, camY, now) unter dem eigenen Schiff · drawOver(ctx, camX, camY, now) über allem · drawMini(ctx, now) · idle(now) kein Fenster offen
+//   drawWater(ctx, camX, camY, now) auf dem Wasser, unter Inseln und Schiffen · drawMap(ctx, camX, camY, now) unter dem eigenen Schiff · drawOver(ctx, camX, camY, now) über allem · drawMini(ctx, now) · idle(now) kein Fenster offen
 // Werte: siehe die Aufrufe von tuned(...)
 const listeners = {}, tuners = {};
 const on = (event, action) => { (listeners[event] ||= []).push(action); };
