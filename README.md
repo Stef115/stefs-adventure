@@ -30,7 +30,7 @@ The game opens in your browser. Have fun!
 
 ## Your first minutes
 
-1. Click an empty save slot, name your crew and your captain, and choose your sea.
+1. Click an empty save slot, name your crew and your captain, and design your flag.
 2. Sail with `W` `A` `S` `D` or the arrow keys.
 3. Sail onto an island to land there. Hire people, or fight wild animals to get stronger.
 4. Sail onto a red pirate ship to attack it. Before the fight, you see your chance to win.
