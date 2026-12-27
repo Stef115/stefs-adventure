@@ -219,24 +219,32 @@ function renderSlots() {
       open.disabled = true;
     }
     row.append(open);
-
-    if (status !== 'empty') {
-      const del = document.createElement('button');
-      del.type = 'button';
-      del.className = 'delete';
-      del.textContent = 'Delete';
-      del.onclick = () => {
-        if (!del.classList.contains('sure')) {      // erster Klick fragt nur nach
-          del.classList.add('sure');
-          del.textContent = 'Really?';
-          return;
-        }
-        deleteSlot(slot);
-        renderSlots();
-      };
-      del.onblur = () => { del.classList.remove('sure'); del.textContent = 'Delete'; };
-      row.append(del);
+    const tools = document.createElement('div');
+    tools.className = 'slotTools';
+    const tool = (label, onclick) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.onclick = onclick;
+      tools.append(b);
+      return b;
+    };
+    // Was etwas überschreibt oder löscht, fragt beim ersten Klick nur nach
+    const sureTool = (label, action) => {
+      const b = tool(label, () => {
+        if (b.classList.contains('sure')) return action();
+        b.classList.add('sure');
+        b.textContent = 'Really?';
+      });
+      b.onblur = () => { b.classList.remove('sure'); b.textContent = label; };
+    };
+    if (status === 'ok') tool('Export', () => exportSlot(slot, saved));
+    if (status === 'empty') tool('Import', () => importSlot(slot));
+    else {
+      sureTool('Import', () => importSlot(slot));
+      sureTool('Delete', () => { deleteSlot(slot); renderSlots(); });
     }
+    row.append(tools);
     $('slots').append(row);
   }
 }

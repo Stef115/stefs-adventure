@@ -282,7 +282,7 @@ function winBattle(place, view) {
   if (!marine) view.append(offerList(enemy.faction === 'emperor' ? [] : enemy.crew.filter(member => Math.random() < joinChance(fullAtk(member))), enemy.crew));
   ask({
     title: `You beat the ${enemy.name}`,
-    text: `${enemy.berry ? `You took ${formatBerry(enemy.berry)} and your` : 'Your'} crew gained ${gained} ATK.${place.crew ? '' : defended ? ` ${place.name} is safe again!` : ` ${place.name} is yours now and earns ${formatBerry(place.own.rate)} per minute!`}`,
+    text: `${enemy.berry ? `You took ${formatBerry(enemy.berry)} and your` : 'Your'} crew gained ${gained} ATK.${place.crew ? '' : defended ? ` ${place.name} is safe again!` : ` ${place.name} is yours now and earns ${formatBerry(islandIncome(place))} per minute!`}`,
     content: view,
     mustChoose: true,
     buttons: [{ label: 'Continue' }],

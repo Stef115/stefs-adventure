@@ -2,6 +2,22 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.041
+-------------
+
+NEW
+- Back up your saves: export a save slot as a file and import it again at any time,
+  even in another browser or on another computer.
+- Poneglyphs finally do something: once an Archaeologist has read one, and as long as
+  the island is yours, it helps you. One kind identifies unknown Devil Fruits in your
+  inventory, one stops the marine hunts in its sea, and one makes all your islands
+  there earn 25% more Berry.
+
+CHANGED
+- Poneglyphs are now only found on the Grand Line, one on each route, and in the
+  New World.
+
+
 Version 0.04
 ------------
 

@@ -80,7 +80,7 @@ let respawnAt = 0;                  // Zeitpunkt des letzten Aufrufs
 function tickRespawns(now) {
   const passed = Math.min(1000, Math.max(0, now - respawnAt));      // Pausen im Hintergrund zählen nicht mit
   respawnAt = now;
-  if (game.wanted) game.hunt -= passed;
+  if (game.wanted && !hasPoneglyph('hideout')) game.hunt -= passed;      // im Versteck steht die Uhr
   tickIncome(now, passed);
   const respawns = { ship: returnShip, people: returnPerson, attack: attackTerritory };
   for (const type in respawns) {

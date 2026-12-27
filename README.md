@@ -3,7 +3,7 @@
 A simple 2D open-world sailing game for the browser, inspired by the world of One Piece.
 Name your crew, set sail in one of four oceans and find your way to the Grand Line.
 
-**Current version:** 0.04 ([patch notes](PATCH_NOTES.txt))
+**Current version:** 0.041 ([patch notes](PATCH_NOTES.txt))
 
 ## Features
 
@@ -24,7 +24,7 @@ Name your crew, set sail in one of four oceans and find your way to the Grand Li
 - **ATK:** your captain starts with 10. People in the four oceans have up to 50, on the Grand Line 40 to 100 and in the New World 80 to 200. They get stronger the further you sail. Win any fight and the ATK of everyone you beat is added to your crew, split evenly between its members. The weaker your opponents are compared to your crew, the less you gain.
 - **Wildlife:** every island has wild animals with a level and their own ATK. You can fight them as often as you like, and beating them trains your crew. The stronger they are compared to your crew, the more you learn. If you lose, they only fight you again once your crew has become stronger. Levels go from 1 to 10 in the oceans, 11 to 20 on the Grand Line and 21 to 30 in the New World.
 - **Roles:** most people are Fighters, but some have a special role. It only works while they are a full member of your crew, and two people with the same role do not add up. You can see everybody's role before you hire or fight them.
-  - **Archaeologist:** can read red Poneglyphs.
+  - **Archaeologist:** can read Poneglyphs.
   - **Shipwright:** ship upgrades cost 20% less.
   - **Doctor:** nobody in your crew dies after a lost battle in the four oceans. On the Grand Line and in the New World, a Doctor saves you from a game over once, but dies doing so, unless you carry 10 potions.
   - **Cook:** raises the ATK of everybody else by 5%.
@@ -39,7 +39,10 @@ Name your crew, set sail in one of four oceans and find your way to the Grand Li
 - **Marine hunts:** once you are wanted, a marine ship may suddenly attack you while you sail. It is as strong as other ships in the area. You can fight, or escape and lose 10% of your Berry.
 - **Game over:** on the Grand Line and in the New World, your adventure ends if you lose a battle against pirates or marines. The save can no longer be played after that. With a Doctor in your crew, you only lose your Berry and the Doctor instead. Fights against people on islands and wildlife are not deadly.
 - **Occupied islands:** red islands have been taken by pirates, and blue islands are marine bases. In the New World, every single island is occupied, even Last Laugh Island. Beat the crew there to take the island, then you can use everything on it. They know the place, so they fight there with 25% more ATK.
-- **Poneglyphs:** a few islands hide an ancient stone. Nobody can read them yet.
+- **Poneglyphs:** some islands on the Grand Line and in the New World hide an ancient stone, one on each route. Once an Archaeologist in your crew has read it, it helps you for as long as the island is yours and not under attack. There are three kinds, and the New World has one of each:
+  - **Knowledge of the Devil Fruits:** identify an unknown Devil Fruit in your inventory before somebody eats it.
+  - **Secret Hideout:** no more marine hunts in this sea. Ships at anchor stay, and your islands can still be attacked.
+  - **Blessing of Wealth:** all your islands in this sea earn 25% more Berry.
 - **Red Poneglyphs and the great treasure:** four red Poneglyphs are hidden on islands in the New World. Only an Archaeologist in your crew can read them. Read all four and your Log Pose leads you to the great treasure on Last Laugh Island. If you still need an Archaeologist, one waits there once you have freed the island.
 - **The four Emperors:** each red Poneglyph is guarded by an Emperor on a purple island. They have 5,000 to 13,000 ATK, more the further east they rule, so train before you challenge them. They never join you and do not come back once beaten.
 - **Your territories:** raise your flag on any free island you visit, or take one from pirates or marines. Your islands earn Berry while you play, more for bigger islands and later seas. Islands you had to fight for earn twice as much. The more islands you own, the more of them can be attacked at the same time. Only the sea you are in pays.
@@ -49,7 +52,7 @@ Name your crew, set sail in one of four oceans and find your way to the Grand Li
 - **Potions:** with a Doctor and 10 potions, a deadly defeat costs you the potions instead of your Doctor. You can carry 10.
 - **Berry:** the currency. You start with a random amount between 0 and 1,000,000.
 - **Sound and music:** soft sounds for clicks, a short fanfare when you run into enemies, landing and battles, a gentle rush of water while you sail, and quiet background music. You can turn both off separately.
-- **Three save slots:** the game saves automatically.
+- **Three save slots:** the game saves automatically, and you can export your saves as files.
 - **New arrivals:** the world slowly fills up again. Every few minutes, a new ship may appear in your sea, and somebody new may arrive on an island you have visited. A bouncing exclamation mark on the island's flag shows you where, until you visit it again.
 - **Visited islands:** a white flag shows where you have already been. Click such an island to look up what it has to offer, even from a distance. The flag turns green once there is nothing left to do: nobody to hire or fight, no Devil Fruit or weapon for sale and no ship upgrade. The minimap shows these islands in the same colors, and in pink if somebody new has arrived. Finish every island in an ocean and the game tells you that it is cleared.
 - **Minimap:** shows your ship, all islands and your route. Click it to look around the whole map without sailing there.
@@ -91,4 +94,5 @@ Download the ZIP again and replace the old files in the same folder. With Git, r
 ### Your saves
 
 Saves are stored in the browser you play in. They do not move to another browser or computer, and clearing your browser data deletes them.
+To keep a backup, click **Export** next to a save slot. You get a file that you can load into any slot with **Import**, also in another browser or on another computer.
 Keep the game in the same folder, because some browsers tie saves to the file location.

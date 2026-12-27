@@ -1,5 +1,5 @@
 // ---------- Einstellungen: hier kannst du herumspielen ----------
-const VERSION = '0.04';
+const VERSION = '0.041';
 
 const MAP_W = 201, MAP_H = 153;      // Kartengröße in Tiles (ungerade, damit es eine Mitte gibt)
 const TILE = 32;                     // Tile-Größe in Pixeln
@@ -124,7 +124,15 @@ const joinChance = atk => .6 * Math.exp(-atk / 100);
 const HOME_ADVANTAGE = .25;          // so viel stärker kämpfen Piraten auf ihrer eingenommenen Insel
 
 // ---------- Poneglyphs ----------
-const PONEGLYPH_CHANCE = .06;        // so viele Inseln haben einen; Fähigkeiten kommen später
+// Auf der Grand Line hat jede Route einen Poneglyph, dabei kommt jede Fähigkeit vor. In der New World gibt es jede einmal. Sie wirkt nur, solange einem die Insel
+// gehört und ein Archaeologist den Stein einmal gelesen hat. Neue Fähigkeiten hier eintragen, die Wirkung prüft hasPoneglyph(name).
+const PONEGLYPHS = {
+  fruits: { name: 'Knowledge of the Devil Fruits', ability: 'You can identify unknown Devil Fruits in your inventory.' },
+  hideout: { name: 'Secret Hideout', ability: 'The marines cannot hunt you in this sea.' },
+  wealth: { name: 'Blessing of Wealth', ability: 'All your islands in this sea earn 25% more Berry.' },
+};
+
+const WEALTH_BONUS = .25;            // so viel mehr bringen Gebiete mit dem Poneglyph wealth
 
 // ---------- Haki ----------
 // Jede Art verdoppelt die ATK einer Person (alle drei zusammen also mal 8).
@@ -207,7 +215,7 @@ const WILDLIFE_NAMES = {
 // ---------- Rollen ----------
 // Alle ohne Eintrag in role sind einfache Kämpfer. Mehrere mit derselben Rolle zählen nur einmal.
 const ROLES = {
-  archaeologist: { name: 'Archaeologist', ability: 'can read red Poneglyphs' },
+  archaeologist: { name: 'Archaeologist', ability: 'can read Poneglyphs' },
   shipwright: { name: 'Shipwright', ability: 'ship upgrades cost 20% less' },
   doctor: { name: 'Doctor', ability: 'nobody dies after a lost battle in the oceans, and saves you from one game over' },
   cook: { name: 'Cook', ability: 'raises the ATK of everybody else by 5%' },

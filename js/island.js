@@ -57,9 +57,36 @@ function randomPerson(island) {
   return { ...fighter, price: hirePrice(fullAtk(fighter)) };
 }
 
-// Manche Inseln haben zusätzlich zu ihren Angeboten einen Poneglyph
+// island.poneglyph ist eine Fähigkeit aus PONEGLYPHS, island.poneglyphRead = schon entziffert. Erst nach hideRedPoneglyphs aufrufen.
 function hidePoneglyphs(islands) {
-  for (const island of islands) if (!island.kind && Math.random() < PONEGLYPH_CHANCE) island.poneglyph = true;
+  for (const island of islands) { delete island.poneglyph; delete island.poneglyphRead; }
+  const place = (name, isAllowed) => {
+    const free = islands.filter(i => i.route !== undefined && !i.red && !i.poneglyph && isAllowed(i));
+    if (free.length) pick(free).poneglyph = name;
+  };
+  const names = Object.keys(PONEGLYPHS), routes = ROUTE_NAMES.map((_, route) => route);
+  // Routen in zufälliger Reihenfolge; gibt es mehr Routen als Fähigkeiten, kommen welche doppelt vor (und umgekehrt)
+  for (let n = 0, left = []; n < Math.max(names.length, routes.length); n++) {
+    if (!left.length) left = [...routes];
+    const [route] = left.splice(randInt(0, left.length - 1), 1);
+    place(n < names.length ? names[n] : pick(names), i => i.sea === 0 && i.route === route);
+  }
+  for (const name of names) place(name, i => i.sea === 1);
+}
+// Wirkt eine Fähigkeit gerade? Nicht, solange die Insel angegriffen wird.
+const hasPoneglyph = name => myTerritories().some(i => i.poneglyph === name && i.poneglyphRead && !i.enemy);
+function decipherPoneglyph(island) {
+  if (island.poneglyphRead || !hasRole('archaeologist')) return;
+  releaseKeys();
+  playSound('magic');
+  island.poneglyphRead = true;
+  afterDeal();
+  const { name, ability } = PONEGLYPHS[island.poneglyph], reader = game.crew.members.find(member => member.role === 'archaeologist');
+  ask({
+    title: name,
+    text: `${reader.name} reads the ancient writing. ${ability} ${island.own ? 'It works as long as this island is yours.' : 'It only works while this island is yours, so raise your flag here!'}`,
+    buttons: [{ label: 'Continue' }],
+  });
 }
 
 // Die vier roten Poneglyphs liegen auf vier normalen Inseln der New World. island.red ist 'unread' oder 'read'.
@@ -89,7 +116,7 @@ function settleIsland(island) {
   unsaved = true;
 }
 
-// Gibt es auf einer besuchten Insel nichts mehr zu tun? Normale Poneglyphs zählen nicht, sie können noch nichts,
+// Gibt es auf einer besuchten Insel nichts mehr zu tun? Normale Poneglyphs zählen nicht, für sie muss einem die Insel gehören,
 // und Wildlife auch nicht, weil es sich immer wieder bekämpfen lässt.
 // Wird immer neu berechnet, weil z. B. der letzte Schiffsausbau viele Inseln auf einmal erledigt.
 // Wer seit dem letzten Besuch neu angekommen ist (newPeople), zählt erst beim nächsten Besuch: bis dahin bleibt die Flagge
@@ -388,10 +415,18 @@ const SERVICE_CONTENT = {
       : element('p', 'warning', `Come back when your crew has more than ${wildlife.lostAtk} ATK.`));
     return parts;
   },
-  poneglyph: () => [
-    element('p', '', 'A huge stone block covered in ancient writing.'),
-    element('p', '', 'The Poneglyph cannot be read yet.'),
-  ],
+  poneglyph(island) {
+    const stone = element('p', '', 'A huge stone block covered in ancient writing.');
+    if (!island.poneglyphRead) {
+      const deal = element('div', 'deal'), expert = hasRole('archaeologist');
+      deal.append(button('Read', expert, () => decipherPoneglyph(island)));
+      return [stone, deal, ...(expert ? [] : [element('p', 'warning', 'Only an Archaeologist in your crew can read it.')])];
+    }
+    const { name, ability } = PONEGLYPHS[island.poneglyph];
+    return [stone, element('p', '', `${name}: ${ability}`), island.own
+      ? element('p', 'label', 'It works as long as this island is yours and not under attack.')
+      : element('p', 'warning', 'It only works while this island is yours. Raise your flag here!')];
+  },
   redPoneglyph(island) {
     const count = element('p', 'label', `Red Poneglyphs read: ${redsRead()} of ${RED_PONEGLYPHS}`);
     if (island.red === 'read') return [element('p', '', 'You have read this one.'), count];

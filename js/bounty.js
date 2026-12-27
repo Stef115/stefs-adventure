@@ -75,7 +75,7 @@ const usedCrewNames = () => new Set([...game.ships, ...game.islands.flatMap(i =>
 
 // Bei jedem gefahrenen Tile. Ist die Zeit bis zum nächsten Überfall um (game.hunt, läuft in tickRespawns), taucht neben dem Spieler ein Marineschiff auf, so stark wie die anderen im Gebiet.
 function huntPlayer(now) {
-  if (!game.wanted || autopilot.length || game.hunt > 0 || Math.random() >= HUNT_STEP_CHANCE) return;
+  if (!game.wanted || hasPoneglyph('hideout') || autopilot.length || game.hunt > 0 || Math.random() >= HUNT_STEP_CHANCE) return;
   const region = currentRegion(), { x: px, y: py } = game.ship;
   const near = (x, y) => Math.max(Math.abs(x - px), Math.abs(y - py)) <= 7;
   const ship = region && placeShip(region, shipBlocker(game.islands, game.ships, game.ship).blocked, usedCrewNames(), 3000, near, 'marines');

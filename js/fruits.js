@@ -28,13 +28,14 @@ function buyFruit(island) {
   playSound('coin');
   game.berry -= island.fruitPrice;
   delete island.fruitPrice;
-  game.inventory.push('fruit');
+  game.inventory.push({ fruit: randomFruit() });
   showToast('The Devil Fruit is now in your inventory.');
   afterDeal();
   showCrew(game);
 }
 
-// Inventar im Crew-Fenster: 'fruit' ist eine unbekannte Frucht, { weapon } eine Waffe (js/weapons.js)
+// Inventar im Crew-Fenster: { fruit, known? } ist eine Teufelsfrucht, ohne known kennt der Spieler die Art noch nicht.
+// { weapon } ist eine Waffe (js/weapons.js).
 function inventoryRows() {
   const reds = redsRead() || game.newWorldSeen ? [element('p', '', `Red Poneglyphs read: ${redsRead()} of ${RED_PONEGLYPHS}`)] : [];
   if (game.potions) reds.push(element('p', '', `Potions for your Doctor: ${game.potions} of ${POTIONS_MAX}`));
@@ -46,13 +47,15 @@ function inventoryRows() {
       row.append(weaponTag(item.weapon), element('span', 'atk', `+${item.weapon.atk} ATK`));
       return row;
     }
-    row.append(fruitIcon(), element('span', '', UNKNOWN_FRUIT));
+    if (item.known) row.append(fruitIcon(item.fruit), element('span', '', `${FRUITS[item.fruit].name} Devil Fruit`), element('span', 'atk', `+${FRUITS[item.fruit].atk} ATK`));
+    else row.append(fruitIcon(), element('span', '', UNKNOWN_FRUIT));
     return row;
   }));
 }
 
 function askWhoEats(n) {
   releaseKeys();
+  const item = game.inventory[n], fruit = FRUITS[item.fruit], canIdentify = !item.known && hasPoneglyph('fruits');
   const list = element('ul', 'members');
   list.append(...game.crew.members.map((member, m) => {
     const row = memberRow(member, m === 0);
@@ -60,18 +63,30 @@ function askWhoEats(n) {
     return row;
   }));
   ask({
-    title: 'Who should eat the Devil Fruit?',
-    text: 'You will only find out what it is afterwards. Nobody can eat more than one.',
+    title: `Who should eat the ${item.known ? fruit.name : 'Devil'} Fruit?`,
+    text: (item.known ? `It adds ${fruit.atk} ATK.` : canIdentify ? 'Your Poneglyph can tell you what it is.' : 'You will only find out what it is afterwards.') + ' Nobody can eat more than one.',
     content: list,
-    buttons: [{ label: 'Keep it for now' }],
+    buttons: [...(canIdentify ? [{ label: 'Identify', action: () => identifyFruit(n) }] : []), { label: 'Keep it for now' }],
   });
 }
 
+function identifyFruit(n) {
+  const item = game.inventory[n];
+  if (!item?.fruit || !hasPoneglyph('fruits')) return;
+  item.known = true;
+  playSound('magic');
+  afterDeal();
+  const { name, atk } = FRUITS[item.fruit], view = element('div', 'eaten');
+  view.append(fruitIcon(item.fruit, 72), element('b', '', name), element('span', '', `+${atk} ATK`));
+  ask({ title: 'The Poneglyph reveals your Devil Fruit!', content: view, buttons: [{ label: 'Give it to somebody', action: () => askWhoEats(n) }, { label: 'Keep it for now' }] });
+}
+
 function eatFruit(n, member) {
-  if (member.fruit || game.inventory[n] !== 'fruit') return;
+  const item = game.inventory[n];
+  if (member.fruit || !item?.fruit) return;
   game.inventory.splice(n, 1);
   playSound('magic');
-  member.fruit = randomFruit();
+  member.fruit = item.fruit;
   const { name, atk } = FRUITS[member.fruit];
   afterDeal();
   const view = element('div', 'eaten');

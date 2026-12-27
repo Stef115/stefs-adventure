@@ -12,7 +12,7 @@ function raiseFlag(island) {
   if (!canClaim(island) || placeUnderShip() !== island) return;
   claimIsland(island, PEACEFUL_INCOME);
   playSound('coin');
-  showToast(`${island.name} is yours now and earns ${formatBerry(island.own.rate)} per minute!`);
+  showToast(`${island.name} is yours now and earns ${formatBerry(islandIncome(island))} per minute!`);
   openService = 'territory';
   afterDeal();
 }
@@ -22,7 +22,8 @@ function claimOffer(island) {
   return [element('p', '', 'This island belongs to nobody. Make it yours and it earns Berry for you.'), deal];
 }
 const myTerritories = () => game.islands.filter(i => i.own && inMySea(i));
-const territoryIncome = () => myTerritories().reduce((sum, i) => sum + (i.enemy ? 0 : i.own.rate), 0);
+const islandIncome = island => island.own.rate * (hasPoneglyph('wealth') ? 1 + WEALTH_BONUS : 1);      // Berry pro Minute
+const territoryIncome = () => myTerritories().reduce((sum, i) => sum + (i.enemy ? 0 : i.own.rate), 0) * (hasPoneglyph('wealth') ? 1 + WEALTH_BONUS : 1);
 const attackedIslands = () => myTerritories().filter(i => i.enemy);
 const listNames = islands => islands[0].name + (islands.length > 1 ? ` and ${islands.length - 1} more` : '');
 
@@ -154,7 +155,7 @@ function territoryContent(island) {
   const crewList = people(crew.members.slice(1), 'Leave', !guarded, leaveGuard), hasTier = crew.deckhands.count + deckhands.count > 0;
   crewList.style.minHeight = crewListHeight + 'px';
   return [
-    element('p', '', `This island is yours. It earns ${formatBerry(own.rate)} per minute.`),
+    element('p', '', `This island is yours. It earns ${formatBerry(islandIncome(island))} per minute.`),
     element('p', '', `Guards: ${atk} / ${safe} ATK`), bar,
     element('p', 'label', atk >= safe ? 'Nobody dares to attack this island. It needs no more guards.' : 'The more ATK your guards have, the less likely an attack is.'),
     ...(hasTier ? [element('p', '', `Lower tier members on your ship: ${crew.deckhands.count}. On guard, they count ${GUARD_DECKHAND_FACTOR} times.`), moveRow('Leave', crew.deckhands, deckhands, needed)] : []),

@@ -63,8 +63,10 @@ body:has(#menu:not([hidden])) :is(#top, #mini, #gameAudio) { visibility: hidden;
 .slot .open { flex: 1; min-width: 0; text-align: left; padding: 12px 14px; overflow-wrap: anywhere; }
 .slot .open:disabled { background: #4a2b2b; cursor: default; }
 .slot .open b { display: block; font-size: 17px; }
-.slot .delete { background: #203a53; }
-.slot .delete:hover, .slot .delete.sure { background: #a83232; }
+.slotTools { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 138px; }
+.slotTools button { padding: 3px 6px; font-size: 12px; background: #203a53; }
+.slotTools button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.slotTools button.sure { background: #a83232; }
 .row { display: flex; justify-content: space-between; margin-top: 14px; }
 .back { background: #203a53; }
 

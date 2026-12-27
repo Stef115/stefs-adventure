@@ -1,6 +1,6 @@
 // ---------- Spielstände: 3 Slots im localStorage des Browsers ----------
 // Ein Spielstand ist ein einziges Objekt. Was hier drinsteht, wird automatisch gemerkt:
-//   { version, map, savedAt, ship: {x, y}, crew: { name, members: [{ name, atk, role, haki, fruit, weapon? }], deckhands: { count, atk } }, islands: [...], log, berry, shipLevel, ships, occupied, newPrices, poneglyphs, haki, fruits, inventory, potions, income, emperors, armed, cheapWeapons, goodIncome, cleared, training, newWorldOccupied, roles, redPoneglyphs, marines, respawn, wanted, hunt, newWorldSeen?, treasure?, over? }
+//   { version, map, savedAt, ship: {x, y}, crew: { name, members: [{ name, atk, role, haki, fruit, weapon? }], deckhands: { count, atk } }, islands: [...], log, berry, shipLevel, ships, occupied, newPrices, poneglyphPowers, haki, fruits, inventory, potions, income, emperors, armed, cheapWeapons, goodIncome, cleared, training, newWorldOccupied, roles, redPoneglyphs, marines, respawn, wanted, hunt, newWorldSeen?, treasure?, over? }
 // log ist der Log Pose: { sea, route, step } = nächste Insel, oder null (siehe js/game.js).
 // members[0] ist der Main Character.
 // Inseln bekommen services und people erst, wenn man sie zum ersten Mal ansieht (js/island.js).
@@ -15,8 +15,8 @@ function newGame(crewName, characterName) {
   const islands = [...generateOceanIslands(usedNames), ...generateGrandLineIslands(usedNames)];
   const ship = randomStart(islands), ships = generateShips(islands, ship);
   occupyIslands(islands, ships, ship);
-  hidePoneglyphs(islands);
   hideRedPoneglyphs(islands);
+  hidePoneglyphs(islands);
   crownEmperors(islands, ship);
   return {
     version: VERSION,
@@ -31,7 +31,7 @@ function newGame(crewName, characterName) {
     ships,
     occupied: true,
     newPrices: true,
-    poneglyphs: true,
+    poneglyphPowers: true,
     haki: true,
     fruits: true,
     inventory: [],
@@ -102,10 +102,6 @@ function upgradeGame(game) {
       for (const person of i.people || []) person.price = hirePrice(person.atk);
     game.newPrices = true;
   }
-  if (!game.poneglyphs) { // frühe 0.03: noch keine Poneglyphs
-    hidePoneglyphs(game.islands);
-    game.poneglyphs = true;
-  }
   if (!game.haki || !game.fruits) {       // frühe 0.03: noch kein Haki, keine Teufelsfrüchte
     const improve = (person, area) => {
       if (!person.haki) person.haki = randomHaki(area, person.atk);
@@ -147,6 +143,13 @@ function upgradeGame(game) {
   if (!game.redPoneglyphs) {
     hideRedPoneglyphs(game.islands);
     game.redPoneglyphs = true;
+  }
+  // Bis 0.04 konnten Poneglyphs nichts und standen auch in den Ozeanen. Auch bei neuen Fähigkeiten einmal neu verteilen.
+  if (!Object.keys(PONEGLYPHS).every(name => game.islands.some(i => i.poneglyph === name))) hidePoneglyphs(game.islands);
+  if (!game.poneglyphPowers) {    // bis 0.04 hatten Früchte im Inventar noch keine Art
+    game.inventory = game.inventory.map(item => item === 'fruit' ? { fruit: randomFruit() } : item);
+    delete game.poneglyphs;
+    game.poneglyphPowers = true;
   }
   if (!game.marines) {
     const usedNames = new Set(enemies.map(e => e.name));
