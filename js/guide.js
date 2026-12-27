@@ -42,6 +42,10 @@ const TIPS = {
     title: 'A Lord of the Deep', used: g => Object.values(g.lords).some(r => r.met), when: () => game.sightings.some(s => isLordKind(s.kind)),
     text: 'The huge shadow near you is one of seven named Sea Kings. You choose which part of it to break. It keeps the scars, comes back, and its trophy goes onto your ship.', show: () => showGuidePart($('lordsTitle')),
   },
+  sky: {
+    title: 'A waterfall into the sky', used: g => g.sky.open, when: () => game.sightings.some(s => s.kind === 'upfall'),
+    text: 'Sail into it! It carries you up to an island above the clouds. Win three fights there and it stays yours, whatever sea you sail.',
+  },
   dreamship: {
     title: 'You can build your own flagship', used: g => !!g.dream, when: () => !dreamButton.hidden,
     text: 'Your Galleon can become the ship of your dreams in three stages, with a name, a figurehead and space for up to five rooms.', show: () => openDream(),

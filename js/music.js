@@ -69,6 +69,12 @@ const TUNES = {
     A: { chords: [0, 5, 3, 4, 0, 5, 3, 0], melody: '4:3 2:1 4:2|5:3 4:1 2:2|3:2 5:2 7:2|6:2 4:4|4:3 5:1 7:2|9:3 7:1 5:2|5:2 3:2 1:2|2:4 -:2' },
     B: { chords: [3, 0, 1, 4, 3, 0, 4, 0], melody: '7:3 5:1 3:2|4:2 7:2 4:2|3:2 5:2 8:2|6:4 4:2|7:3 8:1 9:2|7:4 4:2|6:2 4:2 1:2|0:4 -:2' },
   },
+  // Hushaven, die Insel über den Wolken (js/skyisland.js): weit und still
+  sky: {
+    root: 67, scale: LYDIAN, steps: 6, eighth: .4, swing: 0, leads: ['harp', 'flute', 'glass', 'strings'], back: 'roll', rest: [5, 9], drums: {},
+    A: { chords: [0, 1, 0, 1, 5, 1, 4, 0], melody: '4:3 7:3|8:4 6:2|7:3 4:3|3:5 -:1|2:2 5:2 7:2|6:4 3:2|4:3 1:3|2:5 -:1' },
+    B: { chords: [5, 4, 1, 0, 5, 1, 4, 0], melody: '9:4 7:2|8:3 6:3|5:2 6:2 8:2|7:5 -:1|9:3 11:3|10:4 8:2|6:2 4:2 1:2|4:5 -:1' },
+  },
   // Kampf: schnell und treibend, ohne Pausen
   battle: {
     root: 62, scale: MINOR, steps: 8, eighth: .2, swing: 0, leads: ['horn', 'accordion', 'strings'], back: 'drive', rest: null,

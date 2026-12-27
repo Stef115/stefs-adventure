@@ -71,7 +71,7 @@ function planRound(fight) {
   fight.trust = (quirk.blind ? (fight.observation ? LOOKOUT : quirk.blind) : fight.observation ? OBSERVATION : LOOKOUT) + (gifts.sharp || 0);
   fight.hint = report(fight.plan);
   emit('planned', fight);              // Früchte können den Plan ändern oder aufdecken
-  if (!gifts.foresight) return;
+  if (!gifts.foresight || tuned('laterHidden', false, fight)) { fight.later = null; return; }
   // Der Ausguck sieht auch schon die Runde danach. Züge und Schläge, die eine Frucht erzwingt oder verhindert, stehen schon fest.
   const forced = fight.force?.[0], plan = forced ? (forced === 'love' ? fight.love : forced) : roll();
   const charging = chargesIn(fight, fight.round + 1) && !fight.steal && !(fight.lull && forced);
@@ -159,7 +159,7 @@ function commandBattle(place, picks) {
     return { side, fill, value };
   });
   view.append(scene.canvas, bars, ...(fight.threat ? [threat] : []), notes, report, lookout, moves, specials, foot);
-  report.textContent = `${place.plans ? 'Cannons beat ramming, boarding beats diving, cover beats spitting.' : 'Cannons beat boarding, boarding beats cover, cover beats cannons.'}${fight.quirk.text ? ` ${captain.name}: ${fight.quirk.text}` : ''}`;
+  report.textContent = `${place.plans ? `Cannons beat ${place.plans.board[2]}, boarding beats ${place.plans.cover[2]}, cover beats ${place.plans.cannons[2]}.` : 'Cannons beat boarding, boarding beats cover, cover beats cannons.'}${fight.quirk.text ? ` ${captain.name}: ${fight.quirk.text}` : ''}`;
   report.setAttribute('role', 'status');
 
   // Szene: läuft durch, solange das Fenster diesen Kampf zeigt
