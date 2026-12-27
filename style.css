@@ -29,28 +29,29 @@ input { width: 100%; padding: 10px; background: #061523; border: 1px solid var(-
 #crewHud { max-width: 270px; overflow-wrap: anywhere; }
 #hudCrew { font-size: 18px; font-weight: bold; color: #fff3cf; }
 .berry { color: #ffe14d; }
-.stats { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.stats { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .stats b { font-size: 17px; }
 .role { color: #9cc3e6; white-space: nowrap; }
 #region { font-size: 18px; font-weight: bold; color: #fff3cf; }
 #region, #hudCrew { margin-bottom: 3px; padding-bottom: 2px; border-bottom: 1px solid rgba(224, 176, 74, .35); text-shadow: 0 2px rgba(0, 0, 0, .5); }
 #pos { color: #b9d3ea; }
-#toMenu { margin-top: 6px; }
+.hudButtons { display: flex; gap: 6px; margin-top: 6px; }
 #mini { right: 12px; top: 12px; padding: 6px; }
 #minimap { width: 264px; height: 205px; image-rendering: auto; border-radius: 2px; box-shadow: 0 0 0 1px var(--line); }
 #msg { left: 50%; bottom: 40px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); text-align: center; }
 
 /* Info-Fenster: Insel links, Crew rechts, gleich groß */
 .panel, dialog, #menu { scrollbar-width: thin; scrollbar-color: #b08a3c rgba(0, 0, 0, .25); }
-.panel { color-scheme: dark; top: 190px; width: 340px; height: min(480px, calc(100vh - 232px)); padding: 16px; overflow-y: auto; }
+/* So hoch wie der Inhalt, höchstens bis zum unteren Rand. --hud ist die Höhe der Anzeige oben links (js/game.js). */
+.panel { --top: max(190px, var(--hud, 0px)); color-scheme: dark; top: var(--top); width: clamp(340px, 30vw, 400px); max-height: min(900px, calc(100vh - var(--top) - 42px)); padding: 16px; overflow-y: auto; }
 #placePanel { left: 12px; }
-#crewPanel { right: 12px; top: 240px; height: min(480px, calc(100vh - 282px)); }
+#crewPanel { --top: 240px; right: 12px; }
 .panel h2 { margin-bottom: 14px; padding-bottom: 8px; border-bottom: 2px solid; border-image: linear-gradient(90deg, var(--gold), rgba(124, 90, 32, .5) 70%, transparent) 1; color: #fff3cf; text-shadow: 0 2px rgba(0, 0, 0, .5); }
 .label { color: #9cc3e6; font-size: 13px; }
 .close { float: right; padding: 2px 9px; background: #203a53; }
 .close:hover { background: #a83232; }
 .members { list-style: none; margin: 6px 0 0; padding: 0; }
-.members li { display: flex; align-items: center; gap: 10px; padding: 5px 0; overflow-wrap: anywhere; }
+.members li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 5px 0; overflow-wrap: anywhere; }
 .members li + li { border-top: 1px solid rgba(156, 195, 230, .13); }
 .members button { flex: none; }
 .portrait { flex: none; width: 32px; height: 36px; }
@@ -88,9 +89,10 @@ body:has(#menu:not([hidden])) :is(#top, #mini, #gameAudio) { visibility: hidden;
 .back { background: #203a53; }
 
 #toast {
-  z-index: 2; top: 142px; left: 50%; transform: translateX(-50%); max-width: 90vw;
+  z-index: 2; inset: max(142px, var(--hud, 0px)) auto auto 50%; margin: 0; color: #fff; transform: translateX(-50%); width: max-content; max-width: clamp(280px, calc(100vw - 764px), 460px);
   padding: 12px 20px; text-align: center; border-color: #ffe14d; overflow-wrap: anywhere;
 }
+body:has(dialog[open]) #toast { top: 12px; }      /* nicht mitten auf dem offenen Fenster */
 #version { text-shadow: 0 0 3px #000, 0 0 3px #000; position: fixed; z-index: 2; right: 12px; bottom: 8px; font-size: 12px; pointer-events: none; }
 
 /* Log Pose im HUD */
@@ -123,8 +125,11 @@ button:disabled { background: #33475b; color: #a9b8c6; cursor: default; }
 #placeInfo p { margin: 4px 0; }
 .warning { color: #ffb0a0; }
 .person { padding: 3px 0 5px; }
-.personHead { display: flex; align-items: center; gap: 10px; }
-.personName { min-width: 0; overflow-wrap: anywhere; }
+.personHead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.personName { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+/* Zweite Zeile unter Name und ATK, auch wenn danach noch Knöpfe angehängt werden */
+:is(.members li, .personHead) > .hakis { order: 1; flex: 1 0 100%; margin: 0; }
+.hakis .atkSum { margin-left: auto; }
 .atk { margin-left: auto; white-space: nowrap; }
 .deal { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
 .deal button { flex: 1 1 auto; padding: 6px 8px; font-size: 13px; }
@@ -144,13 +149,17 @@ button:disabled { background: #33475b; color: #a9b8c6; cursor: default; }
 .offers button { padding: 4px 12px; }
 
 /* Aufklappbare Angebote, Rauswerfen */
-#placeInfo summary, .legacy summary { margin-top: 8px; padding: 6px 10px; border-radius: 3px; background: linear-gradient(#1c4a73, #143654); box-shadow: var(--bevel); color: #ffe14d; font-weight: bold; cursor: pointer; }
-#placeInfo summary:hover, .legacy summary:hover { background: linear-gradient(#25598a, #1b456b); }
-#placeInfo summary:focus-visible, .legacy summary:focus-visible { outline: 2px solid #ffe14d; outline-offset: 1px; }
+:is(#placeInfo, .legacy, #crewPanel) summary { margin-top: 8px; padding: 6px 10px; border-radius: 3px; background: linear-gradient(#1c4a73, #143654); box-shadow: var(--bevel); color: #ffe14d; font-weight: bold; cursor: pointer; }
+:is(#placeInfo, .legacy, #crewPanel) summary:hover { background: linear-gradient(#25598a, #1b456b); }
+:is(#placeInfo, .legacy, #crewPanel) summary:focus-visible { outline: 2px solid #ffe14d; outline-offset: 1px; }
 #placeInfo details[open] { padding-bottom: 6px; }
 #placeInfo .deal + .label { margin-top: 14px; }
 .demote { flex: none; white-space: nowrap; padding: 3px 8px; font-size: 12px; background: #203a53; }
 .demote:hover { background: #a83232; }
+#crewPanel summary { margin-top: 5px; padding: 4px 10px; }
+#crewPanel details[open] { padding-bottom: 8px; }
+.alarm { float: right; color: #ff9a7a; font-size: 13px; line-height: 21px; }
+.atk .demote { display: block; margin: 5px 0 0 auto; }
 
 /* Haki */
 .atk { text-align: right; }
@@ -165,7 +174,7 @@ button:disabled { background: #33475b; color: #a9b8c6; cursor: default; }
 .fruitIcon { display: inline-flex; flex: none; }
 .fruit { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: bold; }
 .hakis { align-items: center; }
-#inventory { margin: 4px 0 14px; }
+#inventory { margin: 4px 0; }
 #inventory p { margin: 0; }
 .item { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 4px; padding: 6px 10px; text-align: left; }
 .eaten { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 8px 0 18px; font-size: 18px; }
@@ -183,7 +192,7 @@ button:disabled { background: #33475b; color: #a9b8c6; cursor: default; }
 #slotScreen .audio button { flex: 1; padding: 10px; }
 #resumeHint { margin: 4px 0 0; }
 .death { margin: 14px 0 0; color: #ff8a7a; font-weight: bold; }
-#deckhands { display: flex; justify-content: space-between; margin-top: 12px; padding: 8px 10px; background: #143654; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(224, 176, 74, .3); }
+#deckhands { display: flex; justify-content: space-between; margin-top: 8px; padding: 8px 10px; background: #143654; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(224, 176, 74, .3); }
 #deckhands[hidden] { display: none; }
 
 /* Kartenmodus */
@@ -204,9 +213,8 @@ button:disabled { background: #33475b; color: #a9b8c6; cursor: default; }
 /* Rollen */
 .personName .role { font-size: 12px; font-weight: normal; color: #9cc3e6; }
 .personName .role.special { color: #ffe14d; }
-#crewRoles { margin: 4px 0 14px; font-size: 13px; }
+#crewRoles { margin: 4px 0; font-size: 13px; }
 #crewRoles p { margin: 2px 0; }
-#rolesLabel { margin-top: 14px; }
 
 .fresh { color: #ffd84a; }
 
@@ -230,9 +238,9 @@ button.miniPoster:hover { background: linear-gradient(#fff0cb, #ecd29a); }
 .weapon.rare { color: #2b1a00; background: linear-gradient(#ffe08a, #dfa32c); font-weight: bold; }
 .weapon button { padding: 0 5px; font-size: 11px; line-height: 15px; }
 .item .atk { margin-left: auto; }
-#hudAlert { color: #ff9a7a; font-weight: bold; }
+#hudAlert { padding: 0; text-align: left; color: #ff9a7a; font-weight: bold; background: none; box-shadow: none; }
+#hudAlert:hover { text-decoration: underline; }
 #territories p { margin: 4px 0; }
-#territories { margin-bottom: 12px; }
 .deal + .personHead { margin-top: 14px; }
 .claim { margin-bottom: 14px; }
 
@@ -280,12 +288,19 @@ button.miniPoster:hover { background: linear-gradient(#fff0cb, #ecd29a); }
 .swatches { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
 .swatches button { width: 34px; height: 34px; padding: 0; display: grid; place-items: center; }
 .swatches .chosen { outline: 3px solid #ffe14d; outline-offset: 1px; }
+dialog .swatches { gap: 5px; }
+dialog .swatches button { width: 32px; }
 .symbolIcon { width: 21px; height: 21px; }
 .flagEditor { margin-bottom: 16px; }
-.flagButton { margin: -6px 0 14px; }
+#crewStats { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+#crewStats .stats { flex: 1 0 100%; }
+#crewStats .bounty { margin: 0; font-size: 13px; }
 
 /* Schritte vor einem neuen Spiel */
 #setupContent { margin: 0 0 6px; }
+/* Auf niedrigen Bildschirmen soll "Set sail" ohne Scrollen zu sehen sein */
+@media (max-height: 880px) { #menu:has(#setupScreen:not([hidden])) { padding: 8px 16px; } #menu:has(#setupScreen:not([hidden])) h1 { display: none; } }
+@media (max-height: 760px) { .flagPreview { width: 225px; height: 126px; } .flagEditor .swatches { margin-bottom: 8px; } }
 
 /* Sichtungen und Schatzkarten */
 .seaPicture { width: 128px; height: 128px; margin: 0 auto 16px; object-fit: contain; }
@@ -299,7 +314,6 @@ button.miniPoster:hover { background: linear-gradient(#fff0cb, #ecd29a); }
 .empireSign { display: inline-block; width: 21px; height: 21px; image-rendering: pixelated; vertical-align: middle; border: 1px solid #ffffff; }
 
 /* Räume auf dem Schiff */
-#rooms { margin-bottom: 14px; }
 #rooms p { margin: 4px 0; }
 #rooms b { display: block; margin-top: 6px; }
 #placeInfo .room { margin: 12px 0; }
@@ -311,7 +325,6 @@ button.miniPoster:hover { background: linear-gradient(#fff0cb, #ecd29a); }
 .weapon:has(.sealed) { flex-wrap: wrap; }
 .slot .open.ended { background: #4a2b2b; }
 .slot .open.ended:hover { background: #6a3a3a; }
-.ancestors { margin-top: 14px; }
 .ancestors p { margin: 4px 0; }
 /* Kurze Übergänge, wenn etwas aufgeht. Wer weniger Bewegung eingestellt hat, sieht alles sofort. */
 @media (prefers-reduced-motion: no-preference) {

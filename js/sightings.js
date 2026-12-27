@@ -211,7 +211,7 @@ on('crewWindow', () => {
     b.append(copyCanvas(seaArt.map, 'fruitIcon'), element('span', '', `Treasure map: near ${map.from}`));
     return b;
   });
-  if (!game.inventory.length && !game.potions) $('inventory').replaceChildren();
+  if (!game.inventory.length && !game.potions && !game.newWorldSeen && !redsRead()) $('inventory').replaceChildren();
   $('inventory').append(...list);
 });
 

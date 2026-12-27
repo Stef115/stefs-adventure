@@ -47,6 +47,14 @@ function tickIncome(now, passed) {
   game.berry += paid;
   unsaved = true;
   updateHud();
+  showIncome(paid);
+}
+// Offene Fenster zeigen das neue Geld, und was man sich jetzt leisten kann, lässt sich anklicken
+function showIncome(paid) {
+  if (!$('crewPanel').hidden) $('crewStats').querySelector('.berry').textContent = formatBerry(game.berry);
+  if (!shownPlace || $('dialog').open) return;
+  const texts = [...$('placeInfo').querySelectorAll('button:disabled')].map(b => b.textContent.match(/([\d,]+) Berry/)?.[1].replace(/,/g, '')).filter(Boolean);
+  if ([...texts.map(Number), ...Object.values(ROOMS).map(shipPrice)].some(price => price <= game.berry && price > game.berry - paid)) showPlace(shownPlace);
 }
 
 // Alle paar Minuten sucht sich jemand schlecht bewachte Gebiete aus. Wer viele hat, wird an mehreren Stellen gleichzeitig angegriffen.

@@ -1,11 +1,14 @@
 // ---------- Spielstände als Datei sichern und wieder laden ----------
 const MAX_IMPORT_SIZE = 5e6;         // Bytes, ein normaler Spielstand hat weit unter 1 MB
 
+// saved fehlt bei Spielständen, die sich nicht lesen lassen
 function exportSlot(slot, saved) {
   const text = localStorage.getItem(slotKey(slot));
-  if (!text) return;
-  const crew = saved.crew.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'crew';
-  const date = new Date(saved.savedAt || Date.now()), two = n => String(n).padStart(2, '0');
+  if (text) exportText(text, saved);
+}
+function exportText(text, saved) {
+  const crew = (saved?.crew.name || 'unreadable').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'crew';
+  const date = new Date(saved?.savedAt || Date.now()), two = n => String(n).padStart(2, '0');
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   link.download = `stefs-adventure-${crew}-${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}.json`;
