@@ -241,6 +241,23 @@ button.miniPoster:hover { background: linear-gradient(#fff0cb, #ecd29a); }
 .fightFoot button { flex: none; padding: 5px 10px; font-size: 13px; background: #203a53; }
 #dialogContent .masterful { margin: 14px 0; font-weight: bold; }
 
+/* Eigenheiten der Gegner und Auswahl der besonderen Züge */
+.threat { margin: 10px 0 14px; padding: 8px 10px; font-size: 14px; border-left: 4px solid #ff8a7a; background: rgba(0, 0, 0, .28); }
+.threat.met { border-color: #7dff9a; }
+.threat b { color: #ffe14d; }
+.threat .win { color: #7dff9a; }
+.threat .loss { color: #ff9a7a; }
+#dialogContent .threatNow { margin: 10px 0 0; font-size: 13px; color: #ff9a7a; }
+#dialogContent .threatNow.win { color: #7dff9a; }
+#dialogContent .threatNow + .report { margin-top: 6px; }
+.picks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.picks button { padding: 7px 9px; text-align: left; font-size: 13px; background: #33475b; }
+.picks button span { display: block; margin-top: 2px; font-size: 12px; color: #c4dcf0; }
+.picks button.picked { background: #6b4a9c; box-shadow: 0 0 0 2px #ffe14d; }
+.picks button .counterTag, .picks button .dearTag { display: inline-block; margin: 0 0 0 6px; padding: 0 5px; border-radius: 3px; background: #2f8f4b; color: #fff; }
+.picks button .dearTag { background: #a8432e; }
+#dialogContent .picker .label { margin: 10px 0 14px; }
+
 /* Eigene Flagge */
 .flagPreview { width: 300px; height: 168px; margin: 0 auto 12px; border: 1px solid var(--gold); border-radius: 4px; }
 .swatches { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }

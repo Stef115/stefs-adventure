@@ -87,7 +87,7 @@ function huntPlayer(now) {
 }
 function askForHunt(ship) {
   releaseKeys();
-  const atk = sumAtk(ship.crew), chance = winChance(atk), toll = Math.floor(game.berry * ESCAPE_COST);
+  const atk = sumAtk(ship.crew), chance = battleChance(ship), toll = Math.floor(game.berry * ESCAPE_COST);
   const buttons = [
     ...fightButtons(ship, 'Fight'),
     { label: toll ? `Escape: lose ${formatBerry(toll)}` : 'Escape', action: () => escapeHunt(ship, toll) },
@@ -97,6 +97,7 @@ function askForHunt(ship) {
     title: `The ${ship.name} are after you!`,
     text: `They want the ${formatBerry(bountyOf(game.crew.members[0]))} on your head. Your crew has ${crewAtk()} ATK, theirs has ${atk}. ${chanceText(Math.round(chance * 100))} `
       + `${lootText(ship)}${lossWarning(ship, chance)}`,
+    content: threatBox(ship)[0],
     buttons,
     mustChoose: true,
   });

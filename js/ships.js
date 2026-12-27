@@ -138,7 +138,7 @@ function pirateInfo(place) {
   const type = place.crew ? ` (${SHIPS[place.level].name})` : '';
   const members = element('div', 'label', `Members: ${pirates.crew.length}${type}`);
   const home = place.crew || place.own ? [] : [element('p', '', `Home advantage: ${defenseAtk(place)} ATK in battle`)];
-  return [...crewStats(pirates.berry, sumAtk(pirates.crew), isMarine(place) ? 0 : sumBounty(pirates.crew)), ...home, ...battleOffer(place), members, list];
+  return [...crewStats(pirates.berry, sumAtk(pirates.crew), isMarine(place) ? 0 : sumBounty(pirates.crew)), ...home, ...threatBox(place), ...battleOffer(place), members, list];
 }
 function renderShipInfo(ship) {
   $('placeInfo').replaceChildren(...pirateInfo(ship));
