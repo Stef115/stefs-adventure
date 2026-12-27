@@ -12,9 +12,9 @@ const MOVE_LIST = Object.keys(MOVES);
 const CLASH = { win: [1.35, .45], tie: [.85, .85], lose: [.45, 1.35], charge: [.8, 2.1], braced: [.5, .7] };
 const ROUND_DAMAGE = 24;             // Schaden pro Runde bei gleich starken Gegnern, jede Seite hat 100
 const ROUND_LUCK = [.4, 1.6];
-const POWER_EXPONENT = .9;           // wie stark das Verhältnis der ATK den Schaden verändert
-const FOE_EDGE = 1.6;               // gleicht aus, dass der Spieler den Ausguck und seine Crew hat
-const SPECIAL_EDGE = .02, SPECIAL_EDGE_MAX = 5;      // je besonderem Zug der Crew, denn der schnelle Kampf kennt keine
+const POWER_EXPONENT = .7;           // wie stark das Verhältnis der ATK den Schaden verändert
+const FOE_EDGE = 1.4;                // gleicht aus, dass der Spieler den Ausguck und seine Crew hat
+const SPECIAL_EDGE = .06;            // je mitgenommenem besonderen Zug, denn der schnelle Kampf kennt keine
 const LOOKOUT = .55, OBSERVATION = .7;      // so oft hat der Ausguck recht, mit Observation Haki öfter
 const SPIRIT_START = 1, SPIRIT_MAX = 4;
 const CHARGE_ROUNDS = [3, 7, 11];    // in diesen Runden holen starke Captains zu einem großen Schlag aus
@@ -43,11 +43,14 @@ const EMPEROR_QUIRKS = [
 ];
 
 // ---------- Regeln, ohne Anzeige: so lassen sie sich auch simulieren ----------
-function newFight({ ours, theirs, love, charger = null, quirk = {}, observation = false, specials = 0 }) {
-  const fight = { us: 100, foe: 100, round: 0, spirit: SPIRIT_START, next: 1, used: [], power: (ours / theirs) ** POWER_EXPONENT, love: quirk.love || love, charger, quirk, observation, edge: FOE_EDGE * (1 + SPECIAL_EDGE * Math.min(SPECIAL_EDGE_MAX, specials)) };
+// threat: Eigenheit des Gegners aus THREATS (js/threats.js) · broken: für den ganzen Kampf aufgehoben · opened: nur für den nächsten Angriff
+function newFight({ ours, theirs, love, charger = null, quirk = {}, observation = false, specials = 0, threat = null }) {
+  const fight = { us: 100, foe: 100, round: 0, spirit: SPIRIT_START, next: 1, used: [], power: (ours / theirs) ** POWER_EXPONENT, love: quirk.love || love, charger, quirk, observation, threat, broken: false, opened: false, edge: FOE_EDGE * (1 + SPECIAL_EDGE * specials) };
   planRound(fight);
   return fight;
 }
+const specialCost = (fight, id) => SPECIALS[id].cost + (fight.threat?.dearer?.includes(id) ? 1 : 0);
+const isSoft = fight => !!fight.threat?.soft && !fight.broken && !fight.opened;      // schluckt gerade einen Teil der normalen Angriffe
 // Zug des Gegners für die nächste Runde und was der Ausguck davon meldet
 function planRound(fight) {
   fight.round++;
@@ -60,13 +63,16 @@ function planRound(fight) {
 }
 // move: ein Zug aus MOVES oder ein Schlüssel aus SPECIALS. Gibt zurück, was passiert ist.
 function playRound(fight, move) {
-  const special = SPECIALS[move], { quirk } = fight, luck = () => ROUND_LUCK[0] + (ROUND_LUCK[1] - ROUND_LUCK[0]) * Math.random();
+  const special = SPECIALS[move], { quirk, threat } = fight, soft = !special && isSoft(fight), luck = () => ROUND_LUCK[0] + (ROUND_LUCK[1] - ROUND_LUCK[0]) * Math.random();
   const result = special ? 'special' : fight.charging ? (move === 'cover' ? 'braced' : 'charge') : MOVES[move].beats === fight.plan ? 'win' : MOVES[fight.plan].beats === move ? 'lose' : 'tie';
   let [deal, take] = special ? [special.deal, special.take] : CLASH[result];
   if (special && fight.charging && take > 0) take *= 1.5;
-  if (special) { fight.spirit -= special.cost; fight.used.push(move); }
+  if (special) { fight.spirit -= specialCost(fight, move); fight.used.push(move); }
   else if (result === 'win' || result === 'braced') fight.spirit = Math.min(SPIRIT_MAX, fight.spirit + 1);
-  if (deal >= .45) { deal *= fight.next; fight.next = 1; }      // die Verstärkung wartet auf einen echten Angriff
+  if (deal >= .45) { deal *= fight.next; fight.next = 1; fight.opened = false; }      // die Verstärkung wartet auf einen echten Angriff
+  if (soft) deal *= 1 - threat.soft;
+  if (threat?.breaks?.includes(move)) fight.broken = true;
+  if (threat?.opens?.includes(move)) fight.opened = true;
   if (special?.next) fight.next = special.next;
   let foePower = fight.edge * (1 + (quirk.grow || 0) * (fight.round - 1));
   if (quirk.boardPower && fight.plan === 'board' && !fight.charging) foePower *= quirk.boardPower;
@@ -82,22 +88,25 @@ function playRound(fight, move) {
 }
 
 // ---------- Anzeige ----------
-const canCommand = place => winChance(defenseAtk(place), attackAtk(place)) < 1;       // wer sowieso sicher gewinnt, braucht keine Runden
+const canCommand = place => battleChance(place) < 1;       // wer sowieso sicher gewinnt, braucht keine Runden
 tune('fightButtons', (buttons, place) => canCommand(place)
   ? [{ label: 'Fight round by round', action: () => commandBattle(place) }, { ...buttons[0], label: 'Quick battle' }]
   : buttons);
 
 const fightLoves = enemy => MOVE_LIST[hashText(enemy.name) % MOVE_LIST.length];        // jede Bande hat einen Lieblingszug
-function commandBattle(place) {
+const specialName = (id, who) => id === 'weapon' ? who.weapon.name : SPECIALS[id].name;
+// picks: die mitgenommenen besonderen Züge, ohne Angabe wählt der Spieler sie vorher aus
+function commandBattle(place, picks) {
+  if (!picks) return chooseMoves(place, chosen => commandBattle(place, chosen));
   const enemy = piratesAt(place), captain = enemy.crew[0], crew = game.crew.members;
   const emperor = isEmperor(place) ? EMPERORS.findIndex(e => e.name === captain.name) : -1;
   const fight = newFight(tuned('fight', {
     ours: attackAtk(place), theirs: defenseAtk(place), love: fightLoves(enemy),
     charger: captain.haki?.length || captain.fruit || captain.weapon?.rare || emperor >= 0 ? captain.name : null,
-    quirk: EMPEROR_QUIRKS[emperor] || {}, observation: crew.some(m => m.haki?.includes('observation')), specials: Object.values(SPECIALS).filter(s => crew.some(s.has)).length,
+    quirk: EMPEROR_QUIRKS[emperor] || {}, observation: crew.some(m => m.haki?.includes('observation')), specials: picks.length, threat: threatOf(place),
   }, place));
   const view = element('div', 'battle tactics'), scene = battleScene(place);
-  const bars = element('div', 'battleSides'), report = element('p', 'report'), lookout = element('p', 'lookout');
+  const bars = element('div', 'battleSides'), threat = element('p', 'threatNow'), report = element('p', 'report'), lookout = element('p', 'lookout');
   const moves = element('div', 'moves'), specials = element('div', 'specials'), foot = element('div', 'fightFoot');
   const sides = [[game.crew.name, attackAtk(place), 'us'], [enemy.name, defenseAtk(place), 'foe']].map(([name, atk, side]) => {
     const box = element('div'), bar = element('div', `health ${side}`), fill = element('div'), value = element('span');
@@ -106,7 +115,7 @@ function commandBattle(place) {
     bars.append(box);
     return { side, fill, value };
   });
-  view.append(scene.canvas, bars, report, lookout, moves, specials, foot);
+  view.append(scene.canvas, bars, ...(fight.threat ? [threat] : []), report, lookout, moves, specials, foot);
   report.textContent = `Cannons beat boarding, boarding beats cover, cover beats cannons.${fight.quirk.text ? ` ${captain.name}: ${fight.quirk.text}` : ''}`;
   report.setAttribute('role', 'status');
 
@@ -169,7 +178,7 @@ function commandBattle(place) {
     delete game.fighting;
     over = { won, at: clock(), finish: () => {
       const masterful = won && fight.us >= MASTERFUL;
-      for (const box of [report, lookout, moves, specials, foot]) box.remove();
+      for (const box of [threat, report, lookout, moves, specials, foot]) box.remove();
       if (masterful) view.append(element('p', 'win masterful', `Masterful victory! Your crew learns ${Math.round((MASTERFUL_GAIN - 1) * 100)}% more.`));
       emit('commanded', { place, won, health: fight.us, rounds: fight.round });
       endBattle(place, won, view, masterful ? MASTERFUL_GAIN : 1);
@@ -201,6 +210,11 @@ function commandBattle(place) {
       fill.style.width = fight[side] + '%';
       value.textContent = `${fight[side]} / 100`;
     }
+    if (fight.threat) {
+      const calmed = fight.threat.soft && !isSoft(fight);
+      threat.className = `threatNow ${calmed ? 'win' : ''}`;
+      threat.textContent = `${fight.threat.name}: ${calmed ? (fight.broken ? 'broken! Your attacks hit with full force.' : 'open! Your next attack hits with full force.') : fight.threat.short}`;
+    }
     const playing = !busy && !over && fight.us > 0 && fight.foe > 0;
     if (!busy) {
       lookout.replaceChildren(element('b', '', `Round ${fight.round}. `), fight.charging
@@ -213,11 +227,11 @@ function commandBattle(place) {
       b.title = `Key ${n + 1}`;
       return b;
     }));
-    const own = Object.keys(SPECIALS).map(id => ({ id, who: crew.find(SPECIALS[id].has) })).filter(s => s.who);
+    const own = Object.keys(SPECIALS).filter(id => picks.includes(id)).map(id => ({ id, who: crew.find(SPECIALS[id].has) })).filter(s => s.who);
     specials.replaceChildren(...(own.length ? [element('div', 'label', `Spirit ${'●'.repeat(fight.spirit)}${'○'.repeat(SPIRIT_MAX - fight.spirit)}  Win a clash to gain spirit for special moves.`)] : []),
       ...own.map(({ id, who }) => {
-        const { name, cost, text } = SPECIALS[id], used = fight.used.includes(id);
-        const b = button(`${id === 'weapon' ? who.weapon.name : name} ${'●'.repeat(cost)}`, playing && !used && fight.spirit >= cost, () => act(id));
+        const { text } = SPECIALS[id], cost = specialCost(fight, id), used = fight.used.includes(id);
+        const b = button(`${specialName(id, who)} ${'●'.repeat(cost)}`, playing && !used && fight.spirit >= cost, () => act(id));
         b.title = `${who.name}: ${text}`;
         if (used) b.classList.add('used');
         return b;
