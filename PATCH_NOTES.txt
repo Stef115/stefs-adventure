@@ -10,9 +10,23 @@ NEW
   take one thing along: a weapon, a student or a Poneglyph you have read. This also
   works with finished games from older versions.
 - The crew window shows the captains who came before you.
+- Crew button in the top left corner. Click "Under attack" to see the island.
+- You can go back from choosing your special moves.
 
 CHANGED
 - Click a finished game in the menu to start as an heir or to start fresh.
+- The crew window has sections you can open and close, and your strongest members come
+  first. Windows use more of your screen.
+- Closing the game during a quick battle counts as a retreat, unless you were sure to
+  win.
+
+FIXED
+- After a reload, you could attack somebody who refused to fight you again.
+- Holding Enter no longer clicks through a whole fight.
+- Clearer words in Sea King fights.
+- You are no longer stuck if your browser cannot save.
+- Two windows no longer overwrite the same save.
+- Messages are no longer hidden behind other windows.
 
 
 Version 0.053

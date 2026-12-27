@@ -84,7 +84,8 @@ Name your crew, set sail in one of four oceans and find your way to the Grand Li
 | Sail onto something floating in the water | Pick it up or meet it |
 | Click an island or another ship | Open its window from a distance, as long as it is in the same sea as you |
 | Click the minimap | Look around: drag the map with the mouse. `Back to ship`, `Escape` or a sailing key takes you back |
-| Click your ship | Open the crew window, where you can also demote members and use your inventory |
+| `Crew` button or click your ship | Open the crew window, where you can also demote members and use your inventory |
+| Click `Under attack` | Show the attacked island |
 | `X` in a window | Close it |
 | `Sound` and `Music` buttons | Turn them on or off, below the save slots or at the bottom left in the game |
 | `Menu` button or `Escape` | Save and return to the save slots. Press `Escape` again to go back to your game |
