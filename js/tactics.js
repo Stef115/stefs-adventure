@@ -12,6 +12,7 @@ const MOVE_LIST = Object.keys(MOVES);
 const CLASH = { win: [1.35, .45], tie: [.85, .85], lose: [.45, 1.35], charge: [.8, 2.1], braced: [.5, .7] };
 const ROUND_DAMAGE = 24;             // Schaden pro Runde bei gleich starken Gegnern, jede Seite hat 100
 const ROUND_LUCK = [.4, 1.6];
+const HIT_MAX = 55, CHARGE_MAX = 80;      // mehr Schaden macht keine Runde, damit niemand mit dem ersten Treffer untergeht
 const POWER_EXPONENT = .7;           // wie stark das Verhältnis der ATK den Schaden verändert
 const FOE_EDGE = 1.4;                // gleicht aus, dass der Spieler den Ausguck und seine Crew hat
 const SPECIAL_EDGE = .06;            // je mitgenommenem besonderen Zug, denn der schnelle Kampf kennt keine
@@ -76,7 +77,8 @@ function playRound(fight, move) {
   if (special?.next) fight.next = special.next;
   let foePower = fight.edge * (1 + (quirk.grow || 0) * (fight.round - 1));
   if (quirk.boardPower && fight.plan === 'board' && !fight.charging) foePower *= quirk.boardPower;
-  const dealt = Math.round(ROUND_DAMAGE * deal * fight.power * luck()), taken = Math.round(ROUND_DAMAGE * take * foePower / fight.power * luck());
+  const most = fight.charging ? CHARGE_MAX : HIT_MAX;
+  const dealt = Math.min(special ? 100 : HIT_MAX, Math.round(ROUND_DAMAGE * deal * fight.power * luck())), taken = Math.min(most, Math.round(ROUND_DAMAGE * take * foePower / fight.power * luck()));
   const healed = Math.min(100 - fight.us, special?.heal || 0);
   fight.foe = Math.max(0, fight.foe - dealt);
   // Wer den Gegner in derselben Runde besiegt, geht selbst nicht mehr unter
