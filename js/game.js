@@ -62,7 +62,7 @@ function askToLeave() {
 function closeGame() {
   game = null;
   closeMap();
-  hidePlace(); hideCrew(); hideDivisions(); showMessage(''); $('toast').hidden = true;
+  hidePlace(); hideCrew(); hideDivisions(); hideHome(); showMessage(''); $('toast').hidden = true;
   openMenu();
 }
 // Dasselbe Spiel läuft jetzt in einem zweiten Fenster. Dieses hier hört auf, sonst überschreiben sich beide gegenseitig.
@@ -219,6 +219,7 @@ function askForGrandLine(x, y) {
   ask({
     title: 'Sail to the Grand Line?',
     text: 'The current of Reverse Mountain will carry you onto the Grand Line. There is no way back to the four oceans, and out there the game is over if you lose a battle against pirates or marines. Train your crew before you go! Your crew has ' + crewAtk() + ' ATK.' + territoryWarning(),
+    content: tuned('leaveView', null),
     buttons: [{ label: 'Yes, set sail', action: () => { abandonTerritories(); driftToGrandLine(x, y, true); } }, { label: 'No, turn around' }],
   });
 }
@@ -242,6 +243,7 @@ function askForNewWorld() {
   ask({
     title: 'Sail to the New World?',
     text: `You will dive under the Red Line to ${NAMES.deep}. From there, the only way is forward.` + territoryWarning(),
+    content: tuned('leaveView', null),
     buttons: [{ label: 'Yes, dive', action: () => { abandonTerritories(); diveToDeep(); } }, { label: 'Not yet' }],
   });
 }

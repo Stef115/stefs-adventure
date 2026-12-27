@@ -524,7 +524,7 @@ const islandState = island => (island.own ? 'free' : isEmperor(island) ? 'empero
 // Ein Bild der Insel: land, foam (Brandung), shelf (flaches Wasser) und fx (Rauch, Licht und anderes, das sich bewegt; Orte in Pixeln von land)
 function islandArt(island) {
   const state = islandState(island), dull = isOffRoute(island);
-  const id = `${island.name}|${island.x}|${island.y}|${state}|${dull}`;
+  const id = `${island.name}|${island.x}|${island.y}|${state}|${dull}|${tuned('islandLook', '', island)}`;
   if (!islandArts.has(id)) {
     const art = island.kind === 'deep' ? drawDeep() : drawIsland(island, state);
     if (dull) { fadeColors(art.land); fadeColors(art.shelf); }
@@ -535,6 +535,16 @@ function islandArt(island) {
 function islandBiome(island, random) {
   if (island.kind) return island.kind === 'gate' ? 'mangrove' : 'gold';
   return pickWith(random, AREA_BIOMES[waterKind(island.x, island.y)] || AREA_BIOMES.ne);
+}
+// Landschaft einer Insel, ohne sie zu malen. Zieht dieselben Zufallszahlen in derselben Reihenfolge wie drawIsland, sonst passt sie nicht zum Bild.
+const landscapes = new WeakMap();
+function islandLandscape(island) {
+  if (!landscapes.has(island)) {
+    const random = seeded(hashText(island.name));
+    makeNoise(random, 32, 32);
+    landscapes.set(island, islandBiome(island, random));
+  }
+  return landscapes.get(island);
 }
 // Sammelt alles, was sich auf einer Insel bewegt oder leuchtet
 function newEffects(biome, tiles) {
@@ -596,7 +606,7 @@ function drawIsland(island, state) {
   });
   const land = sprite(p => {
     // Gebäude und Pflanzen, von hinten nach vorne
-    const things = [], [cx, cy] = centers[0];
+    let things = [], [cx, cy] = centers[0];
     const far = (x, y, gap) => things.every(t => Math.hypot(t.x - x, (t.y - y) * 1.3) >= gap + (t.room || 0));
     const add = (mark, x, y) => things.push({ x, y, draw: mark.draw, room: mark.room });
     if (gate) things.push({ x: 30, y: 38, draw: bubbleGrove, room: 60 });
@@ -631,6 +641,7 @@ function drawIsland(island, state) {
       p('#5d3a1e', x - 2, y + 7, 1, 4); p('#5d3a1e', x + 3, y + 7, 1, 4); p('#ffe08a', x + 3, y + 5, 1, 2); fx.window(x + 3, y + 5, 1, 2);
       p('#5a3418', x - 9, y + 5, 7, 3); p('#a8733c', x - 8, y + 4, 5, 2); p('#5a3418', x - 8, y + 5, 5); p('rgba(255, 255, 255, .5)', x - 9, y + 8, 7);
     }
+    things = tuned('islandThings', things, { island, w, h, at, beach, centers });
     things.sort((a, b) => a.y - b.y);
     for (const { x, y, draw, room = 2 } of things) {
       if (!gate) p('rgba(10, 30, 20, .22)', x - 3 - (room >> 1), y, 8 + room, 2);

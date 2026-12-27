@@ -21,8 +21,8 @@ function weaponCap({ ship: { x, y } }) {
 const allWeapons = g => [...(g.inventory || []), ...g.crew.members, ...divisionPeople(g)].map(owner => owner.weapon).filter(Boolean);
 // Passt die Erbstücke an das aktuelle Meer an und gibt die geänderten zurück
 function wakeHeirlooms(g) {
-  const cap = weaponCap(g), changed = allWeapons(g).filter(w => w.full !== undefined && w.atk !== Math.min(w.full, cap));
-  for (const weapon of changed) weapon.atk = Math.min(weapon.full, cap);
+  const cap = weaponCap(g), changed = allWeapons(g).filter(w => w.full !== undefined && (w.unforged ?? w.atk) !== Math.min(w.full, cap));
+  for (const weapon of changed) { weapon.atk = Math.min(weapon.full, cap); delete weapon.unforged; }
   return changed;
 }
 on('hud', () => {                    // kommt nach jedem Schritt, also auch beim Wechsel in ein anderes Meer
@@ -48,7 +48,7 @@ function heirloomRule(full) {
 // ---------- Was sich vererben lässt ----------
 // Jedes Erbstück: { name, detail, picture?, text, give(g) }. give trägt es in das neue Spiel ein.
 function legacyWeapons(saved) {
-  return allWeapons(saved).map(({ name, atk, rare, full = atk }) => ({ name, full, rare })).sort((a, b) => b.full - a.full).map(({ name, full, rare }) => ({
+  return allWeapons(saved).map(({ name, atk, rare, unforged = atk, full = unforged }) => ({ name, full, rare })).sort((a, b) => b.full - a.full).map(({ name, full, rare }) => ({
     name, detail: `${full} ATK`, picture: icon('weapon'), text: heirloomRule(full),
     give: g => g.inventory.push({ weapon: { name, atk: full, ...(rare && { rare }), full } }),
   }));

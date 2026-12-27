@@ -33,7 +33,7 @@ const listNames = islands => islands[0].name + (islands.length > 1 ? ` and ${isl
 function safeAtk(island) {
   const area = islandArea(island), [start, end] = TERRITORY_SAFE[area];
   const progress = island.kind ? 1 : island.route === undefined ? 0 : island.step / (ROUTE_LENGTH - 1);
-  return Math.round((start + (end - start) * progress) / 10) * 10;
+  return tuned('safeAtk', Math.round((start + (end - start) * progress) / 10) * 10, island);
 }
 // Die Wache teilt sich auf alle Inseln in diesem Meer auf
 const safeTotal = () => myTerritories().reduce((sum, island) => sum + safeAtk(island), 0);
@@ -56,7 +56,7 @@ function showIncome(paid) {
   if (!$('crewPanel').hidden) $('crewStats').querySelector('.berry').textContent = formatBerry(game.berry);
   if (!shownPlace || $('dialog').open) return;
   const texts = [...$('placeInfo').querySelectorAll('button:disabled')].map(b => b.textContent.match(/([\d,]+) Berry/)?.[1].replace(/,/g, '')).filter(Boolean);
-  if ([...texts.map(Number), ...Object.values(ROOMS).map(shipPrice)].some(price => price <= game.berry && price > game.berry - paid)) showPlace(shownPlace);
+  if ([...texts.map(Number), ...Object.values(ROOMS).map(({ price }) => roomPrice(price))].some(price => price <= game.berry && price > game.berry - paid)) showPlace(shownPlace);
 }
 
 // Alle paar Minuten sucht sich jemand Gebiete aus, je stärker die Wache, desto seltener. Wer viele hat, wird an mehreren Stellen gleichzeitig angegriffen.
@@ -65,7 +65,7 @@ function attackTerritory() {
   const targets = myTerritories().filter(i => i !== here && !i.enemy);
   const attacked = [];
   for (let n = Math.ceil(myTerritories().length / TERRITORIES_PER_ATTACK) - attackedIslands().length; n > 0 && targets.length; n--) {
-    const [island] = targets.splice(randInt(0, targets.length - 1), 1);
+    const [island] = targets.splice(tuned('raidTarget', randInt(0, targets.length - 1), targets), 1);
     if (Math.random() >= chance) continue;
     island.enemy = randomRaiders(safeAtk(island));
     attacked.push(island);
@@ -112,10 +112,11 @@ function territoryRows() {
 // ---------- Ein Meer für immer verlassen ----------
 function territoryWarning() {
   const count = myTerritories().length;
-  return (count ? ` You will lose your ${count === 1 ? 'island' : `${count} islands`} here for good.` : '') + (game.divisions.length ? ' Your Division comes with you.' : '');
+  return (count ? ` You will lose your ${count === 1 ? 'island' : `${count} islands`} here for good.` : '') + tuned('leaveText', '') + (game.divisions.length ? ' Your Division comes with you.' : '');
 }
 function abandonTerritories() {
   recallDivisions();
+  emit('leaveSea');
   for (const island of myTerritories()) delete island.own;
   afterDeal();
 }
