@@ -216,7 +216,7 @@ function drawCrew({ crew, berry, shipLevel }) {
   $('crewRoles').replaceChildren(...(active.length ? active.map(role =>
     element('p', '', `${ROLES[role].name}: ${ROLES[role].ability}${role === 'cook' ? ` (+${cookBonus()} ATK)` : ''}`))
     : [element('p', '', 'None yet. Look for a Cook, Doctor, Shipwright or Archaeologist.')]));
-  $('crewRoom').textContent = `Members: ${crew.members.length} of ${SHIPS[shipLevel].crew} (${SHIPS[shipLevel].name})`;
+  $('crewRoom').textContent = `Members: ${crew.members.length} of ${SHIPS[shipLevel].crew} (${tuned('shipName', SHIPS[shipLevel].name)})`;
   $('crewMembers').replaceChildren(...byStrength(crew.members).map((member, n) => {
     const row = memberRow(member, n === 0);      // members[0] ist der Main Character
     row.member = member;

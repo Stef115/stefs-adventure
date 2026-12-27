@@ -548,3 +548,33 @@ dialog:has(.lordMeet) { width: min(600px, calc(100vw - 32px)); }
 .fightFoot:has(.lordTarget) { flex-wrap: wrap; }
 .lordTarget ~ .label { flex: 1; min-width: 200px; }
 .lordTarget { flex-basis: 100%; color: #ffd766; font-size: 14px; }
+
+/* The Dream Ship */
+#dreamPanel { --top: 12px; left: 50%; width: min(738px, calc(100vw - 24px)); max-height: calc(100vh - 24px); margin-left: calc(min(738px, 100vw - 24px) / -2); }
+#dreamPanel h2 .demote { margin-left: 12px; vertical-align: 3px; text-shadow: none; }
+#dreamPanel p { margin: 4px 0; }
+#dreamPanel .chamberInfo + p { margin-top: 12px; }
+.dreamView { position: relative; width: 690px; max-width: 100%; margin: 0 auto 10px; border: 1px solid var(--gold); border-radius: 4px; overflow: hidden; }
+.dreamView canvas { width: 100%; height: auto; }
+.chamber, .chamber:hover { position: absolute; padding: 0; background: none; box-shadow: none; }
+.chamber:active:not(:disabled) { transform: none; box-shadow: none; }
+.chamberInfo { padding: 10px 12px; font-size: 14px; background: rgba(20, 54, 84, .6); border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(224, 176, 74, .45); }
+.chamberInfo b { font-size: 16px; }
+.chamberInfo :is(.building, .picks) b { font-size: 14px; }
+.chamberInfo .buildings { margin: 8px 0 0; }
+.chamberInfo .picks { margin: 6px 0; }
+.chamberInfo .picks .icon { width: 18px; height: 18px; margin: -4px 6px -3px 0; }
+#dreamPanel summary { margin-top: 8px; padding: 4px 10px; border-radius: 3px; background: linear-gradient(#1c4a73, #143654); box-shadow: var(--bevel); color: #ffe14d; cursor: pointer; }
+#dreamPanel summary:focus-visible { outline: 2px solid #ffe14d; outline-offset: 1px; }
+#dreamPanel .building p { margin: 3px 0; }
+.dreamStages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0; }
+.dreamStages .done { background: rgba(47, 143, 75, .3); }
+.dreamStages .levels { letter-spacing: 0; color: #7dff9a; }
+.dreamStages .empty p { color: #b9cbdc; }
+.figures { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin: 4px 0 12px; }
+.figures button { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; padding: 6px 2px; font-size: 11px; line-height: 1.1; background: #203a53; }
+.figures canvas { width: 52px; height: 48px; }
+.figures .chosen { outline: 3px solid #ffe14d; outline-offset: 1px; }
+body:has(#dreamPanel:not([hidden])) #tip { visibility: hidden; }
+body:has(#dreamPanel:not([hidden])):not(:has(dialog[open])) #toast { inset: auto auto 12px 50%; }      /* das Schiff bleibt sichtbar */
+@media (max-width: 620px) { .dreamStages { grid-template-columns: 1fr; } .figures { grid-template-columns: repeat(3, 1fr); } }

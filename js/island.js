@@ -74,7 +74,7 @@ function hidePoneglyphs(islands) {
   for (const name of names) place(name, i => i.sea === 1);
 }
 // Wirkt eine Fähigkeit gerade? Nicht, solange die Insel angegriffen wird.
-const hasPoneglyph = name => myTerritories().some(i => i.poneglyph === name && i.poneglyphRead && !i.enemy);
+const hasPoneglyph = name => tuned('hasPoneglyph', myTerritories().some(i => i.poneglyph === name && i.poneglyphRead && !i.enemy), name);
 function decipherPoneglyph(island) {
   if (island.poneglyphRead || !hasRole('archaeologist')) return;
   releaseKeys();

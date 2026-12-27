@@ -350,7 +350,7 @@ function openSeaKing({ x, y }) {
       afterDeal();
       ask({ title: `You beat the ${name}!`, text: `Sea King meat for everybody, and you sell the rest for ${formatBerry(reward)}. ${gained ? `Your crew gained ${gained} ATK.` : 'Your crew learned a little.'}`, content: view, buttons: [{ label: 'Continue' }], mustChoose: true });
     } else {
-      const lost = roundBerry(game.berry * .1);
+      const lost = roundBerry(berryLost(game.berry * .1));
       game.berry -= lost;
       playSound('lose');
       view.prepend(element('div', 'battleResult loss', 'Loss'));

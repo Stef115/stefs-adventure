@@ -2,6 +2,21 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.063
+-------------
+
+NEW
+- Build your own flagship from your Galleon, in three stages. Christen her and choose one
+  of six figureheads. She looks different on the map and in battle with every stage.
+- The Ship window shows your ship from the inside, with your crew at work.
+- Five new rooms: Library, Vault, Galley, Gun deck and Workshop.
+
+CHANGED
+- The first stage replaces the extra room space. If you already bought it, the first
+  stage is free.
+- The home port Shipyard also makes your flagship cheaper.
+
+
 Version 0.062
 -------------
 

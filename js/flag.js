@@ -42,9 +42,9 @@ const flagFrames = ({ symbol, color, ink }) => makeFlag(FLAG_COLORS[color], dark
 const shipArtOf = (look, level) => ({ side: drawShipSide(look, level), up: drawShipFront(look, level, true), down: drawShipFront(look, level, false) });
 
 function applyFlag(flag) {
-  const plain = flagLook(flag), look = tuned('shipLook', plain);
-  shipArts.player = SHIPS.map((_, level) => shipArtOf(look, level));
-  shipArts.fleet = look === plain ? shipArts.player : SHIPS.map((_, level) => shipArtOf(plain, level));      // Divisions tragen keine Trophäen
+  const plain = flagLook(flag), look = tuned('shipLook', plain), arts = l => SHIPS.map((_, level) => shipArtOf(l, level));
+  shipArts.fleet = arts(plain);      // Schiffe der Divisions: ohne Trophäen
+  shipArts.player = tuned('ownShips', look === plain ? shipArts.fleet : arts(look), look);
   FLAGS.own = flagFrames(flag);
 }
 const validFlag = f => !!f && [[SYMBOLS, 'symbol'], [FLAG_COLORS, 'color'], [FLAG_COLORS, 'ink'], [SAILS, 'sail']].every(([list, part]) => Object.hasOwn(list, f[part]));
@@ -89,7 +89,7 @@ function flagEditor(flag, level = 1) {
       b.classList.toggle('chosen', chosen);
       b.setAttribute('aria-pressed', chosen);
     }
-    const ship = drawShipSide(flagLook(flag), level), [banner] = flagFrames(flag);
+    const ship = tuned('flagShip', drawShipSide(flagLook(flag), level), flagLook(flag), level), [banner] = flagFrames(flag);
     g.imageSmoothingEnabled = false;
     g.clearRect(0, 0, 150, 84);
     g.drawImage(waterTile('ne'), 0, 0);

@@ -243,7 +243,7 @@ function meetLord(id, x, y, first = true) {
       ...(open.length ? [element('p', 'lordAim', `Choose your target. It breaks after ${PART_HEALTH} damage, or when you win:`)] : [element('p', 'lordAim', 'You have broken every part of it.')]), list);
     ask({
       title: `${name} rises!`,
-      text: `${r.wins ? 'It remembers you. ' : ''}This Lord of the Deep has ${place.crew[0].atk.toLocaleString('en-US')} ATK, your crew has ${crewAtk().toLocaleString('en-US')}. ${chanceText(percent)}\nWin and you get ${trophyPromise(id)} If you lose, it swallows ${LORD_TOLL * 100}% of your Berry, but nobody dies.`,
+      text: `${r.wins ? 'It remembers you. ' : ''}This Lord of the Deep has ${place.crew[0].atk.toLocaleString('en-US')} ATK, your crew has ${crewAtk().toLocaleString('en-US')}. ${chanceText(percent)}\nWin and you get ${trophyPromise(id)} If you lose, it swallows ${Math.round(berryLost(LORD_TOLL * 100))}% of your Berry, but nobody dies.`,
       content: view,
       buttons: [...fightButtons(place, 'Fight'), { label: 'Turn around', action: () => { r.rest = LORD_REST_MS.lost; } }],
       mustChoose: true,
@@ -265,7 +265,7 @@ function endLordFight(place, won, view) {
   const fresh = r.scars.slice(before).map(move => element('p', 'fresh', `New scar: ${partName(id, move)}. ${capitalOf(PART_ATTACKS[move])} hurts ${SCAR_GUARD * 100}% less from now on.`));
   view.prepend(element('div', `battleResult ${won ? 'win' : 'loss'}`, won ? 'Win' : 'Loss'));
   if (!won) {
-    const lost = roundBerry(game.berry * LORD_TOLL);
+    const lost = roundBerry(berryLost(game.berry * LORD_TOLL));
     game.berry -= lost;
     r.berry += lost;
     if (lordFight) r.health = halfHealed(lordFight.foe);

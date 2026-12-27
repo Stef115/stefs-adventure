@@ -3,6 +3,7 @@
 // eigenen Datei und lässt sich entfernen, indem man die Datei und ihr <script>-Tag löscht.
 // Ereignisse: game(g) neuer oder geladener Spielstand, fehlende Felder ergänzen · start · tick(ms, now) Spielzeit · step(now, place) gefahrenes Tile
 //   dock(island) · win({ place, enemy, gained, view, strength }) strength = ATK der Gegner / eigene · lose({ place, enemy, view, rescue, over }) · deal · hud · crewWindow
+//   close Spiel verlassen, zurück ins Hauptmenü
 //   place(place) Fenster einer Insel oder eines Schiffs neu aufgebaut · crown(island) ein Kaiser ist erschienen · miniBase(ctx) Inseln der Minikarte gemalt
 //   divisionShip(ctx, n, x, y, w, now) Schiff der Division n auf der Karte gemalt
 //   legend({ person, what }) Legende getroffen, besiegt oder beigetreten: what = met, beaten, joined · retreat({ place, enemy, health }) · leftFight(name) Seite mitten im Kampf geschlossen, name = Gegner · treasure(map, extras) extras darf ergänzt werden

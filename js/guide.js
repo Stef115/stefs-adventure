@@ -38,6 +38,10 @@ const TIPS = {
     title: 'A Lord of the Deep', used: g => Object.values(g.lords).some(r => r.met), when: () => game.sightings.some(s => isLordKind(s.kind)),
     text: 'The huge shadow near you is one of seven named Sea Kings. You choose which part of it to break. It keeps the scars, comes back, and its trophy goes onto your ship.', show: () => showGuidePart($('lordsTitle')),
   },
+  dreamship: {
+    title: 'You can build your own flagship', used: g => !!g.dream, when: () => !dreamButton.hidden,
+    text: 'Your Galleon can become the ship of your dreams in three stages, with a name, a figurehead and space for up to five rooms.', show: () => openDream(),
+  },
 };
 
 on('game', g => { g.told ??= Object.keys(TIPS).filter(id => TIPS[id].used(g)); });
@@ -56,6 +60,7 @@ const GUIDE_SHOWS = {
   ranks: () => !!game.wanted,
   divisions: () => game.divisions.length > 0 || isTold('division') || myTerritories().length > 0 || game.berry >= DIVISION_PRICES[0],
   home: () => !!game.home || !!game.homePack || game.oldHomes.length > 0 || isTold('home') || myTerritories().length > 1,
+  dreamship: () => !!game.dream || isTold('dreamship') || game.extraRoom || !!game.newWorldSeen || game.berry >= DREAM_STAGES[0].price / 4,
   legends: () => Object.values(game.legends).some(r => r.met || r.heard),
   lords: () => Object.values(game.lords).some(r => r.met || r.heard),
 };
