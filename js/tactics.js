@@ -22,6 +22,8 @@ const SPIRIT_START = 1, SPIRIT_MAX = 4;
 const CHARGE_ROUNDS = [3, 7, 11];    // in diesen Runden holen starke Captains zu einem großen Schlag aus
 const SENDER_MAX = 15, POISON = 9, POISON_ROUNDS = 3, UNSINKABLE_FROM = 20, RHYTHM_POWER = 1.3;      // Zahlen für die Gaben der Legenden
 const GIFT_EDGE = .02;               // je weiterer Gabe nach der ersten, sonst wären viele zusammen zu stark
+const giftEdge = gifts => GIFT_EDGE * Math.max(0, Object.keys(gifts).length - 1);
+const giftText = gifts => giftEdge(gifts) ? ` With ${Object.keys(gifts).length} gifts of your legends, they hit another ${Math.round(giftEdge(gifts) * 100)}% harder.` : '';
 const RETREAT_COST = .2;             // Anteil des Geldes, den man beim Rückzug über Bord wirft
 const MASTERFUL = 60, MASTERFUL_GAIN = 1.25;       // wer mit so viel Kraft gewinnt, lernt mehr
 
@@ -51,7 +53,7 @@ const EMPEROR_QUIRKS = [
 // threat: Eigenheit des Gegners aus THREATS (js/threats.js) · broken: für den ganzen Kampf aufgehoben · opened: nur für den nächsten Angriff
 // gifts: was besondere Leute an Bord im Kampf bewirken, siehe LEGENDS (js/legends.js) und playRound · foeHealth: mit so viel fängt der Gegner an
 function newFight({ ours, theirs, love, charger = null, quirk = {}, observation = false, specials = 0, threat = null, gifts = {}, foeHealth = 100, ...extra }) {
-  const fight = { ...extra, effects: [], news: [], gifts, later: null, past: null, rhythm: [], still: false, poison: 0, saved: false, fed: false, us: 100, foe: foeHealth, round: 0, spirit: SPIRIT_START + (gifts.spirit || 0), next: 1, used: [], power: (ours / theirs) ** POWER_EXPONENT, love: quirk.love || love, charger, quirk, observation, threat, broken: false, opened: false, edge: FOE_EDGE * (1 + SPECIAL_EDGE * specials) * (1 + GIFT_EDGE * Math.max(0, Object.keys(gifts).length - 1)) };
+  const fight = { ...extra, effects: [], news: [], gifts, later: null, past: null, rhythm: [], still: false, poison: 0, saved: false, fed: false, us: 100, foe: foeHealth, round: 0, spirit: SPIRIT_START + (gifts.spirit || 0), next: 1, used: [], power: (ours / theirs) ** POWER_EXPONENT, love: quirk.love || love, charger, quirk, observation, threat, broken: false, opened: false, edge: FOE_EDGE * (1 + SPECIAL_EDGE * specials) * (1 + giftEdge(gifts)) };
   planRound(fight);
   return fight;
 }
@@ -275,7 +277,7 @@ function commandBattle(place, picks) {
       return b;
     }));
     const own = Object.keys(SPECIALS).filter(id => picks.includes(id)).map(id => ({ id, who: crew.find(SPECIALS[id].has) })).filter(s => s.who);
-    specials.replaceChildren(...(own.length ? [element('div', 'label', `Spirit ${'●'.repeat(fight.spirit)}${'○'.repeat(SPIRIT_MAX - fight.spirit)}  Win a clash to gain spirit for special moves. ${edgeText(picks.length)}`)] : []),
+    specials.replaceChildren(...(own.length ? [element('div', 'label', `Spirit ${'●'.repeat(fight.spirit)}${'○'.repeat(SPIRIT_MAX - fight.spirit)}  Win a clash to gain spirit for special moves. ${edgeText(picks.length)}${giftText(fight.gifts)}`)] : []),
       ...own.map(({ id, who }) => {
         const { text, auto, power } = SPECIALS[id], cost = specialCost(fight, id), used = fight.used.includes(id);
         const b = button(`${specialName(id, who)} ${auto ? '(automatic)' : '●'.repeat(cost)}`, playing && !auto && !used && fight.spirit >= cost, () => act(id));

@@ -2,6 +2,20 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.058
+-------------
+
+NEW
+- 15 legends sail the world, each with an ability nobody else has. Find them, impress
+  them and take up to five aboard. Others can serve in your Division.
+- Album of legends in the crew window, with hints for those you have not met.
+- New islands sometimes tell you rumours about legends.
+
+CHANGED
+- If several legends help you in a fight, enemies hit a little harder. The fight window
+  tells you by how much.
+
+
 Version 0.057
 -------------
 
