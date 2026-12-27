@@ -118,7 +118,7 @@ const RESPAWN_RETRY_MS = 20e3;       // gerade kein Platz außerhalb des Bildsch
 // ---------- Schiffskampf ----------
 const BATTLE_MS = 2600;              // Dauer der Kampfanimation
 const DEATH_CHANCE = .2;             // so oft stirbt nach einer Niederlage ein Mitglied (nie der Captain)
-// Wie stark ein ATK-Vorteil zählt: 1,2-mal so stark gewinnt zu 71 %, 1,5-mal zu 88 %, ab doppelt so stark immer (SAFE_WIN), außer gegen eine Bedrohung ohne Konter (js/threats.js)
+// Wie stark ein ATK-Vorteil zählt: 1,2-mal so stark gewinnt zu 71 %, 1,5-mal zu 88 %, ab doppelt so stark immer (SAFE_WIN), außer gegen eine Bedrohung ohne Konter (js/threats.js). Kaiser sind nie so viel schwächer (js/empires.js)
 const FIGHT_EXPONENT = 5;
 // Wie wenig man von Schwächeren lernt: halb so starke Gegner bringen (1/2)^2 = ein Viertel ihrer ATK
 const LEARN_EXPONENT = 3;
@@ -187,12 +187,12 @@ const RAIDER_STRENGTH = [.8, 1.2];   // Angreifer im Vergleich zu TERRITORY_SAFE
 const INCOME_EVERY_MS = 5000;        // so oft wird das Einkommen gutgeschrieben
 
 // ---------- Die vier Kaiser ----------
-// atk ist die Stärke im Kampf mit Heimvorteil, von Westen nach Osten
+// atk ist die Stärke im Kampf mit Heimvorteil und allen Außenposten (ohne sie bis zu 30 % weniger, siehe js/empires.js), von Westen nach Osten
 const EMPERORS = [
-  { name: 'Marrow Queen Ysolde', crew: 'Pale Court Pirates', atk: 6000, berry: 100e6 },
-  { name: 'Gorvan the Tidebreaker', crew: 'Tidebreaker Pirates', atk: 10000, berry: 150e6 },
-  { name: 'Hollow-Eyed Tenzai', crew: 'Thousand Lantern Pirates', atk: 14000, berry: 200e6 },
-  { name: 'Ashen King Dragomir', crew: 'Black Sun Pirates', atk: 16000, berry: 250e6 },
+  { name: 'Marrow Queen Ysolde', crew: 'Pale Court Pirates', atk: 7500, berry: 100e6 },
+  { name: 'Gorvan the Tidebreaker', crew: 'Tidebreaker Pirates', atk: 12500, berry: 150e6 },
+  { name: 'Hollow-Eyed Tenzai', crew: 'Thousand Lantern Pirates', atk: 17500, berry: 200e6 },
+  { name: 'Ashen King Dragomir', crew: 'Black Sun Pirates', atk: 22000, berry: 250e6 },
 ];
 const EMPEROR_COMMANDERS = 14;
 
@@ -202,10 +202,11 @@ const deckhandAtk = atk => (atk >= 100 ? 3 : atk >= 40 ? 2 : 1);
 
 // ---------- Wildlife ----------
 // Auf jeder Insel, lässt sich beliebig oft bekämpfen. Level [von, bis] am Anfang und am Ende eines Gebiets.
+// most: mit jedem Sieg steigt das Level dort um 1, höchstens bis hier (36 = 4.000 ATK). Höher wäre reines Klicken später das beste Training.
 const WILDLIFE_LEVELS = {
   ocean: { start: [1, 10], end: [1, 10] },
   grand: { start: [11, 13], end: [18, 20] },
-  newWorld: { start: [21, 23], end: [28, 30] },
+  newWorld: { start: [21, 23], end: [28, 30], most: 36 },
 };
 // ATK auf dem niedrigsten und höchsten Level je Gebiet, dazwischen gleichmäßig ansteigend
 const WILDLIFE_ATK = { ocean: [10, 150], grand: [200, 600], newWorld: [700, 2000] };
