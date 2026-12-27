@@ -2,6 +2,19 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.074
+-------------
+
+NEW
+- Press Tab to open and close the window of your ship and crew. The buttons at the top left
+  show their keys.
+
+CHANGED
+- Every big fight now has the clear new window: Sea Kings, Lords of the Deep, legends, the
+  fights on the sky island and the marine fortresses show the ATK of both sides, your
+  chance to win as a bar, and what you win or lose. Monsters rise out of the sea.
+
+
 Version 0.073
 -------------
 

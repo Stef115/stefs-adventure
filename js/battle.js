@@ -38,7 +38,6 @@ const nobodyDies = () => tuned('nobodyDies', hasRole('doctor'));      // nach ei
 // Auf der Grand Line und in der New World ist nach einer Niederlage gegen Piraten oder die Marine das Spiel vorbei
 const isDeadly = place => world[key(place.x, place.y)] !== OCEAN && !place.bearer;      // Träger berühmter Klingen (js/blades.js) beenden das Spiel nie
 
-const chanceText = percent => `Your chance to win ${percent < 100 ? 'a quick battle ' : ''}is ${percent}%.`;
 let reopenFight = null;              // öffnet das Fenster vor dem Kampf noch einmal, für "Back" in der Auswahl der Züge
 function askForBattle(place) {
   if (tuned('askForBattle', false, place)) return;       // eigene Begegnung statt der üblichen Nachfrage

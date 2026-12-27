@@ -359,10 +359,15 @@ function openSeaKing({ x, y }) {
     }
   } };
   playSound('seaKing');
+  const meet = () => {
+    const view = element('div', 'versus');
+    view.append(monsterPicture(place), element('p', 'versusIntro', 'A Sea King blocks your way.'), versusSides(crewAtk(), atk, { name: 'Sea King' }), versusOdds(winChance(atk)),
+      versusStakes({ berry: reward, texts: ['The best training for your crew.'] }, winChance(atk) === 1 ? SAFE_STAKE : tollStake(.1)));
+    return view;
+  };
   (reopenFight = () => ask({
     title: `The ${name} rises!`,
-    text: `A Sea King with ${atk.toLocaleString('en-US')} ATK blocks your way. Your crew has ${crewAtk().toLocaleString('en-US')} ATK. ${chanceText(Math.round(winChance(atk) * 100))} Beating it is the best training there is. If you lose, it only costs some Berry.`,
-    content: copyCanvas(art, 'seaPicture'),
+    content: meet(),
     buttons: [...fightButtons(place, 'Fight'), { label: 'Turn around slowly' }],
     mustChoose: true,
   }))();

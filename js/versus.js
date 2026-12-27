@@ -88,36 +88,67 @@ function versusPicture(place) {
   return canvas;
 }
 
+// Meerestiere und andere große Wesen: sie ragen vor Himmel und Meer aus dem Wasser
+const MONSTER_W = 276, MONSTER_H = 112;
+function monsterPicture(place) {
+  const canvas = makeCanvas(MONSTER_W, MONSTER_H), g = canvas.getContext('2d'), { art } = place;
+  canvas.className = 'versusPicture';
+  canvas.setAttribute('aria-hidden', 'true');
+  g.imageSmoothingEnabled = false;
+  drawScenery(g, scenery(tuned('sceneMood', skyMood(), place), tuned('sceneKind', waterKind(place.x, place.y) || 'grand', place), MONSTER_W, MONSTER_H, 58), 0, 0);
+  const scale = Math.min(1, (MONSTER_H - 10) / art.height), w = Math.round(art.width * scale), h = Math.round(art.height * scale), x = Math.round((MONSTER_W - w) / 2), line = MONSTER_H - 9;
+  g.drawImage(art, x, line - h, w, h);
+  sprite(p => { for (let n = -8; n < w + 8; n += 3) p(n % 2 ? '#ffffff' : '#d5ecfa', x + n, line - 1 + (n * 5 & 3), 4, 1); }, MONSTER_W, MONSTER_H, g);
+  return canvas;
+}
+
 const versusSide = (label, atk, note, className) => {
   const side = element('div', className);
   side.append(element('div', 'versusName', label), element('b', '', atk.toLocaleString('en-US')), element('span', '', ' ATK'));
   if (note) side.append(element('div', 'versusNote', note));
   return side;
 };
-// intro: ein Satz, wer das ist · extra: weitere Kästen wie die Eigenheit des Gegners
-function versusView(place, { intro = '', extra, notes = [] } = {}) {
-  const enemy = piratesAt(place), theirs = defenseAtk(place), ours = attackAtk(place), chance = battleChance(place), percent = Math.round(chance * 100);
-  const view = element('div', 'versus'), sides = element('div', 'versusSides'), odds = element('div', 'versusOdds'), bar = element('div', 'versusBar'), fill = element('div'), stakes = element('div', 'versusStakes');
-  sides.append(versusSide('Your crew', ours, ours > crewAtk() ? `with ${yourDivisions()}` : '', 'ours'), element('div', 'versusVs', 'VS'),
-    versusSide('Their crew', theirs, place.crew || place.own || isEmperor(place) ? '' : `+${Math.round(HOME_ADVANTAGE * 100)}% home advantage`, 'theirs'));
-  const mood = percent >= 70 ? 'good' : percent >= 40 ? 'even' : 'bad', line = element('div', 'versusChance');
-  line.append(element('span', '', `Your chance to win${percent < 100 ? ' a quick battle' : ''}`), element('b', '', `${percent}%`));
+const versusRules = notes => notes.filter(Boolean).map(note => element('p', 'versusRule', note));
+const versusSides = (ours, theirs, { name = 'Their crew', oursNote = '', theirsNote = '' } = {}) => {
+  const sides = element('div', 'versusSides');
+  sides.append(versusSide('Your crew', ours, oursNote, 'ours'), element('div', 'versusVs', 'VS'), versusSide(name, theirs, theirsNote, 'theirs'));
+  return sides;
+};
+// chance von 0 bis 1. shown: eigener Text statt der gerundeten Zahl
+function versusOdds(chance, label = `Your chance to win${Math.round(chance * 100) < 100 ? ' a quick battle' : ''}`, shown = `${Math.round(chance * 100)}%`) {
+  const percent = Math.round(chance * 100), odds = element('div', `versusOdds ${percent >= 70 ? 'good' : percent >= 40 ? 'even' : 'bad'}`), line = element('div', 'versusChance'), bar = element('div', 'versusBar'), fill = element('div');
+  line.append(element('span', '', label), element('b', '', shown));
   fill.style.width = `${percent}%`;
   bar.append(fill);
-  odds.classList.add(mood);
   odds.append(line, bar);
-  const win = element('div', 'stakeWin'), loss = element('div', 'stakeLoss'), warning = lossWarning(place, chance).trim();
-  win.append(element('b', '', 'If you win'), enemy.berry ? element('div', 'berry', `+${formatBerry(enemy.berry)}`) : element('div', '', 'No money, but your crew grows stronger.'));
-  if (warning) {
-    const over = isDeadly(place) && !rescueBy(), amount = place.bearer && place.crew ? roundBerry(berryLost(game.berry * BEARER_TOLL)) : berryLost();
-    loss.append(element('b', '', 'If you lose'));
-    if (over) loss.append(element('div', 'versusOver', 'Game over!'), element('p', '', 'This is not the four oceans anymore.'));
-    else {
-      const rest = warning.replace(/^Lose and /, '');
-      loss.append(element('div', 'versusOver', amount ? `-${formatBerry(amount)}` : 'No Berry to lose'), element('p', '', rest[0].toUpperCase() + rest.slice(1)));
-    }
-  } else loss.append(element('b', '', 'If you lose'), element('div', '', 'You cannot lose this one.'));
-  stakes.append(win, loss);
-  view.append(versusPicture(place), ...(intro ? [element('p', 'versusIntro', intro)] : []), sides, ...notes.filter(Boolean).map(note => element('p', 'versusRule', note)), odds, stakes, ...(extra ? [extra] : []));
+  return odds;
+}
+// win und loss: { berry: Betrag, head: Zeile in Farbe, texts: [kleine Zeilen] }
+function versusStakes(win, loss) {
+  const stakes = element('div', 'versusStakes');
+  stakes.append(...[[win, 'stakeWin', 'If you win', '+', 'berry'], [loss, 'stakeLoss', 'If you lose', '-', 'versusOver']].map(([{ berry, head, texts = [] }, className, title, sign, color]) => {
+    const box = element('div', className);
+    box.append(element('b', '', title), ...(berry ? [element('div', color, sign + formatBerry(berry))] : []), ...(head ? [element('div', color, head)] : []), ...texts.filter(Boolean).map(text => element('p', '', text)));
+    return box;
+  }));
+  return stakes;
+}
+// Niederlage, die nur einen Teil des Geldes kostet
+const tollStake = (share, ...texts) => { const berry = roundBerry(berryLost(game.berry * share)); return { berry, head: berry ? '' : 'No Berry to lose', texts: [`${Math.round(berryLost(share * 100))}% of your Berry. Nobody dies.`, ...texts] }; };
+
+const SAFE_STAKE = { texts: ['You cannot lose this one.'] };
+
+// intro: ein Satz, wer das ist · extra: weitere Kästen wie die Eigenheit des Gegners
+function versusView(place, { intro = '', extra, notes = [] } = {}) {
+  const enemy = piratesAt(place), ours = attackAtk(place), chance = battleChance(place), view = element('div', 'versus'), warning = lossWarning(place, chance).trim();
+  let loss = SAFE_STAKE;
+  if (warning && isDeadly(place) && !rescueBy()) loss = { head: 'Game over!', texts: ['This is not the four oceans anymore.'] };
+  else if (warning) {
+    const berry = place.bearer && place.crew ? roundBerry(berryLost(game.berry * BEARER_TOLL)) : berryLost(), rest = warning.replace(/^Lose and /, '');
+    loss = { berry, head: berry ? '' : 'No Berry to lose', texts: [rest[0].toUpperCase() + rest.slice(1)] };
+  }
+  view.append(versusPicture(place), ...(intro ? [element('p', 'versusIntro', intro)] : []),
+    versusSides(ours, defenseAtk(place), { oursNote: ours > crewAtk() ? `with ${yourDivisions()}` : '', theirsNote: place.crew || place.own || isEmperor(place) ? '' : `+${Math.round(HOME_ADVANTAGE * 100)}% home advantage` }),
+    ...versusRules(notes), versusOdds(chance), versusStakes({ berry: enemy.berry, texts: enemy.berry ? [] : ['No money, but your crew grows stronger.'] }, loss), ...(extra ? [extra] : []));
   return view;
 }

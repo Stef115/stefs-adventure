@@ -256,6 +256,12 @@ function drawCrew({ crew, berry, shipLevel }) {
 }
 function hideCrew() { $('crewPanel').hidden = true; }
 $('toCrew').onclick = () => $('crewPanel').hidden ? showCrew(game) : hideCrew();
+// Tab öffnet und schließt das Fenster des eigenen Schiffs. Umschalt+Tab springt weiter wie gewohnt von Knopf zu Knopf.
+addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || !game || !$('menu').hidden || $('dialog').open || e.target.matches?.('input, textarea')) return;
+  e.preventDefault();
+  if (!e.repeat) $('toCrew').click();
+});
 
 $('placePanel').querySelector('.close').onclick = hidePlace;
 $('crewPanel').querySelector('.close').onclick = hideCrew;

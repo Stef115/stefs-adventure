@@ -338,18 +338,18 @@ function openFort(n, focus) {
     card.append(element('div', 'label', `Phase ${phase + 1}`), element('b', '', title), element('div', 'label', `${ships} ${ships === 1 ? 'warship' : 'warships'}`), ...(game.divisions.length ? [crews] : []), ...helpLines(game.divisions[busterPlan[phase]], phase, atk));
     return card;
   }));
-  const chance = element('p', 'busterOdds'), sent = busterPlan.some(d => d !== null);
-  chance.append(`Your chance to beat all three phases is ${about(odds[2])}`, element('b', odds[2] >= .5 ? 'win' : 'loss', oddsText(odds[2])), `, if you follow your lookout. Phase 1: ${oddsText(odds[0])}, phase 2: ${oddsText(odds[1])}.`);
-  view.append(busterPicture(n, () => ({ helpers: busterPlan.filter(d => d !== null) })), chance,
+  const sent = busterPlan.some(d => d !== null), board = element('div', 'versus');
+  board.append(versusSides(crewAtk(), atk, { name: 'Ten warships', theirsNote: atk > least ? `${share}% of your ATK` : 'the least they send' }), versusOdds(odds[2], 'Your chance to beat all three phases', about(odds[2]) + oddsText(odds[2])),
+    ...versusRules([`If you follow your lookout. Phase 1: ${oddsText(odds[0])}, phase 2: ${oddsText(odds[1])}.`]),
+    versusStakes({ berry: f.held, head: `Up to ${plainNumber(roundFame(fame))} bounty`, texts: [f.held && 'Your locked up Berry comes back.', `For good: ${prize}`] }, tollStake(BUSTER_TOLL, 'They lock it up here until you take the fortress. It is never game over.')));
+  view.append(busterPicture(n, () => ({ helpers: busterPlan.filter(d => d !== null) })), board,
     ...(game.divisions.length ? [element('p', 'label', 'Choose for each phase: fight it alone, or let a Division help.')] : []), cards,
     element('p', 'label', 'Your health, spirit and used special moves carry over from phase to phase. All marines carry Seastone: Devil Fruit moves cost 1 spirit more.'),
-    element('p', 'label', `${game.divisions.length ? `A Division that fights needs repairs afterwards${sent ? '' : ', but nobody dies'}. Until then, it does not guard your islands.` : 'You have no Divisions yet. Found one in the crew window, and it can take care of a phase for you.'}`),
-    element('p', '', `Win: up to ${plainNumber(roundFame(fame))} bounty${f.held ? `, your ${formatBerry(f.held)} back` : ''}, and for good: ${prize}`),
-    element('p', '', `Lose: they lock up ${onlyShare(BUSTER_TOLL)}% of your Berry here until you take the fortress. Everybody lives. It is never game over.`));
+    element('p', 'label', `${game.divisions.length ? `A Division that fights needs repairs afterwards${sent ? '' : ', but nobody dies'}. Until then, it does not guard your islands.` : 'You have no Divisions yet. Found one in the crew window, and it can take care of a phase for you.'}`));
   reopenFight = () => openFort(n);
   ask({
     title: `${name}, a marine fortress`,
-    text: `Attack it, and ${chief} answers with a Buster Call: ten warships at once. Together they have ${atk.toLocaleString('en-US')} ATK (${atk > least ? `${share}% of yours` : 'the least they send'}), your crew has ${crewAtk().toLocaleString('en-US')}.${here ? '' : ' Sail there to attack.'}`,
+    text: `Attack it, and ${chief} answers with a Buster Call: ten warships at once.${here ? '' : ' Sail there to attack.'}`,
     content: view, buttons: here ? [{ label: 'Attack the fortress', action: () => prepareCall(n) }, { label: 'Leave' }] : [{ label: 'Close' }],
   });
   if (focus) view.querySelector(`[data-crew="${focus}"]`)?.focus({ preventScroll: true });

@@ -178,10 +178,10 @@ function askSkyFight() {
   const id = SKY_ORDER[game.sky.won], { name, text } = SKY_FOES[id], place = skyPlace(id);
   playSound(id === 'murmur' ? 'skySong' : 'seaKing');
   (reopenFight = () => {
-    const view = element('div', 'skyMeet');
-    view.append(copyCanvas(place.art, 'lordPicture'), ...threatBox(place));
-    ask({ title: name, content: view, mustChoose: true, buttons: [...fightButtons(place, 'Fight'), { label: 'Not yet' }],
-      text: `${text}\n${name} has ${skyAtk(id).toLocaleString('en-US')} ATK, your crew has ${crewAtk().toLocaleString('en-US')}. ${chanceText(Math.round(place.odds * 100))} If you lose, you drop ${Math.round(berryLost(SKY_TOLL * 100))}% of your Berry, but nobody dies and you can try again.` });
+    const view = element('div', 'versus skyMeet');
+    view.append(monsterPicture(place), element('p', 'versusIntro', text), versusSides(crewAtk(), skyAtk(id), { name }), versusOdds(place.odds),
+      versusStakes({ head: game.sky.won < SKY_ORDER.length - 1 ? 'The way to the next fight' : 'The island is yours to decide', texts: [] }, tollStake(SKY_TOLL, 'You can try again.')), ...threatBox(place));
+    ask({ title: name, content: view, mustChoose: true, buttons: [...fightButtons(place, 'Fight'), { label: 'Not yet' }] });
   })();
 }
 function endSkyFight(place, won, view, share) {
@@ -348,8 +348,8 @@ function skySteps() {
   return row;
 }
 function skyNextFight() {
-  const id = SKY_ORDER[game.sky.won], { name, trait, rule } = SKY_FOES[id], percent = Math.round(skyChanceNow() * 100), box = element('div', 'chamberInfo'), deal = element('div', 'deal');
-  box.append(element('b', '', `Next: ${name}`), element('p', '', `${skyAtk(id).toLocaleString('en-US')} ATK. Your crew has ${crewAtk().toLocaleString('en-US')}. ${chanceText(percent)}`), element('p', '', `${trait}: ${rule}`),
+  const id = SKY_ORDER[game.sky.won], { name, trait, rule } = SKY_FOES[id], box = element('div', 'chamberInfo'), deal = element('div', 'deal');
+  box.append(element('b', '', `Next: ${name}`), versusSides(crewAtk(), skyAtk(id), { name }), versusOdds(skyChanceNow()), element('p', '', `${trait}: ${rule}`),
     element('p', 'label', 'The three took one look at your crew when you first came up. Their ATK stays the same from now on, so you can always come back stronger.'));
   deal.append(button(`Face ${name}`, true, askSkyFight));
   box.append(deal);

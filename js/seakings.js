@@ -230,7 +230,7 @@ function meetLord(id, x, y, first = true) {
   };
   reopenFight = () => show();
   function show(focus) {
-    const place = placeFor(aim), view = element('div', 'lordMeet'), list = element('div', 'picks lordParts'), percent = Math.round(place.odds * 100);
+    const place = placeFor(aim), view = element('div', 'versus lordMeet'), list = element('div', 'picks lordParts');
     list.append(...MOVE_LIST.map(move => {
       const broken = r.scars.includes(move), b = button('', !broken, () => { aim = move; playSound('pick'); show(move); }), head = element('b', '', parts[move]);
       if (move === from && !broken) head.append(element('span', 'counterTag', LORDS[id].trait.name));
@@ -240,12 +240,12 @@ function meetLord(id, x, y, first = true) {
       b.dataset.move = move;
       return b;
     }));
-    const facts = [r.health < 100 && `Still wounded: it starts with ${r.health} health.`, r.berry && `It swallowed ${formatBerry(r.berry)} of yours. Win and you get it back.`].filter(Boolean);
-    view.append(copyCanvas(lordArt(id, () => r.scars), 'lordPicture'), ...facts.map(text => element('p', 'fresh', text)), ...threatBox(place),
+    view.append(monsterPicture(place), element('p', 'versusIntro', r.wins ? 'This Lord of the Deep remembers you.' : 'A Lord of the Deep, one of seven named Sea Kings.'),
+      versusSides(crewAtk(), place.crew[0].atk, { name, theirsNote: r.health < 100 ? `wounded: ${r.health} health` : '' }), versusOdds(place.odds),
+      versusStakes({ berry: r.berry, head: trophyPromise(id), texts: [r.berry && 'The Berry it swallowed from you.'] }, tollStake(LORD_TOLL)), ...threatBox(place),
       ...(open.length ? [element('p', 'lordAim', `Choose your target. It breaks after ${PART_HEALTH} damage, or when you win:`)] : [element('p', 'lordAim', 'You have broken every part of it.')]), list);
     ask({
       title: `${name} rises!`,
-      text: `${r.wins ? 'It remembers you. ' : ''}This Lord of the Deep has ${place.crew[0].atk.toLocaleString('en-US')} ATK, your crew has ${crewAtk().toLocaleString('en-US')}. ${chanceText(percent)}\nWin and you get ${trophyPromise(id)} If you lose, it swallows ${Math.round(berryLost(LORD_TOLL * 100))}% of your Berry, but nobody dies.`,
       content: view,
       buttons: [...fightButtons(place, 'Fight'), { label: 'Turn around', action: () => { r.rest = LORD_REST_MS.lost; } }],
       mustChoose: true,
@@ -256,8 +256,8 @@ function meetLord(id, x, y, first = true) {
 }
 function trophyPromise(id) {
   const { stars, scars } = game.lords[id], { name } = LORDS[id].trophy, next = Math.min(LORD_STARS, scars.length + 1);
-  if (stars >= LORD_STARS) return 'Berry. You already have its best trophy.';
-  return stars ? `a better ${name}: ${starText(Math.max(stars, next))}.` : `its trophy, the ${name}.`;
+  if (stars >= LORD_STARS) return 'You already have its best trophy';
+  return stars ? `Better trophy: ${name} ${starText(Math.max(stars, next))}` : `Trophy: ${name}`;
 }
 function restLord(id, ms) { game.lords[id].rest = ms; delete game.lords[id].now; }
 function endLordFight(place, won, view) {

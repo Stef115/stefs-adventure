@@ -241,14 +241,14 @@ function meetLegend(id) {
   reopenFight = () => meetLegend(id);
   noteMeeting(id);
   playSound(first ? 'legendMet' : 'spot');
-  const foe = duel ? legendFoe(id) : null, chance = foe && Math.round(battleChance(foe) * 100), who = pronoun(id), facts = element('div', 'legendFacts');
+  const foe = duel ? legendFoe(id) : null, who = pronoun(id), board = element('div', 'versus'), facts = element('div', 'legendFacts');
   facts.append(...legendAbout(id));
-  if (duel && can) facts.append(element('p', '', `${place === 'ship' ? 'This fight' : 'A duel'}: ${sumAtk(foe.crew).toLocaleString('en-US')} ATK against your ${crewAtk().toLocaleString('en-US')}. ${chanceText(chance)}`),
-    element('p', 'label', `Lose and it costs you ${Math.round(berryLost(LEGEND_TOLL * 100))}% of your Berry, but nobody dies.`), ...threatBox(foe));
+  if (duel && can) board.append(versusSides(crewAtk(), sumAtk(foe.crew), { name: place === 'ship' ? 'Their crew' : LEGENDS[id].name }), versusOdds(battleChance(foe)),
+    versusStakes({ berry: foe.berry, texts: [`${LEGENDS[id].name} respects you more.`] }, battleChance(foe) === 1 ? SAFE_STAKE : tollStake(LEGEND_TOLL)), ...threatBox(foe));
   if (duel && !can) facts.append(element('p', 'warning', `${LEGENDS[id].name} beat you. ${rematchText(ship || r)}`));
   if (ready && problem) facts.append(element('p', 'warning', problem));
   const view = element('div', 'legendMeet'), join = { label: r.friend ? 'Welcome back!' : 'Welcome aboard!', action: () => joinLegend(id) };
-  view.append(legendPoster(id), facts);
+  view.append(legendPoster(id), facts, ...(board.firstChild ? [board] : []));
   const leave = { label: ship ? 'Sail away' : place === 'prisoner' || afloat(id) ? 'Let them go' : 'Not now', action: () => { if (!ship && !r.at) hideLegend(id); afterDeal(); } };
   ask({
     title: first ? `You have met a legend!` : `${LEGENDS[id].name}, ${LEGENDS[id].title}`, content: view, mustChoose: true,
