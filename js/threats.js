@@ -52,7 +52,7 @@ function threatBox(place) {
   const threat = threatOf(place);
   if (!threat) return tuned('threatBox', [], place);
   const own = ownSpecials(), met = threat.met(own), box = element('div', `threat ${met ? 'met' : ''}`);
-  box.append(element('b', '', `${threat.name}:`), ` ${threat.text(threat.who)} `,
+  box.append(...pictureOf(threat.id), element('b', '', `${threat.name}:`), ` ${threat.text(threat.who)} `,
     element('span', met ? 'win' : 'loss', met ? threat.answer(threat.counters(own)) : `${threat.missing} In a quick battle, only ${Math.round(threat.quick * 100)}% of your ATK counts.`));
   return tuned('threatBox', [box], place);
 }
@@ -85,10 +85,11 @@ function chooseMoves(place, start) {
     const { text, cost } = SPECIALS[id], who = fighters().find(SPECIALS[id].has), dear = !!threat?.dearer?.includes(id);
     const b = button('', true, () => {
       if (picks.includes(id)) picks.splice(picks.indexOf(id), 1);
-      else if (picks.length < PICKS) picks.push(id);
+      else if (picks.length < PICKS) { picks.push(id); playSound('pick'); }
       draw();
     });
     const head = element('b', '', `${specialName(id, who)} ${'●'.repeat(cost + (dear ? 1 : 0))}`);
+    head.prepend(moveIcon(id));
     if (answers.includes(id)) head.append(element('span', 'counterTag', 'Counter'));
     if (dear) head.append(element('span', 'dearTag', 'Costs more'));
     b.append(head, element('span', '', text));
@@ -113,5 +114,6 @@ function chooseMoves(place, start) {
     unsaved = true;
     start(picks);
   } }, { label: 'Back', action: reopenFight }] });
+  playSound('picker');
   draw();
 }

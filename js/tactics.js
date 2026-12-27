@@ -135,7 +135,8 @@ function commandBattle(place, picks) {
     const t = calm ? .3 : clock(), come = calm ? 1 : 1 - (1 - Math.min(1, t / .25)) ** 2;
     const age = action ? (t - action.at) / action.length : 1, lunge = age < 1 ? Math.sin(Math.max(0, age) * Math.PI) : 0;
     const end = over ? Math.min(1, calm ? 1 : (t - over.at) / .3) : 0;
-    scene.paint(t, { come, end, won: over?.won, shots: action?.shots || [], ourPush: action?.ourPush ? lunge * 34 : 0, foePush: action?.foePush ? lunge * 34 : 0 });
+    scene.paint(t, { come, end, won: over?.won, shots: action?.shots || [], ourPush: action?.ourPush ? lunge * 34 : 0, foePush: action?.foePush ? lunge * 34 : 0,
+      foeDive: action?.foeDive ? lunge * .55 : 0, effect: action?.effect, effectAge: !action ? 1 : calm ? .5 : (t - action.at) / action.effect.length, foeState: { calmed: !!fight.threat?.soft && !isSoft(fight), charging: fight.charging && !busy && !over } });
     drawFloats(t);
     if (over && end >= 1) { over.done = true; over.finish(); return; }
     requestAnimationFrame(frame);
@@ -160,11 +161,12 @@ function commandBattle(place, picks) {
     if (busy || over) return;
     busy = true;
     lastMove = Math.max(0, MOVE_LIST.indexOf(move));
-    const r = playRound(fight, move), t = clock(), special = SPECIALS[move], ourShots = move === 'cannons' || special?.deal > .5, foeShots = r.plan === 'cannons' || r.charging;
+    const soft = isSoft(fight), r = playRound(fight, move), t = clock(), special = SPECIALS[move], ourShots = move === 'cannons', foeShots = r.plan === 'cannons' && !r.charging;
     const volley = (ours, count, hits) => Array.from({ length: count }, (_, n) => ({ at: t + .02 + n * .035 + (ours ? 0 : .02), ours, miss: n >= hits }));
     action = {
-      at: t, length: .3, ourPush: move === 'board', foePush: r.plan === 'board' && !r.charging && place.crew,
-      shots: [...(ourShots ? volley(true, 4, r.dealt > ROUND_DAMAGE ? 4 : r.dealt > 8 ? 2 : 1) : []), ...(foeShots && r.taken ? volley(false, r.charging ? 6 : 4, r.taken > ROUND_DAMAGE ? 4 : 2) : [])],
+      at: t, length: .3, ourPush: move === 'board' || move === 'zoan', foePush: r.plan === 'board' && !r.charging && place.crew, foeDive: !!place.art && r.plan === 'cover' && !r.charging,
+      effect: roundEffect(r, special && crew.find(special.has), { place, soft, threat: fight.threat }),
+      shots: [...(special?.deal > .5 ? [{ at: t + .13, ours: true, unseen: true }] : []), ...(r.charging && r.taken ? [{ at: t + .06, ours: false, unseen: true }] : []), ...(ourShots ? volley(true, 4, r.dealt > ROUND_DAMAGE ? 4 : r.dealt > 8 ? 2 : 1) : []), ...(foeShots && r.taken ? volley(false, 4, r.taken > ROUND_DAMAGE ? 4 : 2) : [])],
     };
     const float = (text, x, color) => floats.push({ at: t + .1, text, x, color });
     if (r.dealt) float(`-${r.dealt}`, 296, '#ffe14d');
@@ -177,6 +179,7 @@ function commandBattle(place, picks) {
     const wait = calm ? 0 : fight.us && fight.foe ? 520 : 900;
     setTimeout(() => {
       busy = false;
+      if (fight.us && fight.foe && fight.charging) playSound('gather');
       if (fight.us && fight.foe) return draw(true);
       finish(!fight.foe);
     }, wait);
@@ -220,6 +223,7 @@ function commandBattle(place, picks) {
       const calmed = fight.threat.soft && !isSoft(fight);
       threat.className = `threatNow ${calmed ? 'win' : ''}`;
       threat.textContent = `${fight.threat.name}: ${calmed ? (fight.broken ? 'broken! Your attacks hit with full force.' : 'open! Your next attack hits with full force.') : fight.threat.short}`;
+      threat.prepend(...pictureOf(fight.threat.id));
     }
     const texts = tuned('fightNotes', [], fight);
     notes.hidden = !texts.length && !picks.some(id => SPECIALS[id].power);      // sonst springen die Knöpfe
@@ -232,15 +236,17 @@ function commandBattle(place, picks) {
     }
     moves.replaceChildren(...MOVE_LIST.map((move, n) => {
       const b = button('', playing, () => act(move));
-      b.append(element('b', '', MOVES[move].name), element('span', '', place.plans ? `${move === 'cannons' ? 'beat' : 'beats'} ${place.plans[MOVES[move].beats][2]}` : MOVES[move].text));
+      b.append(titled(moveIcon(move), element('b', '', MOVES[move].name)),
+        element('span', '', place.plans ? `${move === 'cannons' ? 'beat' : 'beats'} ${place.plans[MOVES[move].beats][2]}` : MOVES[move].text));
       b.title = `Key ${n + 1}`;
       return b;
     }));
     const own = Object.keys(SPECIALS).filter(id => picks.includes(id)).map(id => ({ id, who: crew.find(SPECIALS[id].has) })).filter(s => s.who);
     specials.replaceChildren(...(own.length ? [element('div', 'label', `Spirit ${'●'.repeat(fight.spirit)}${'○'.repeat(SPIRIT_MAX - fight.spirit)}  Win a clash to gain spirit for special moves. ${edgeText(picks.length)}`)] : []),
       ...own.map(({ id, who }) => {
-        const { text, auto } = SPECIALS[id], cost = specialCost(fight, id), used = fight.used.includes(id);
+        const { text, auto, power } = SPECIALS[id], cost = specialCost(fight, id), used = fight.used.includes(id);
         const b = button(`${specialName(id, who)} ${auto ? '(automatic)' : '●'.repeat(cost)}`, playing && !auto && !used && fight.spirit >= cost, () => act(id));
+        b.prepend(moveIcon(id) || (power ? fruitIcon(POWERS[power].type, 16, power) : ''));
         b.title = `${who.name}: ${text}`;
         if (used) b.classList.add('used');
         return b;

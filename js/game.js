@@ -690,8 +690,10 @@ function boxOf(i) {
 }
 let islandsInView = [];
 // Zeichnet je Bild höchstens eine Insel vor, die bald ins Bild kommt, damit es beim Fahren nicht ruckelt
+// Was schon im Bild ist, kommt zuerst dran. Die fehlenden Inseln tauchen so kurz nacheinander auf, statt dass das Spiel stockt.
 function prepareIsland(x0, x1, y0, y1) {
-  const next = game.islands.find(i => !boxOf(i).drawn && i.x >= x0 - 8 && i.x <= x1 + 8 && i.y >= y0 - 8 && i.y <= y1 + 8);
+  const near = pad => game.islands.find(i => !boxOf(i).drawn && i.x >= x0 - pad && i.x <= x1 + pad && i.y >= y0 - pad && i.y <= y1 + pad);
+  const next = near(1) || near(8);
   if (!next) return;
   boxOf(next).drawn = true;
   islandArt(next);
@@ -735,10 +737,10 @@ function drawIslandAt(i, camX, camY, now) {
   const flag = i.enemy && !i.own ? (isEmperor(i) ? 'emperor' : isMarine(i) ? 'marines' : 'pirates') : !i.visited ? null : isFinished(i) ? 'done' : 'open';
   if (!flag) return;
   const [fx, fy] = islandTiles(i)[0];
-  const [ox, oy] = i.enemy && !i.own ? [10, -27] : [11, -8];      // auf der Festung oder vorne am Strand
+  const [ox, oy] = i.enemy && !i.own ? [10, -27] : [22, -6];      // auf der Festung oder rechts am Strand, damit Häuser und Festung frei bleiben
   ctx.drawImage(FLAGS[flag][Math.floor(now / 170 + i.x) % 4], fx * TILE - camX + ox, fy * TILE - camY + oy);
-  if (i.own) ctx.drawImage(FLAGS.own[Math.floor(now / 170 + i.x) % 4], fx * TILE - camX - 7, fy * TILE - camY - 21);
-  if (i.own && i.enemy) ctx.drawImage(alarmMark, fx * TILE - camX - 3, fy * TILE - camY - 43 - Math.round(Math.abs(Math.sin(now / 160)) * 6));
+  if (i.own) ctx.drawImage(FLAGS.own[Math.floor(now / 170 + i.x) % 4], fx * TILE - camX - 10, fy * TILE - camY - 25);
+  if (i.own && i.enemy) ctx.drawImage(alarmMark, fx * TILE - camX - 6, fy * TILE - camY - 47 - Math.round(Math.abs(Math.sin(now / 160)) * 6));
   if (i.newPeople) {             // hüpfendes Ausrufezeichen: hier sind neue Leute angekommen
     const hop = Math.round(Math.abs(Math.sin(now / 260 + i.x)) * 4);
     ctx.drawImage(newsMark, fx * TILE - camX + ox + 5, fy * TILE - camY + oy - newsMark.height - hop);
@@ -748,8 +750,8 @@ function drawIslandAt(i, camX, camY, now) {
 // Wolkenschatten und Möwen ziehen über das ganze Bild
 function drawSky(camX, camY, now) {
   const wrap = (v, size) => ((v % size) + size) % size;
-  ctx.globalAlpha = .11 * (1 - sky.night * .5);
-  cloudShadows.forEach((cloud, n) => {
+  ctx.globalAlpha = .11 * (1 - sky.night);            // im Dunkeln sieht man keine Schatten
+  if (sky.night < .95) cloudShadows.forEach((cloud, n) => {
     const w = canvas.width + 700, h = canvas.height + 420;
     ctx.drawImage(cloud, Math.round(wrap(n * 640 + now / 55 - camX, w) - 560), Math.round(wrap(n * 330 + now / 200 - camY, h) - 320), 520, 300);
   });
@@ -762,7 +764,7 @@ function drawSky(camX, camY, now) {
 }
 
 // Hinter dem Hauptmenü: siehe drawMenuScene in js/atmosphere.js
-const renderMenu = now => drawMenuScene(ctx, now);
+const renderMenu = now => { drawMenuScene(ctx, now); prepareWater(); };
 
 function render(now) {
   const ship = game.ship;
@@ -776,9 +778,7 @@ function render(now) {
   const camY = camera.y = look ? look.y : followShip(sy + (shipH - 1) / 2, canvas.height, MAP_H);
 
   ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = '#0b2239';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
+  if (canvas.width > MAP_W * TILE || canvas.height > MAP_H * TILE) { ctx.fillStyle = '#0b2239'; ctx.fillRect(0, 0, canvas.width, canvas.height); }      // sonst deckt das Meer alles zu
   const x0 = Math.max(0, Math.floor(camX / TILE)), x1 = Math.min(MAP_W - 1, Math.floor((camX + canvas.width) / TILE));
   const y0 = Math.max(0, Math.floor(camY / TILE)), y1 = Math.min(MAP_H - 1, Math.floor((camY + canvas.height) / TILE));
   drawTerrain(camX, camY, time, x0, x1, y0, y1);
@@ -793,8 +793,9 @@ function render(now) {
   ctx.setLineDash([]);
   // Eine Tile weiter schauen, weil flaches Wasser und Leuchttürme über die Insel hinausreichen
   islandsInView = game.islands.filter(i => { const { x, y, w, h } = boxOf(i); return x + w >= x0 - 1 && x <= x1 + 2 && y + h >= y0 - 1 && y <= y1 + 2; });
-  for (const i of islandsInView) drawIslandAt(i, camX, camY, time);
   prepareIsland(x0, x1, y0, y1);
+  islandsInView = islandsInView.filter(i => boxOf(i).drawn);
+  for (const i of islandsInView) drawIslandAt(i, camX, camY, time);
 
   drawWakes(camX, camY, now);
   for (const s of game.ships) {

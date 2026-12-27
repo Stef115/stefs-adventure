@@ -224,3 +224,24 @@ on('win', ({ place, enemy, view }) => {
 const snailShare = () => { const guard = game?.divisions.filter(isOnGuard).flatMap(d => d.members).find(m => m.power === 'snail'); return guard ? guard.awake ? .3 : .15 : 0; };
 tune('safeAtk', atk => Math.round(atk * (1 - snailShare()) / 10) * 10);
 tune('guardNotes', notes => snailShare() ? [...notes, element('p', 'label', `The Snail Fruit makes your islands ${snailShare() * 100}% easier to guard.`)] : notes);
+
+// ---------- Bild und Klang im Kampf ----------
+// Jeder Zug nutzt das Bild und den Klang, die zu ihm passen (js/effects.js, js/sound.js), dazu steigt das Zeichen seiner Frucht über dem Schiff auf.
+// Bei Zoan stürmt es selbst auf den Gegner zu, denn nicht jedes Tier sieht aus wie das Raubtier aus js/effects.js.
+const POWER_ELEMENTS = { fog: 'smoke', pollen: 'sand', salt: 'frost', ink: 'tide', quicksilver: 'tide', ash: 'ember', aurora: 'storm' };
+for (const id in POWERS) for (const move of [id, id + 'Awake']) {
+  const { auto, heal, deal } = SPECIALS[move], { type, color, sign } = POWERS[id];
+  if (auto) continue;
+  const look = heal ? 'doctor' : type !== 'logia' && deal <= .5 ? 'cover' : type;
+  if (!heal) SOUNDS[move] = SOUNDS[look];
+  MOVE_EFFECTS[move] = (g, at, age, fx) => {
+    const charge = look === 'zoan', u = phase(age, .1, .5), size = charge ? 5 + u * 3 : 3;
+    if (!charge) MOVE_EFFECTS[look](g, at, age, { ...fx, element: POWER_ELEMENTS[id] });
+    const x = at.ours.x + (charge ? (at.foe.x - at.ours.x) * u ** 1.4 : 0) - size * 3, y = at.line - (charge ? 40 + size * 3 : 78 + easeOut(age) * 14);
+    g.globalAlpha = charge ? 1 - phase(age, .6, .8) : Math.min(1, Math.sin(age * Math.PI) * 1.6);
+    for (const [paint, grow] of [['#0a1626', 2], [color, 1], ['#ffffff', 0]])
+      sign.forEach((row, r) => [...row].forEach((c, n) => { if (c === '#') dot(g, paint, x + n * size, y + r * size, Math.ceil(size) + grow * 2); }));
+    g.globalAlpha = 1;
+    if (charge) impactStar(g, at.foe.x, at.line - 32, phase(age, .48, .9), 48, [color, '#ffe07a', '#ffffff']);
+  };
+}
