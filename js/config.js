@@ -1,5 +1,5 @@
 // ---------- Einstellungen: hier kannst du herumspielen ----------
-const VERSION = '0.05';
+const VERSION = '0.051';
 
 const MAP_W = 321, MAP_H = 249;      // Kartengröße in Tiles (ungerade, damit es eine Mitte gibt)
 const TILE = 32;                     // Tile-Größe in Pixeln
@@ -118,12 +118,12 @@ const RESPAWN_RETRY_MS = 20e3;       // gerade kein Platz außerhalb des Bildsch
 // ---------- Schiffskampf ----------
 const BATTLE_MS = 2600;              // Dauer der Kampfanimation
 const DEATH_CHANCE = .2;             // so oft stirbt nach einer Niederlage ein Mitglied (nie der Captain)
-// Wie stark ein ATK-Vorteil zählt: 1,2-mal so stark gewinnt zu 71 %, 1,5-mal zu 88 %, ab doppelt so stark immer (SAFE_WIN)
+// Wie stark ein ATK-Vorteil zählt: 1,2-mal so stark gewinnt zu 71 %, 1,5-mal zu 88 %, ab doppelt so stark immer (SAFE_WIN), außer gegen eine Bedrohung ohne Konter (js/threats.js)
 const FIGHT_EXPONENT = 5;
 // Wie wenig man von Schwächeren lernt: halb so starke Gegner bringen (1/2)^2 = ein Viertel ihrer ATK
 const LEARN_EXPONENT = 3;
 const WIN_CHANCE_LIMITS = [.01, .99];
-const SAFE_WIN = 2;                  // ab so viel mal mehr ATK gewinnt man immer
+const SAFE_WIN = 2;                  // ab so viel mal mehr ATK gewinnt man immer, siehe aber js/threats.js
 // Chance, dass ein besiegter Pirat mitkommen will: stark = selten (5 ATK 57 %, 50 ATK 36 %, 100 ATK 22 %, 200 ATK 8 %, 400 ATK 1 %)
 const joinChance = atk => .6 * Math.exp(-atk / 100);
 const HOME_ADVANTAGE = .25;          // so viel stärker kämpfen Piraten auf ihrer eingenommenen Insel

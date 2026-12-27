@@ -2,6 +2,19 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.051
+-------------
+
+NEW
+- Enemy counters: Logia users and marines with Seastone need the right answer. You see
+  the threat and what helps against it before every fight.
+- Pick three special moves before a round-by-round fight.
+
+CHANGED
+- Without a counter, even twice as much ATK is no longer a sure win.
+- In round-by-round fights, being stronger helps a little less than before.
+
+
 Version 0.05
 ------------
 
