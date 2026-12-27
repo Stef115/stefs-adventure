@@ -57,7 +57,7 @@ function showIncome(paid) {
   if (!$('crewPanel').hidden) $('crewStats').querySelector('.berry').textContent = formatBerry(game.berry);
   if (!shownPlace || $('dialog').open) return;
   const texts = [...$('placeInfo').querySelectorAll('button:disabled')].map(b => b.textContent.match(/([\d,]+) Berry/)?.[1].replace(/,/g, '')).filter(Boolean);
-  if ([...texts.map(Number), ...Object.values(ROOMS).map(shipPrice)].some(price => price <= game.berry && price > game.berry - paid)) showPlace(shownPlace);
+  if ([...texts.map(Number), ...Object.values(ROOMS).map(({ price }) => roomPrice(price))].some(price => price <= game.berry && price > game.berry - paid)) showPlace(shownPlace);
 }
 
 // Alle paar Minuten sucht sich jemand Gebiete aus, je stärker die Wache, desto seltener. Wer viele hat, wird an mehreren Stellen gleichzeitig angegriffen.
@@ -66,7 +66,7 @@ function attackTerritory() {
   const targets = myTerritories().filter(i => i !== here && !i.enemy);
   const attacked = [];
   for (let n = Math.ceil(myTerritories().length / TERRITORIES_PER_ATTACK) - attackedIslands().length; n > 0 && targets.length; n--) {
-    const [island] = targets.splice(randInt(0, targets.length - 1), 1);
+    const [island] = targets.splice(tuned('raidTarget', randInt(0, targets.length - 1), targets), 1);
     if (Math.random() >= chance) continue;
     island.enemy = randomRaiders(safeAtk(island));
     attacked.push(island);
@@ -113,10 +113,11 @@ function territoryRows() {
 // ---------- Ein Meer für immer verlassen ----------
 function territoryWarning() {
   const count = myTerritories().length;
-  return (count ? ` You will lose your ${count === 1 ? 'island' : `${count} islands`} here for good.` : '') + (game.divisions.length ? ' Your Division comes with you.' : '');
+  return (count ? ` You will lose your ${count === 1 ? 'island' : `${count} islands`} here for good.` : '') + tuned('leaveText', '') + (game.divisions.length ? ' Your Division comes with you.' : '');
 }
 function abandonTerritories() {
   recallDivisions();
+  emit('leaveSea');
   for (const island of myTerritories()) delete island.own;
   afterDeal();
 }

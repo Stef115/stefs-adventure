@@ -38,10 +38,12 @@ saveChecks.push((g, { list, num }) => {
 });
 
 // ---------- Werft ----------
-const canPay = price => game.berry >= shipPrice({ price });
+// Räume kosten mit der Werft im eigenen Hafen weniger (js/homeport.js)
+const roomPrice = price => Math.round(shipPrice({ price: tuned('roomPrice', price) }));
+const canPay = price => game.berry >= roomPrice(price);
 function payShipyard(price) {
   playSound('coin');
-  game.berry -= shipPrice({ price });
+  game.berry -= roomPrice(price);
 }
 // old: Raum, der dafür weichen muss
 function buildRoom(type, old) {
@@ -60,7 +62,7 @@ function askToReplace(type, old) {
   const { name, price } = ROOMS[type], before = ROOMS[old.type];
   ask({
     title: `Replace your ${before.name.toLowerCase()}?`,
-    text: `The ${name.toLowerCase()} costs ${formatBerry(shipPrice({ price }))}. Your ${before.name.toLowerCase()} is gone for good, and you get no Berry back.${before.leaving?.() || ''}`,
+    text: `The ${name.toLowerCase()} costs ${formatBerry(roomPrice(price))}. Your ${before.name.toLowerCase()} is gone for good, and you get no Berry back.${before.leaving?.() || ''}`,
     buttons: [{ label: 'Yes, replace it', action: () => buildRoom(type, old) }, { label: 'No, keep it' }],
   });
 }
@@ -82,7 +84,7 @@ function buyExtraRoom() {
 }
 tune('service', (content, service) => service === 'shipyard' ? [...content, ...roomOffers()] : content);
 function roomOffers() {
-  const slots = roomSlots(game), cost = price => formatBerry(shipPrice({ price })), title = element('h3', '', 'Ship rooms');
+  const slots = roomSlots(game), cost = price => formatBerry(roomPrice(price)), title = element('h3', '', 'Ship rooms');
   if (!slots) return [title, element('p', '', `Your ship is too small for rooms. A ${SHIPS[ROOM_SLOTS.findIndex(n => n)].name} has space for one.`)];
   const parts = [title, element('p', '', `In use: ${game.rooms.length} of ${slots}${hasRole('shipwright') ? ' (all prices are lower thanks to your Shipwright)' : ''}`)];
   for (const [type, { name, price, refit, text }] of Object.entries(ROOMS)) {

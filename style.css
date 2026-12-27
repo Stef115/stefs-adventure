@@ -464,3 +464,33 @@ dialog .swatches button { width: 32px; }
 :disabled > .icon, :disabled b .icon { opacity: .5; }
 p:has(> .empireSign) { display: flex; align-items: center; gap: 8px; }
 .empireSign { flex: none; }
+
+/* Home Port */
+#homePanel { --top: 12px; left: 50%; width: min(738px, calc(100vw - 24px)); max-height: calc(100vh - 24px); margin-left: calc(min(738px, 100vw - 24px) / -2); }
+#homePanel h2 .demote { margin-left: 12px; vertical-align: 3px; text-shadow: none; }
+#homePanel p { margin: 4px 0; }
+.townPicture { width: 688px; max-width: 100%; height: auto; margin: 0 auto 8px; border: 1px solid var(--gold); border-radius: 4px; }
+.homeTabs { display: flex; gap: 6px; margin-bottom: 8px; }
+.homeTabs button { flex: 1; padding: 4px 8px; background: #203a53; }
+.homeTabs button:hover { background: #2b7cc6; }
+.homeTabs .chosen { background: #1f629f; color: #ffe14d; }
+.homeTabs .icon { width: 18px; height: 18px; margin-right: 6px; }
+.buildings { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.building { display: flex; flex-direction: column; padding: 8px 10px; font-size: 13px; background: #143654; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(224, 176, 74, .3); }
+.building.empty { background: rgba(20, 54, 84, .5); box-shadow: inset 0 0 0 1px rgba(156, 195, 230, .2); }
+.building b { font-size: 15px; }
+.building .label { font-size: 12px; }
+#homePanel .building p { margin: 3px 0; }
+.building .deal { margin-top: auto; padding-top: 4px; }
+.building.statue { grid-column: 1 / -1; }
+.levels { letter-spacing: 2px; color: #ffe14d; }
+.goods .icon { width: 18px; height: 18px; margin: -4px 6px -2px 0; }
+.mapLink { padding: 0; font-size: inherit; color: #9cd0ff; background: none; box-shadow: none; text-decoration: underline; }
+.mapLink:hover { background: none; }
+#dialogContent .farewell { margin-bottom: 16px; }
+#dialogContent .farewell p { margin: 8px 0; }
+.farewell .picks button { display: flex; flex-direction: column; }
+.farewell .picks .icon { width: 20px; height: 20px; }
+.homeDeal { margin-bottom: 10px; }
+#homeBox p { margin: 4px 0 8px; }
+#homeBox .deal { margin: 4px 0 8px; }
