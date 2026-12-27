@@ -5,6 +5,13 @@ Name your crew, set sail in one of four oceans and find your way to the Grand Li
 
 **Current version:** 0.069 ([patch notes](PATCH_NOTES.txt))
 
+## Play it
+
+**[Download Stefs Adventure](https://github.com/Stef115/stefs-adventure/releases/latest/download/Stefs-Adventure.zip)**, unzip it and double-click `index.html`.
+You need a computer with a keyboard and an up-to-date browser. No account, no installation, and it works offline.
+
+This is a private fan project, free and not connected to One Piece or its owners.
+
 ## Features
 
 - **Open world:** a top-down map of 321 × 249 tiles with four oceans: North Blue, East Blue, West Blue and South Blue.
@@ -108,7 +115,7 @@ Name your crew, set sail in one of four oceans and find your way to the Grand Li
 
 You need a computer with a keyboard and an up-to-date browser (Chrome, Edge or Firefox). There is nothing else to install, and the game works offline.
 
-1. On the [GitHub page](https://github.com/Stef115/stefs-adventure), click **Code** and then **Download ZIP**.
+1. [Download the ZIP file](https://github.com/Stef115/stefs-adventure/releases/latest/download/Stefs-Adventure.zip).
 2. Unzip the file. On Windows, right-click it and choose **Extract All**. The game does not start from inside the ZIP.
 3. Open the extracted folder and double-click `index.html`.
 
@@ -117,8 +124,6 @@ If you use Git, you can clone the repository instead:
 ```
 git clone https://github.com/Stef115/stefs-adventure.git
 ```
-
-While the repository is private, you must be signed in to a GitHub account that has access to it.
 
 ### Updating
 
