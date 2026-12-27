@@ -391,6 +391,7 @@ function hitTest(e) {
   const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
   const sx = x - camera.shipX * TILE, sy = y - camera.shipY * TILE;
   return {
+    x: tx, y: ty,
     ship: sx >= 0 && sy >= 0 && sx < currentShip().w * TILE && sy < currentShip().h * TILE,
     place: inMap(tx, ty) ? placeAt.get(key(tx, ty)) : undefined,
   };
@@ -400,7 +401,7 @@ function clickMap(e) {
   const hit = hitTest(e);
   if (hit.ship || hit.place) playSound('click');
   if (hit.ship) showCrew(game);
-  if (!hit.place) return;
+  if (!hit.place) return emit('clickSea', hit);
   if (inMySea(hit.place)) showPlace(hit.place);
   else showMessage('Too far away. You can only look at places in the sea you are in.');
 }
@@ -473,7 +474,7 @@ canvas.addEventListener('pointermove', e => {
     return;
   }
   const hit = hitTest(e);
-  canvas.style.cursor = hit.ship || (hit.place && inMySea(hit.place)) ? 'pointer' : '';
+  canvas.style.cursor = hit.ship || (hit.place && inMySea(hit.place)) || tuned('clickable', false, hit) ? 'pointer' : '';
 });
 
 // ---------- Anzeige ----------

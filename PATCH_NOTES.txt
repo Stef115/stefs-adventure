@@ -2,6 +2,20 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.067
+-------------
+
+NEW
+- Three marine fortresses in the New World. Attack one, and it calls ten warships:
+  a Buster Call.
+- Three phases in one battle. Health, spirit and special moves carry over. Choose which
+  Division helps in which phase.
+- Each fortress gives a lasting bonus, bounty and a golden pennant. Take all three for a
+  new flag sign.
+- Lose, and nobody dies. The marines lock up part of your Berry until you take the
+  fortress.
+
+
 Version 0.066
 -------------
 

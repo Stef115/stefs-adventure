@@ -46,6 +46,10 @@ const TIPS = {
     title: 'A waterfall into the sky', used: g => g.sky.open, when: () => game.sightings.some(s => s.kind === 'upfall'),
     text: 'Sail into it! It carries you up to an island above the clouds. Win three fights there and it stays yours, whatever sea you sail.',
   },
+  buster: {
+    title: 'Marine fortresses', used: g => g.buster.forts.some(f => f.won || f.tries), when: () => busterIsKnown() && crewAtk() >= BUSTER_FORTS[0].least,
+    text: 'Three fortresses stand in the New World. Attack one, and the marines answer with a Buster Call: ten warships at once. Bring your Divisions.', show: () => showGuidePart($('busterTitle')),
+  },
   dreamship: {
     title: 'You can build your own flagship', used: g => !!g.dream, when: () => !dreamButton.hidden,
     text: 'Your Galleon can become the ship of your dreams in three stages, with a name, a figurehead and space for up to five rooms.', show: () => openDream(),
@@ -76,6 +80,7 @@ const GUIDE_SHOWS = {
   legends: () => Object.values(game.legends).some(r => r.met || r.heard),
   lords: () => Object.values(game.lords).some(r => r.met || r.heard),
   blades: () => Object.values(game.blades).some(r => r.met || r.heard),
+  buster: () => busterIsKnown(),
 };
 tune('shows', (shown, id) => shown && (isTold(id) || GUIDE_SHOWS[id]()));
 on('crewWindow', () => {

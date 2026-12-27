@@ -46,6 +46,7 @@ function shipBlocker(islands, ships, player) {
   islands.forEach(i => islandTiles(i).forEach(block));
   ships.forEach(s => shipTiles(s.x, s.y, SHIPS[s.level]).forEach(block));
   block([player.x, player.y]);
+  tuned('blockedTiles', []).forEach(block);
   return { blocked, block };
 }
 // Sucht einen freien Platz im Gebiet und würfelt dort ein Schiff aus (null = nichts gefunden)
