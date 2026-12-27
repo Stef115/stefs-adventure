@@ -6,7 +6,7 @@ const defenseAtk = place => Math.round(sumAtk(piratesAt(place).crew) * (place.cr
 // Auf der eigenen Insel kämpft die Wache mit
 const attackAtk = place => crewAtk() + (place.own ? guardAtk(place) : 0);
 // Wer gewonnen hat (Piraten oder Leute auf Inseln), kämpft erst wieder, wenn die eigene Crew stärker ist als damals
-const canRematch = foe => foe.lostAtk === undefined || crewAtk() > foe.lostAtk;
+const canRematch = foe => foe.lostAtk === undefined || fullCrewAtk() > foe.lostAtk;
 function canBattle(place) {
   const enemy = piratesAt(place);
   return !!enemy && canRematch(enemy);
@@ -23,12 +23,17 @@ function winChance(theirAtk, ourAtk = crewAtk()) {
 const lootText = ({ berry }) => berry ? `Win and you take their ${formatBerry(berry)}.` : 'They carry no money, but winning makes your crew stronger.';
 function lossWarning(place, chance) {
   if (chance === 1) return ' You are so much stronger that you cannot lose.';
+  const special = tuned('lossWarning', '', place);
+  if (special) return special;
   if (isDeadly(place) && canUsePotions()) return ` Lose and they take all your Berry, and your Doctor needs ${POTIONS_PER_RESCUE} potions to save you.`;
   if (isDeadly(place)) return hasRole('doctor')
     ? ' Lose and they take all your Berry, and your Doctor dies to save you. Without a Doctor, the game would be over!'
     : ' This is not the four oceans anymore: lose and the game is over!';
-  return ` Lose and they take all your Berry${game.crew.members.length > 1 && !hasRole('doctor') ? ', and one of your crew may die' : ''}.`;
+  return ` Lose and they take all your Berry${game.crew.members.length > 1 && !nobodyDies() ? ', and one of your crew may die' : ''}.`;
 }
+// Was die Crew nach einer tödlichen Niederlage rettet: 'potions', 'doctor', etwas aus einer anderen Datei oder null = Game Over
+const rescueBy = () => tuned('rescue', canUsePotions() ? 'potions' : hasRole('doctor') ? 'doctor' : null);
+const nobodyDies = () => tuned('nobodyDies', hasRole('doctor'));      // nach einer Niederlage in den Ozeanen
 // Auf der Grand Line und in der New World ist nach einer Niederlage gegen Piraten oder die Marine das Spiel vorbei
 const isDeadly = place => world[key(place.x, place.y)] !== OCEAN;
 
@@ -68,7 +73,7 @@ function endBattle(place, won, view, share = 1) {
   const enemy = piratesAt(place);
   if (place.finish) place.finish(won, view, share);
   else if (won) winBattle(place, view, share);
-  else if (isDeadly(place) && !hasRole('doctor')) gameOver(enemy, view, place);
+  else if (isDeadly(place) && !rescueBy()) gameOver(enemy, view, place);
   else loseBattle(enemy, view, isDeadly(place), place);
 }
 
@@ -221,8 +226,8 @@ function battleView(place) {
 
 // Nach einer Niederlage stirbt manchmal ein zufälliges Mitglied, aber nie der Captain (members[0]) und niemand mit einem Doctor in der Crew
 function loseMember() {
-  const mates = game.crew.members.slice(1);
-  if (!mates.length || hasRole('doctor') || Math.random() >= DEATH_CHANCE) return null;
+  const mates = fighters().filter(member => member !== game.crew.members[0]);
+  if (!mates.length || nobodyDies() || Math.random() >= DEATH_CHANCE) return null;
   const dead = pick(mates);
   game.crew.members = game.crew.members.filter(member => member !== dead);
   dropWeapon(dead);
@@ -239,19 +244,19 @@ function sacrificeDoctor() {
 
 function loseBattle(enemy, view, deadly = false, place = null) {
   playSound('lose');
-  const lost = game.berry, atkBefore = crewAtk();
+  const lost = game.berry, atkBefore = fullCrewAtk(), rescue = deadly ? rescueBy() : null;
   enemy.berry += lost;            // wer sie später besiegt, holt sich alles zurück
   game.berry = 0;
-  enemy.lostAtk = crewAtk();
-  const healed = deadly && canUsePotions();
+  enemy.lostAtk = fullCrewAtk();
+  const healed = rescue === 'potions';
   if (healed) game.potions -= POTIONS_PER_RESCUE;
-  const dead = healed ? null : deadly ? sacrificeDoctor() : loseMember();
-  const deadAtk = dead && atkBefore - crewAtk();
+  const dead = !deadly ? loseMember() : rescue === 'doctor' ? sacrificeDoctor() : null;
+  const deadAtk = dead && atkBefore - fullCrewAtk();
   afterDeal();
   view.prepend(element('div', 'battleResult loss', 'Loss'));
   if (dead) view.append(element('p', 'death', `${dead.name} ${deadly ? 'saved your life, but did not survive' : 'died in the battle'}. You lose ${deadAtk} ATK.`));
   if (healed) view.append(element('p', '', `Your Doctor used ${POTIONS_PER_RESCUE} potions and saved everybody.`));
-  emit('lose', { place, enemy, view, dead, over: false });
+  emit('lose', { place, enemy, view, dead, rescue, over: false });
   ask({
     title: `The ${enemy.name} beat you`,
     text: lost ? `They took all your money: ${formatBerry(lost)}.` : 'You had no Berry left to lose.',
@@ -272,7 +277,7 @@ function gameOver(enemy, view, place = null) {
   const done = game.islands.filter(i => i.visited).length;
   ask({
     title: `The ${enemy.name} beat you`,
-    text: `Your adventure with ${game.crew.name} ends here. You reached ${crewAtk()} ATK and visited ${done} ${done === 1 ? 'island' : 'islands'}.`,
+    text: `Your adventure with ${game.crew.name} ends here. You reached ${fullCrewAtk()} ATK and visited ${done} ${done === 1 ? 'island' : 'islands'}.`,
     content: view,
     mustChoose: true,
     buttons: [{ label: 'Back to the menu', action: leaveGame }],
@@ -282,7 +287,7 @@ function gameOver(enemy, view, place = null) {
 // share: Anteil an der sonst gelernten ATK, wer besonders gut gekämpft hat, bekommt mehr
 function winBattle(place, view, share = 1) {
   playSound('win');
-  const enemy = piratesAt(place), marine = isMarine(place), defended = !!place.own;
+  const enemy = piratesAt(place), marine = isMarine(place), defended = !!place.own, strength = defenseAtk(place) / attackAtk(place);
   game.berry += enemy.berry;
   const gained = gainAtk(enemy.crew, share);
   if (place.crew) {              // besiegtes Schiff verschwindet von der Karte
@@ -297,7 +302,7 @@ function winBattle(place, view, share = 1) {
   afterDeal();
   view.prepend(element('div', 'battleResult win', 'Win'));
   if (!marine) view.append(offerList(enemy.faction === 'emperor' ? [] : enemy.crew.filter(member => Math.random() < joinChance(fullAtk(member))), enemy.crew));
-  emit('win', { place, enemy, gained, view, marine, defended });
+  emit('win', { place, enemy, gained, view, marine, defended, strength });
   ask({
     title: `You beat the ${enemy.name}`,
     text: `${enemy.berry ? `You took ${formatBerry(enemy.berry)} and your` : 'Your'} crew gained ${gained} ATK.${place.crew ? '' : defended ? ` ${place.name} is safe again!` : ` ${place.name} is yours now and earns ${formatBerry(islandIncome(place))} per minute!`}`,
