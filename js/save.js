@@ -5,7 +5,7 @@
 // members[0] ist der Main Character.
 // Inseln bekommen services und people erst, wenn man sie zum ersten Mal ansieht (js/island.js).
 const SLOTS = 3;
-const MAP_FORMAT = 4;      // hochzählen, wenn sich die Karte ändert, und in upgradeGame() umrechnen
+const MAP_FORMAT = 5;      // hochzählen, wenn sich die Karte ändert, und in upgradeGame() umrechnen
 const slotKey = slot => 'stefs-adventure-slot-' + slot;
 
 const randomBerry = () => randInt(0, START_BERRY_MAX);
@@ -61,6 +61,74 @@ function newGame(crewName, characterName, options = {}) {
 // Verbleibende Spielzeit, bis das nächste Schiff und die nächste Person kommen
 const newRespawn = () => ({ ship: randInt(...RESPAWN_MS.ship), people: randInt(...RESPAWN_MS.people), attack: randInt(...RESPAWN_MS.attack) });
 
+// ---------- Bis 0.041 war die Karte 201 x 153 Tiles groß ----------
+// Alles behält seinen Platz im Verhältnis zum Meer, dazwischen kommen neue Inseln und Schiffe dazu.
+function enlargeMap(game) {
+  const OLD = { w: 201, h: 153, cx: 100, cy: 76, red: 4, grand: 10, belt: 13, edge: 5, length: 6, lanes: [-8, -3, 3, 8] };
+  const scale = (v, a0, a1, b0, b1) => Math.round(b0 + (Math.max(a0, Math.min(a1, v)) - a0) / (a1 - a0) * (b1 - b0));
+  const spread = ({ x, y }) => {
+    const east = x > OLD.cx, dx = Math.abs(x - OLD.cx), dy = Math.abs(y - OLD.cy);
+    if (dy > OLD.belt) return {
+      x: east ? scale(x, OLD.cx + OLD.red + 1, OLD.w - 2, CX + RED_HALF + 2, MAP_W - 4) : scale(x, 1, OLD.cx - OLD.red - 1, 1, CX - RED_HALF - 4),
+      y: y > OLD.cy ? scale(y, OLD.cy + OLD.belt + 1, OLD.h - 2, CY + BELT + 2, MAP_H - 4) : scale(y, 1, OLD.cy - OLD.belt - 1, 1, CY - BELT - 4),
+    };
+    if (dx <= OLD.red) return { x: CX, y: CY };                                            // in der Strömung
+    if (dx > OLD.cx - OLD.edge) return { x: east ? MAP_W - (OLD.w - x) : x, y: CY };       // im Tunnel
+    return { x: east ? scale(x, OLD.cx + OLD.red + 1, OLD.w - OLD.edge - 1, SEA_START[0], GATE_X) : scale(x, OLD.edge, OLD.cx - OLD.red - 1, SEA_START[1], FINAL_X),
+      y: scale(y, OLD.cy - OLD.grand, OLD.cy + OLD.grand, CY - GRAND_HALF, CY + GRAND_HALF - 1) };
+  };
+  const { islands, ship } = game, docked = islands.find(i => islandTiles(i).some(([x, y]) => x === ship.x && y === ship.y));
+  const offset = docked && [ship.x - docked.x, ship.y - docked.y];
+  const names = new Set(islands.map(i => i.name)), fixed = { gate: [GATE_X, CY], deep: [MAP_W - 3, CY], final: [FINAL_X, CY] };
+  for (const i of islands) {
+    if (i.kind) [i.x, i.y] = fixed[i.kind];
+    else if (i.route !== undefined) [i.x, i.y] = routeSpot(i.sea, ROUTE_LANES[i.route], i.step);
+    else Object.assign(i, spread(i));
+  }
+  if (offset) game.ship = { x: docked.x + offset[0], y: docked.y + offset[1] };
+  else game.ship = spread(ship);
+
+  // Fehlende Inseln: in den Ozeanen bis zur neuen Anzahl, auf den Routen die letzten
+  const under = i => islandTiles(i).some(([x, y]) => Math.abs(x - game.ship.x) <= 2 && Math.abs(y - game.ship.y) <= 2);
+  const count = {};
+  for (const i of islands) if (islandArea(i) === 'ocean') count[regionName(i.x, i.y)] = (count[regionName(i.x, i.y)] || 0) + 1;
+  for (const i of generateOceanIslands(names)) {
+    const sea = regionName(i.x, i.y);
+    if ((count[sea] || 0) >= ISLANDS_PER_OCEAN || isCrowded(islands, i.x, i.y) || under(i)) continue;
+    islands.push(i);
+    count[sea] = (count[sea] || 0) + 1;
+  }
+  const fresh = [];
+  for (const i of generateGrandLineIslands(names))
+    if (!islands.some(old => i.kind ? old.kind === i.kind : old.sea === i.sea && old.route === i.route && old.step === i.step)) fresh.push(i);
+  islands.push(...fresh);
+  if (game.log?.step >= OLD.length) game.log.step += ROUTE_LENGTH - OLD.length;
+  if (!game.ships) return;
+
+  const { blocked, block } = shipBlocker(islands, [], game.ship), usedNames = new Set([...game.ships, ...islands.flatMap(i => i.enemy || [])].map(p => p.name));
+  const isFree = (x, y, water) => shipTiles(x, y, SHIPS[2]).every(([a, b]) => inMap(a, b) && world[key(a, b)] === water && !blocked.has(key(a, b)));
+  game.ships = game.ships.filter(s => {
+    const region = SHIP_REGIONS.find(r => inRegion(r, spread(s))) || SHIP_REGIONS[0];
+    let { x, y } = spread(s);
+    for (let tries = 0; tries < 2000 && !isFree(x, y, region.water); tries++) { x = randInt(region.x0, region.x1); y = randInt(region.y0, region.y1); }
+    if (!isFree(x, y, region.water)) return false;
+    Object.assign(s, { x, y });
+    shipTiles(x, y, SHIPS[s.level]).forEach(block);
+    return true;
+  });
+  for (const region of SHIP_REGIONS)
+    for (let n = game.ships.filter(s => inRegion(region, s)).length; n < region.count; n++) {
+      const s = placeShip(region, blocked, usedNames, 3000);
+      if (!s) break;
+      shipTiles(s.x, s.y, SHIPS[s.level]).forEach(block);
+      game.ships.push(s);
+    }
+  // Die New World ist komplett besetzt, das gilt auch für neue Inseln dort
+  if (game.newWorldOccupied) occupyIslands(islands, game.ships, game.ship, true);
+  for (const i of fresh) if (islandArea(i) === 'grand' && !i.kind && Math.random() < OCCUPIED_CHANCE)
+    i.enemy = randomPirates('grand', i.step / (ROUTE_LENGTH - 1), islandShape(i).length > 1 ? 1 : 0, usedNames);
+}
+
 // Bringt Spielstände aus älteren Versionen auf den aktuellen Stand
 function upgradeGame(game) {
   if (!game.map) {
@@ -69,25 +137,23 @@ function upgradeGame(game) {
     const shift = p => { if (p.y > 77) p.y += 12; };
     game.islands = game.islands.filter(i => !inBelt(i.y));
     game.islands.forEach(shift);
-    game.islands.push(...generateGrandLineIslands(new Set(game.islands.map(i => i.name))));
-    if (inBelt(game.ship.y)) game.ship = { x: DRIFT_END, y: CY };     // war schon auf der Grand Line
+    if (inBelt(game.ship.y)) game.ship = { x: 107, y: 76 };     // war schon auf der Grand Line, die Inseln dort kommen unten dazu
     else shift(game.ship);
     // stand in der Einfahrt: davor absetzen, damit die Nachfrage kommt
-    if (world[key(game.ship.x, game.ship.y)] === PASS) game.ship.x = CX - RED_HALF - 1;
+    if (Math.abs(game.ship.x - 100) <= 4) game.ship.x = 95;
     game.log = null;
     game.map = 3;
   }
-  if (game.map === 2) {      // frühe 0.02: Bubblegrove stand weiter weg, die letzte Insel fehlte
-    game.islands.find(i => i.kind === 'gate').x = GATE_X;
-    game.islands.push({ x: FINAL_X, y: CY, name: NAMES.final, kind: 'final' });
+  if (game.map === 2) {      // frühe 0.02
     game.log = null;         // Route neu wählen, der alte Log Pose konnte unbemerkt wechseln
     game.map = 3;
   }
-  if (game.map === 3) {      // bis 0.02 waren alle Inseln ein Tile groß und es gab kein Geld
+  const oldMap = game.map;
+  if (game.map < 5) { enlargeMap(game); game.map = 5; }
+  if (oldMap === 3) {        // bis 0.02 waren alle Inseln ein Tile groß und es gab kein Geld
     for (const i of game.islands)
       if (!i.kind && !i.tiles && !isCrowded(game.islands.filter(other => other !== i), i.x, i.y)) i.tiles = randomShape();
     game.berry = randomBerry();
-    game.map = 4;
   }
   if (game.shipLevel === undefined) {      // bis 0.021 gab es keine Schiffe zum Ausbauen und keine ATK
     game.shipLevel = 0;

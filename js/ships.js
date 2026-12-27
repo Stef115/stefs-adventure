@@ -125,7 +125,7 @@ function occupyIslands(islands, ships, player, onlyNewWorld = false) {
     if (area !== 'newWorld' && (onlyNewWorld || island.services || Math.random() >= OCCUPIED_CHANCE)) continue;
     if (islandTiles(island).some(([x, y]) => x === player.x && y === player.y)) continue;
     const size = islandShape(island).length;
-    const level = island.kind ? 2 : size === 1 ? 0 : size === 4 && area !== 'ocean' ? 2 : 1;
+    const level = island.kind ? 2 : size === 1 ? 0 : size >= 4 && area !== 'ocean' ? 2 : 1;
     island.enemy = randomPirates(area, island.kind ? 1 : island.route === undefined ? 0 : island.step / (ROUTE_LENGTH - 1), level, usedNames);
   }
 }

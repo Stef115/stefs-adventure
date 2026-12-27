@@ -41,11 +41,15 @@ function regionName(x, y) {
   return NAMES[(y < CY ? 'n' : 's') + (x < CX ? 'w' : 'e')];
 }
 
-// ---------- Inselform: 1 bis 4 zusammenhängende Tiles in einem 2x2-Feld ----------
+// ---------- Inselform: 1 bis 4 zusammenhängende Tiles in einem 2x2-Feld, große Inseln haben 3x2 oder 2x3 ----------
 // Gespeichert als Abstände zum Haupt-Tile (x, y) der Insel, z. B. [[0, 0], [1, 0]]
 function randomShape() {
   const ring = [[0, 0], [1, 0], [1, 1], [0, 1]];       // im Kreis, Nachbarn hängen also zusammen
   const start = randInt(0, 3), size = pick(ISLAND_SIZES);
+  if (size === 6) {
+    const wide = Math.random() < .5;
+    return Array.from({ length: 6 }, (_, n) => wide ? [n % 3, Math.floor(n / 3)] : [n % 2, Math.floor(n / 2)]);
+  }
   const tiles = Array.from({ length: size }, (_, n) => ring[(start + n) % 4]);
   const [ox, oy] = tiles[0];
   return tiles.map(([x, y]) => [x - ox, y - oy]);
@@ -81,8 +85,8 @@ function randomIslandName(usedNames) {
 // Ozeaninseln: [{ x, y, tiles, name }, ...]
 function generateOceanIslands(usedNames) {
   const islands = [];
-  for (const [x0, x1] of [[1, CX - RED_HALF - 2], [CX + RED_HALF + 2, MAP_W - 2]])
-    for (const [y0, y1] of [[1, CY - BELT - 2], [CY + BELT + 2, MAP_H - 2]]) {
+  for (const [x0, x1] of [[1, CX - RED_HALF - 3], [CX + RED_HALF + 2, MAP_W - 3]])
+    for (const [y0, y1] of [[1, CY - BELT - 3], [CY + BELT + 2, MAP_H - 3]]) {
       let placed = 0;
       for (let tries = 0; placed < ISLANDS_PER_OCEAN && tries < 5000; tries++) {
         const x = randInt(x0, x1), y = randInt(y0, y1);
@@ -94,6 +98,7 @@ function generateOceanIslands(usedNames) {
   return islands;
 }
 
+const routeSpot = (sea, lane, step) => [SEA_START[sea] + 10 + step * ROUTE_STEP + randInt(-2, 2), CY + lane + randInt(-1, 1)];
 // Inseln der Grand Line liegen auf Routen: { x, y, tiles, name, sea, route, step }
 // Dazu feste Inseln mit kind: 'gate' (Ende der ersten Hälfte), 'deep' (im Tunnel), 'final' (Ende der New World)
 function generateGrandLineIslands(usedNames) {
@@ -103,8 +108,7 @@ function generateGrandLineIslands(usedNames) {
       for (let step = 0; step < ROUTE_LENGTH; step++) {
         let x, y;
         do {
-          x = SEA_START[sea] + 9 + step * 14 + randInt(-2, 2);
-          y = CY + lane + randInt(-1, 1);
+          [x, y] = routeSpot(sea, lane, step);
         } while (isCrowded(islands, x, y));
         islands.push({ x, y, tiles: randomShape(), name: randomIslandName(usedNames), sea, route, step });
       }

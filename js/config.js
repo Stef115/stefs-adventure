@@ -1,23 +1,24 @@
 // ---------- Einstellungen: hier kannst du herumspielen ----------
 const VERSION = '0.05';
 
-const MAP_W = 201, MAP_H = 153;      // Kartengröße in Tiles (ungerade, damit es eine Mitte gibt)
+const MAP_W = 321, MAP_H = 249;      // Kartengröße in Tiles (ungerade, damit es eine Mitte gibt)
 const TILE = 32;                     // Tile-Größe in Pixeln
 const STEP_MS = 110;                 // Dauer eines Schritts (kleiner = schneller)
 const ISLAND_STOP_MS = 500;          // so lange bleibt man beim Anlegen an einer Insel stehen
 const START_BERRY_MAX = 1000000;     // Startgeld: zufällig zwischen 0 und diesem Wert
-const RED_HALF = 4;                  // Red Line: 4 Tiles links und rechts der Mitte
-const GRAND_HALF = 10;               // Grand Line: 10 Tiles über und unter der Mitte
-const CALM = 3;                      // Dicke des Calm Belts
-const EDGE_RED = 5;                  // Red Line am linken und rechten Kartenrand (nur an der Grand Line)
-const ISLANDS_PER_OCEAN = 35;
-const ROUTE_LANES = [-8, -3, 3, 8];  // Routen der Grand Line: Abstand zur Mitte in Tiles
+const RED_HALF = 5;                  // Red Line: 5 Tiles links und rechts der Mitte
+const GRAND_HALF = 17;               // Grand Line: 17 Tiles über und unter der Mitte
+const CALM = 4;                      // Dicke des Calm Belts
+const EDGE_RED = 6;                  // Red Line am linken und rechten Kartenrand (nur an der Grand Line)
+const ISLANDS_PER_OCEAN = 60;
+const ROUTE_LANES = [-14, -5, 5, 14];  // Routen der Grand Line: Abstand zur Mitte in Tiles
 const ROUTE_NAMES = ['Top route', 'Upper middle route', 'Lower middle route', 'Bottom route'];
-const ROUTE_LENGTH = 6;              // Inseln pro Route und Hälfte
-const OFF_COURSE_START = 3;          // ab so vielen Tiles neben der Route wird es grau ...
-const OFF_COURSE_FULL = 8;           // ... und ab hier ist es ganz grau
-const ISLAND_GAP = 4;                // Mindestabstand zwischen Inseln
-const ISLAND_SIZES = [1, 1, 1, 1, 1, 2, 2, 2, 3, 4];     // Größe in Tiles, wird zufällig gezogen
+const ROUTE_LENGTH = 9;              // Inseln pro Route und Hälfte
+const ROUTE_STEP = 15;               // Abstand zwischen zwei Inseln einer Route
+const OFF_COURSE_START = 4;          // ab so vielen Tiles neben der Route wird es grau ...
+const OFF_COURSE_FULL = 10;          // ... und ab hier ist es ganz grau
+const ISLAND_GAP = 5;                // Mindestabstand zwischen Inseln
+const ISLAND_SIZES = [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 4, 4, 6];     // Größe in Tiles, wird zufällig gezogen
 
 const NAMES = {
   nw: 'North Blue', ne: 'East Blue', sw: 'West Blue', se: 'South Blue',
@@ -39,9 +40,11 @@ const ISLAND_SINGLE = [
 const ISLAND_FRONT = [
   'Fog', 'Thunder', 'Coconut', 'Skull', 'Lantern', 'Coral', 'Rum', 'Seagull', 'Cannon', 'Pearl',
   'Bone', 'Crescent', 'Sugar', 'Monkey', 'Anchor', 'Ember', 'Seashell', 'Raven', 'Orange', 'Walrus',
+  'Barrel', 'Copper', 'Dolphin', 'Feather', 'Ginger', 'Hammock', 'Ivory', 'Jade', 'Kettle', 'Lemon', 'Mango', 'Needle',
+  'Oyster', 'Pepper', 'Quartz', 'Ribbon', 'Salt', 'Turtle', 'Umbrella', 'Velvet',
 ];
 const ISLAND_BACK = [
-  'Harbor', 'Reef', 'Atoll', 'Bay', 'Island', 'Rock', 'Watch', 'Village', 'Cape', 'Isle', 'Garden', 'Keep',
+  'Harbor', 'Reef', 'Atoll', 'Bay', 'Island', 'Rock', 'Watch', 'Village', 'Cape', 'Isle', 'Garden', 'Keep', 'Cove', 'Hollow', 'Landing', 'Peak',
 ];
 const ISLAND_OF = [
   'a Thousand Bells', 'Sleeping Giants', 'Lost Hats', 'Singing Crabs', 'the Seven Winds',
@@ -66,7 +69,7 @@ const ATK_RANGES = {
   grand: { start: [40, 60], end: [70, 100] },
   newWorld: { start: [80, 120], end: [140, 200] },
 };
-const PEOPLE_BY_SIZE = { 1: [1, 2], 2: [2, 3], 3: [3, 4], 4: [4, 5] };     // Anzahl Leute je Inselgröße
+const PEOPLE_BY_SIZE = { 1: [1, 2], 2: [2, 3], 3: [3, 4], 4: [4, 5], 6: [6, 8] };     // Anzahl Leute je Inselgröße
 const FAMILY_NAMES = [
   'Kurogane', 'Arashi', 'Tsukino', 'Hayase', 'Shirogami', 'Kazehara', 'Onimaru', 'Takanami', 'Isonami',
   'Kumagiri', 'Raijima', 'Shiomura', 'Tetsuba', 'Hoshizaki', 'Minazuki', 'Oborozuki', 'Sazanami', 'Yamikawa',
@@ -81,7 +84,7 @@ const CHANCE_OF_D = .06;             // so oft trägt jemand ein geheimnisvolles
 
 // ---------- Fremde Schiffe ----------
 const OCCUPIED_CHANCE = .15;          // so viele Inseln sind von Piraten eingenommen (rot), in der New World alle
-const SHIPS_PER_OCEAN = 12, SHIPS_PER_GRAND_HALF = 12;
+const SHIPS_PER_OCEAN = 26, SHIPS_PER_GRAND_HALF = 28;
 const SHIP_CREW = [[1, 5], [4, 10], [8, 20]];        // Crewgröße [von, bis] je Schiffstyp (Reihenfolge wie SHIPS)
 const SHIP_TYPES = { ocean: [0, 0, 0, 1], grand: [0, 1, 1, 2], newWorld: [1, 2, 2] };      // wird zufällig gezogen
 const SHIP_BERRY = { ocean: [0, 10e6], grand: [1e6, 50e6], newWorld: [10e6, 100e6] };
@@ -89,9 +92,11 @@ const BERRY_RARITY = 3;              // je höher, desto seltener sind große Be
 const PIRATES_FRONT = [
   'Crimson', 'Black', 'Golden', 'Howling', 'Drunken', 'Silent', 'Rusty', 'Laughing', 'Cursed', 'Iron',
   'Wandering', 'Hungry', 'Burning', 'Frozen', 'Lucky', 'Midnight',
+  'Roaring', 'Velvet', 'Bitter', 'Smiling', 'Broken', 'Scarlet', 'Hollow', 'Grinning', 'Stormy', 'Barefoot', 'Moonlit', 'Thirsty',
 ];
 const PIRATES_BACK = [
   'Crab', 'Lantern', 'Fox', 'Anchor', 'Shark', 'Crane', 'Tiger', 'Lotus', 'Kraken', 'Raven', 'Dragon', 'Skull',
+  'Barrel', 'Dagger', 'Hyena', 'Octopus', 'Parrot', 'Scorpion', 'Serpent', 'Walrus', 'Wolf', 'Hook',
 ];
 
 // ---------- Steckbriefe und Marine-Jagd ----------
@@ -107,7 +112,7 @@ const ENCOUNTER_MS = 750;            // Dauer des Übergangs, bevor sich das Kam
 
 // ---------- Nachschub ----------
 // Alle paar Minuten Spielzeit [von, bis] kommt im aktuellen Meer ein Schiff zurück und auf einer besuchten Insel jemand Neues an
-const RESPAWN_MS = { ship: [2 * 60e3, 4 * 60e3], people: [2 * 60e3, 4 * 60e3], attack: [3 * 60e3, 5 * 60e3] };      // attack: Angriff auf ein eigenes Gebiet
+const RESPAWN_MS = { ship: [60e3, 2 * 60e3], people: [80e3, 160e3], attack: [3 * 60e3, 5 * 60e3] };      // attack: Angriff auf ein eigenes Gebiet
 const RESPAWN_RETRY_MS = 20e3;       // gerade kein Platz außerhalb des Bildschirms: bald noch einmal versuchen
 
 // ---------- Schiffskampf ----------
@@ -230,5 +235,5 @@ const TREASURE_BERRY = 500e6;
 
 // ---------- Marine ----------
 const MARINE_CHANCE = 1 / 3;         // so viele Schiffe und eingenommene Inseln gehören der Marine
-const MARINES_FRONT = ['Steel', 'Silver', 'Loyal', 'Northern', 'Southern', 'Royal', 'White', 'Thunder', 'Stern', 'Proud', 'Vigilant', 'Marble'];
-const MARINES_BACK = ['Falcon', 'Harbor', 'Shield', 'Gull', 'Bastion', 'Compass', 'Hound', 'Trident', 'Lighthouse', 'Eagle', 'Cannon', 'Whale'];
+const MARINES_FRONT = ['Steel', 'Silver', 'Loyal', 'Northern', 'Southern', 'Royal', 'White', 'Thunder', 'Stern', 'Proud', 'Vigilant', 'Marble', 'Eastern', 'Western', 'Granite', 'Honest', 'Crystal', 'Watchful'];
+const MARINES_BACK = ['Falcon', 'Harbor', 'Shield', 'Gull', 'Bastion', 'Compass', 'Hound', 'Trident', 'Lighthouse', 'Eagle', 'Cannon', 'Whale', 'Anchor', 'Harpoon', 'Rampart', 'Osprey', 'Sentinel', 'Beacon'];

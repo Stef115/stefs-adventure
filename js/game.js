@@ -477,7 +477,7 @@ function drawMiniBase() {
   for (const i of game.islands) {
     g.fillStyle = i.own && i.enemy ? '#ff9a2e' : isEmperor(i) ? '#c25bff' : isMarine(i) ? '#5ff5ff' : i.enemy ? '#e0281e' : i.newPeople ? '#ff8cf0' : i.visited ? (isFinished(i) ? '#35ff6b' : '#ffffff') : isOffRoute(i) ? '#7d8594' : '#ffe14d';
     const { x, y, w, h } = islandBox(i);
-    g.fillRect(x, y, w + 1, h + 1);
+    g.fillRect(x, y, w + 2, h + 2);
   }
 }
 

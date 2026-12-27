@@ -4,7 +4,7 @@ const SERVICE_NAMES = { people: 'People for hire', shop: 'Shop', shipyard: 'Ship
 // Größere Inseln haben mehr zu bieten, die drei festen Inseln der Grand Line haben immer alles
 function randomServices(island) {
   const size = islandShape(island).length;
-  if (island.kind || size === 4) return ['people', 'shop', 'shipyard'];
+  if (island.kind || size >= 4) return ['people', 'shop', 'shipyard'];
   if (size > 1) return ['people', Math.random() < .6 ? 'shipyard' : 'shop'];
   return [Math.random() < .75 ? 'people' : 'shipyard'];
 }

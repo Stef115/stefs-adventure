@@ -30,14 +30,14 @@ input { width: 100%; padding: 10px; background: #061523; border: 1px solid var(-
 #region { font-size: 18px; font-weight: bold; }
 #toMenu { margin-top: 6px; }
 #mini { right: 12px; top: 12px; padding: 6px; }
-#minimap { border-radius: 2px; box-shadow: 0 0 0 1px var(--line); }
+#minimap { width: 264px; height: 205px; image-rendering: auto; border-radius: 2px; box-shadow: 0 0 0 1px var(--line); }
 #msg { left: 50%; bottom: 40px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); text-align: center; }
 
 /* Info-Fenster: Insel links, Crew rechts, gleich groß */
 .panel, dialog, #menu { scrollbar-width: thin; scrollbar-color: #b08a3c rgba(0, 0, 0, .25); }
 .panel { color-scheme: dark; top: 190px; width: 340px; height: min(480px, calc(100vh - 232px)); padding: 16px; overflow-y: auto; }
 #placePanel { left: 12px; }
-#crewPanel { right: 12px; }
+#crewPanel { right: 12px; top: 240px; height: min(480px, calc(100vh - 282px)); }
 .panel h2 { margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--gold-dark); color: #fff3cf; text-shadow: 0 2px rgba(0, 0, 0, .5); }
 .label { color: #9cc3e6; font-size: 13px; }
 .close { float: right; padding: 2px 9px; }
