@@ -8,7 +8,7 @@ Name your crew, set sail in one of four oceans and find your way to the Grand Li
 ## Features
 
 - **Open world:** a top-down map of 321 × 249 tiles with four oceans: North Blue, East Blue, West Blue and South Blue.
-- **Living pixel world:** every sea has its own animated water, and every island looks different, from palm beaches and deserts to snow and volcanoes. Your ship has its own look sailing sideways, up and down, and everybody has their own face.
+- **Living pixel world:** every sea has its own animated water, and every island looks different, from palm beaches and deserts to snow, volcanoes, castles and whole cities. Day turns into night, with lanterns, lighthouses and moonlight, and you sail through rain, fog and storms past dolphins and whales. Your ship has its own look sailing sideways, up and down, and everybody has their own face.
 - **Red Line and Grand Line:** they split the oceans. The Red Line is solid rock, and nobody can cross the Calm Belt next to the Grand Line.
 - **Reverse Mountain:** the turquoise passage in the middle of the map and the only way onto the Grand Line. Its current carries you east, and there is no way back.
 - **Routes and Log Pose:** pick one of four routes on the Grand Line. Your Log Pose always points to the next island on it, and islands on the other routes turn grey.
