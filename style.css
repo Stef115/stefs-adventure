@@ -262,3 +262,4 @@ button.miniPoster:hover { background: linear-gradient(#fff0cb, #ecd29a); }
 .merchant .deal { margin-bottom: 14px; }
 .cards { text-align: center; }
 .card { display: inline-grid; place-items: center; width: 92px; height: 128px; font: bold 26px Georgia, serif; color: #3a1016; background: linear-gradient(#fffdf4, #e4dcc2); border: 1px solid #7a5526; border-radius: 8px; box-shadow: 0 4px 10px rgba(0, 0, 0, .5); }
+.empireSign { display: inline-block; width: 21px; height: 21px; image-rendering: pixelated; vertical-align: middle; border: 1px solid #ffffff; }

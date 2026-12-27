@@ -60,6 +60,7 @@ function showPlace(place) {
   if (place.crew) renderShipInfo(place);
   else renderIslandInfo(place);
   $('placePanel').hidden = false;
+  emit('place', place);
 }
 function hidePlace() {
   shownPlace = null;

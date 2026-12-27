@@ -173,7 +173,7 @@ function moveTo(x, y, now) {
   unsaved = true;
   playWater();
   const reached = placeUnderShip();
-  if (left !== reached && left?.emperorDue !== undefined) { crownEmperor(left); drawMiniBase(); }
+  if (left !== reached && left?.emperorDue !== undefined) { crownEmperor(left); emit('crown', left); drawMiniBase(); }
   if (left !== reached) {        // auf derselben großen Insel weiterfahren zählt nicht als Anlegen
     if (left && shownPlace === left) hidePlace();
     if (reached) { if (!canBattle(reached)) playSound(piratesAt(reached) ? 'danger' : 'land'); markVisited(reached); bringArchaeologist(reached); checkOceans = true; showPlace(reached); setLogPose(reached); dockedUntil = now + STEP_MS + ISLAND_STOP_MS; }
@@ -260,7 +260,7 @@ function welcomeToNewWorld() {
   releaseKeys();
   ask({
     title: 'Welcome to the New World!',
-    text: `There are no routes here: sail wherever you like and take the islands from the pirates and marines who hold them. They get stronger the further east you go. Four Emperors rule this sea, and each of them guards a red Poneglyph. They are far stronger than everybody else, so train well before you challenge them. If an Archaeologist in your crew reads them all, they show the way to the great treasure.`,
+    text: tuned('newWorldText', `There are no routes here: sail wherever you like and take the islands from the pirates and marines who hold them. They get stronger the further east you go. Four Emperors rule this sea, and each of them guards a red Poneglyph. They are far stronger than everybody else, so train well before you challenge them. If an Archaeologist in your crew reads them all, they show the way to the great treasure.`),
     buttons: [{ label: 'Set sail' }],
   });
 }
@@ -486,6 +486,7 @@ function drawMiniBase() {
     const { x, y, w, h } = islandBox(i);
     g.fillRect(x, y, w + 2, h + 2);
   }
+  emit('miniBase', g);
 }
 
 // Zeichnet eine Route von Insel zu Insel; scale = Pixel pro Tile
