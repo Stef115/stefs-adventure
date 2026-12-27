@@ -3,7 +3,7 @@
 A simple 2D open-world sailing game for the browser, inspired by the world of One Piece.
 Name your crew, set sail in one of four oceans and find your way to the Grand Line.
 
-**Current version:** 0.077 ([patch notes](PATCH_NOTES.txt))
+**Current version:** 0.078 ([patch notes](PATCH_NOTES.txt))
 
 ## Play it
 
@@ -29,7 +29,7 @@ This is a private fan project, free and not connected to One Piece or its owners
 - **Your flag:** pick a symbol, colors and sails. Your flag flies on your ship and on every island you own, and you can change it in the crew window at any time.
 - **People for hire:** pay them or fight them to make them join. The stronger they are, the more they cost. Fights compare the ATK of your whole crew with theirs, and the button shows your chance to win. If you lose, that person only fights you again once your crew has become stronger.
 - **Recruiting:** whenever somebody wants to join you, you can take them aboard, send them straight to a Division or make them a lower tier member. You can rearrange your crew and your Divisions in the same window.
-- **Lower tier members:** demote anyone except your captain in the crew window to make room for somebody stronger. They stay on board as lower tier members with 1 to 3 ATK each, depending on how strong they were. Lower tier members need no room on your ship, but they do not get stronger and cannot be promoted again. If your crew is full, people you beat on islands become lower tier members right away.
+- **Lower tier members:** demote anyone except your captain in the crew window, or members of a Division in its own window, to make room for somebody stronger. They stay on board as lower tier members with 1 to 3 ATK each, depending on how strong they were. Lower tier members need no room on your ship, but they do not get stronger and cannot be promoted again. If your crew is full, people you beat on islands become lower tier members right away.
 - **ATK:** your captain starts with 10. People in the four oceans have up to 50, on the Grand Line 40 to 100 and in the New World 80 to 260. They get stronger the further you sail. Win any fight and the ATK of everyone you beat is added to your crew, split evenly between its members. The weaker your opponents are compared to your crew, the less you gain.
 - **Wildlife:** every island has wild animals with a level and their own ATK. You can fight them as often as you like, and beating them trains your crew. The stronger they are compared to your crew, the more you learn. If you lose, they only fight you again once your crew has become stronger. Levels go from 1 to 10 in the oceans, 11 to 20 on the Grand Line and 21 to 30 in the New World, where every win brings stronger animals, up to level 36.
 - **Roles:** most people are Fighters, but some have a special role. It only works while they are a full member of your crew, and two people with the same role do not add up. You can see everybody's role before you hire or fight them.

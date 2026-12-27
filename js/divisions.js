@@ -242,6 +242,28 @@ function leaveDivision(division, member) {
     putInCommand(division, next);
   }
 }
+// Degradieren innerhalb der Division: aus dem Mitglied wird dort ein Lower tier member, die Waffe kommt ins Inventar.
+// Einer muss sie weiter führen. Legenden und wer Treue geschworen hat, werden nie degradiert.
+const canDemoteIn = (division, member) => !isLocked(division) && division.members.length > 1 && division.members.includes(member) && !member.legend && !member.sworn;
+function demoteInDivision(division, member) {
+  if (!canDemoteIn(division, member)) return;
+  const kept = weaponKept(member), { deckhands } = division;
+  leaveDivision(division, member);
+  deckhands.count++;
+  deckhands.atk += lowerTierAtk(member);
+  dropWeapon(member);
+  showToast(`${member.name} is now a lower tier member of your ${divisionName(division)}.${kept}`);
+  afterDeal();
+}
+function askToDemoteIn(division, member) {
+  const { members } = division, [next] = members.slice(1).sort(strongestFirst);
+  releaseKeys();
+  ask({
+    title: `Demote ${member.name}?`,
+    text: `They stay in your ${divisionName(division)} as a lower tier member: ${lowerTierAtk(member)} ATK instead of ${fullAtk(member).toLocaleString('en-US')}. They cannot be promoted again.${demoteLoss(member)}${member === members[0] ? ` ${next.name} takes command.` : ''}`,
+    buttons: [{ label: 'Yes, demote', action: () => demoteInDivision(division, member) }, { label: 'No, keep them' }],
+  });
+}
 // members[0] führt, wer bisher führte, bleibt als Mitglied an Bord
 function putInCommand(division, member) { division.members = [member, ...division.members.filter(m => m !== member)]; }
 function chooseCommander(division, member) {
@@ -410,7 +432,17 @@ function divisionDetails(division) {
       lead.setAttribute('aria-label', `Lead: ${member.name}`);
       back.before(lead);
     }
+    if (!member.legend && !member.sworn) {
+      const down = button('Demote', canDemoteIn(division, member), () => askToDemoteIn(division, member));
+      down.className = 'demote';
+      down.setAttribute('aria-label', `Demote: ${member.name}`);
+      if (members.length < 2) down.title = 'A Division needs somebody to lead it.';
+      back.after(down);
+    }
     emit('divisionMember', division, member, row, back);
+    const deal = element('div', 'manageButtons');      // eigene Zeile, sonst bleibt für den Namen kein Platz
+    deal.append(...row.querySelectorAll(':scope > .demote'));
+    row.append(deal);
   });
   crewRows.querySelector('.role').prepend('Commander, ');
   const tierRow = (label, from, to) => {

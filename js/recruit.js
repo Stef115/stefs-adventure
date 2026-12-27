@@ -39,23 +39,34 @@ function crewManager(changed, folded = false) {
     if (note) li.append(element('p', 'warning', note));
     return li;
   }
+  // Zweiter Klick zur Sicherheit
+  function demoteButton(member, action) {
+    const sure = confirming === member;
+    return button(sure ? 'Really?' : `Demote: ${fullAtk(member).toLocaleString('en-US')} to ${lowerTierAtk(member)} ATK`, true, () => {
+      confirming = sure ? null : member;
+      if (sure) action();
+      changed();
+    });
+  }
+  const demoteNote = member => confirming === member ? `They cannot be promoted again.${demoteLoss(member)}` : '';
   function shipRow(member) {
-    const sure = confirming === member, buttons = [];
+    const buttons = [];
     if (postable().includes(member)) buttons.push(...game.divisions.filter(canPost).map(d => button(`To ${divisionName(d)}`, true, act(() => postMember(d, member)))));
     if (maySendHome(member)) buttons.push(button('Send home', true, act(() => sendHome(member))));
-    if (!member.legend) buttons.push(button(sure ? 'Really?' : `Demote: ${fullAtk(member).toLocaleString('en-US')} to ${lowerTierAtk(member)} ATK`, true, () => {
-      confirming = sure ? null : member;
-      if (sure) demote(member);
-      changed();
-    }));
-    return row(member, buttons, sure ? `They cannot be promoted again.${demoteLoss(member)}` : '');
+    if (!member.legend) buttons.push(demoteButton(member, () => demote(member)));
+    return row(member, buttons, demoteNote(member));
   }
-  const divisionRow = division => member => row(member, member.sworn ? [] : [button('To your ship', !isLocked(division) && mayBoard(member), act(() => fetchMember(division, member)))]);
+  function divisionRow(division, member) {
+    if (member.sworn) return row(member, []);
+    const buttons = [button('To your ship', !isLocked(division) && mayBoard(member), act(() => fetchMember(division, member)))];
+    if (canDemoteIn(division, member)) buttons.push(demoteButton(member, () => demoteInDivision(division, member)));
+    return row(member, buttons, demoteNote(member));
+  }
   let shown = null;
   const draw = () => {
     const box = shown = element('div', 'crewManager'), { members } = game.crew, full = crewIsFull(), mates = byStrength(members).slice(1);
     box.append(part('ship', `Your ship: ${members.length} of ${currentShip().crew} places taken`, full && !folded, mates.map(shipRow)),
-      ...game.divisions.filter(d => d.members.length).map(d => part(divisionName(d), `${divisionName(d)}: ${seatsTaken(d)} of ${SHIPS[d.ship].crew} places taken${isLocked(d) ? ', away' : ''}`, false, d.members.map(divisionRow(d)))),
+      ...game.divisions.filter(d => d.members.length).map(d => part(divisionName(d), `${divisionName(d)}: ${seatsTaken(d)} of ${SHIPS[d.ship].crew} places taken${isLocked(d) ? ', away' : ''}`, false, d.members.map(m => divisionRow(d, m)))),
       ...(game.shore.waiting.length ? [part('home', `Waiting${game.home ? ` in ${game.home.name}: ${waitingText()} places taken` : ': ' + game.shore.waiting.length}`, false, game.shore.waiting.map(m => row(m, waitingButtons(m, act))))] : []));
     if (full) box.prepend(element('p', 'warning', `Your ship is full. Make room here: ${[game.divisions.length && 'send somebody to a Division', game.home && `let them wait in ${game.home.name}`, 'turn somebody into a lower tier member'].filter(Boolean).join(', or ')}.${game.divisions.length || game.home ? '' : ' With a Division or a home port, you could also send them there.'}`));
     // Waffe eines Degradierten: aufgeräumt wird, sobald dieses Fenster zu ist (askToTidy in js/bag.js)

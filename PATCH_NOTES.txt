@@ -2,6 +2,15 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.078
+-------------
+
+NEW
+- Demote members of a Division. They stay in that Division as lower tier members, and their
+  weapon goes back into your inventory. If you demote the commander, the strongest member
+  takes over.
+
+
 Version 0.077
 -------------
 
