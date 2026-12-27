@@ -51,7 +51,7 @@ function tierGuide() {
   guide.append(
     card(full ? 'tierMember full' : 'tierMember', 'Crew member', 'A real fighter. Brings all their ATK, role and powers, and gets stronger with every win.', full ? `No place left: ${members.length} of ${places} taken` : `Needs a place: ${members.length} of ${places} taken`),
     card('tierLower', 'Lower tier', 'A simple helper. Adds only 1 to 3 ATK, has no role or powers and stays that way for good.', 'Needs no place, take as many as you like'));
-  return guide;
+  return tuned('tierGuide', guide);
 }
 function randomRole() {
   return Object.keys(ROLES)[Math.floor(Math.random() / ROLE_CHANCE)] || null;
@@ -312,16 +312,16 @@ function demote(member) {
 }
 
 const hireCost = person => Math.round(tuned('hireCost', person.price) / 1000) * 1000;
-// division: wer keinen Platz an Bord braucht, geht direkt dorthin
-function hire(island, person, division) {
-  if ((division ? !canEnlist(division) : crewIsFull()) || game.berry < hireCost(person)) return;
+// choice aus recruitChoices: wer keinen Platz an Bord braucht, geht direkt in eine Division oder wartet daheim
+function hire(island, person, choice) {
+  if ((!choice && crewIsFull()) || game.berry < hireCost(person)) return;
   playSound('coin');
   game.berry -= hireCost(person);
-  if (division) {
+  if (choice) {
     island.people = island.people.filter(p => p !== person);
-    enlist(division, person);
+    choice.add(person);
   } else joinCrew(island, person);
-  showToast(`${person.name} joined your ${division ? divisionName(division) : 'crew'}!`);
+  showToast(`${person.name} ${choice ? choice.done : 'joined your crew'}!`);
   afterDeal();
 }
 
@@ -347,7 +347,7 @@ function fight(island, person) {
         content: view,
         buttons: [
           ...(crewIsFull() ? [] : [take(`Crew member: +${fullAtk(person).toLocaleString('en-US')} ATK`, 'joined your crew', addMember)]),
-          ...enlistChoices(person).map(({ division, label, add }) => take(label, `joined your ${divisionName(division)}`, add)),
+          ...recruitChoices(person).map(({ label, done, add }) => take(label, done, add)),
           take(`Lower tier: +${lowerTierAtk(person)} ATK`, 'joined your crew as a lower tier member', addDeckhand),
           { label: `Hand over: ${formatBerry(reward)}`, action: () => {
             island.people = island.people.filter(p => p !== person);
@@ -417,7 +417,7 @@ function personRow(island, person) {
   const chance = Math.round(winChance(fullAtk(person)) * 100);
   buttons.append(
     button(`Hire: ${formatBerry(hireCost(person))}`, !crewIsFull() && game.berry >= hireCost(person), () => hire(island, person)),
-    ...(crewIsFull() ? game.divisions.filter(canEnlist) : []).map(d => button(`Hire for ${divisionName(d)}`, game.berry >= hireCost(person), () => hire(island, person, d))),
+    ...(crewIsFull() ? recruitChoices(person) : []).map(choice => button(choice.division ? `Hire for ${divisionName(choice.division)}` : `Hire to wait in ${game.home.name}`, game.berry >= hireCost(person), () => hire(island, person, choice))),
     button(canRematch(person) ? `Fight: ${chance}%` : 'Fight lost', canRematch(person), () => fight(island, person)),
   );
   row.append(head, buttons);

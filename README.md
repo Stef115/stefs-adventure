@@ -3,7 +3,7 @@
 A simple 2D open-world sailing game for the browser, inspired by the world of One Piece.
 Name your crew, set sail in one of four oceans and find your way to the Grand Line.
 
-**Current version:** 0.076 ([patch notes](PATCH_NOTES.txt))
+**Current version:** 0.077 ([patch notes](PATCH_NOTES.txt))
 
 ## Play it
 
@@ -84,7 +84,7 @@ This is a private fan project, free and not connected to One Piece or its owners
 - **Commanders With a Calling:** lead up to three Divisions, the second from the rank of Supernova, the third as a Warlord. The commander's role decides what a Division does best. Islands taken from enemies make commanders famous: they get their own banner, faster orders and a vice commander. Beaten captains may swear loyalty over a cup of sake and lead a Division.
 - **The Dream Ship:** turn your Galleon into your own flagship in three stages: name her, choose a figurehead and fill up to five of seven rooms, all shown in a living cross-section.
 - **Home Port:** turn one of your islands into a harbor town with a Tavern, Black Market, Shipyard and Forge, each with three levels. Higher levels need goods that your islands deliver on their own. Big towns attract attackers, so keep a Division on guard. When you leave a sea, one building comes with you. The town has its own calm music.
-- **Who Stays Ashore:** beaten captains and legends settle in your town, your crew runs its buildings, and you decide what kind of town it is: Free Port, Fortress or Pirate Haven. Building levels need 3, 6 and 10 people in town. Whoever runs a building is missing aboard, but shapes what it offers.
+- **Who Stays Ashore:** beaten captains and legends settle in your town, members of your crew can wait there until you need them again, or run its buildings, and you decide what kind of town it is: Free Port, Fortress or Pirate Haven. Building levels need 3, 6 and 10 settled captains; your crew and legends do not count. Your crew has 5 places to wait, plus one for every building level. Whoever runs a building is missing aboard, but shapes what it offers.
 - **Shop:** sells potions, often a weapon and very rarely an unknown Devil Fruit. You only find out what it is once somebody has eaten it.
 - **Weapons:** everybody can carry one, and it adds a fixed amount of ATK. Rare weapons have a name of their own and are twice as strong. Give them out from your inventory in the crew window. Some pirates and people on islands carry their own weapon, which is part of their ATK. When somebody is demoted or dies, you keep their weapon.
 - **Potions:** with a Doctor and 10 potions, a deadly defeat costs you the potions instead of your Doctor. You can carry 10.

@@ -475,7 +475,7 @@ function offerList(people, prisoners, certain = '', enemy = null, extras = []) {
     ? row(person, element('span', 'label', decided.get(person)))
     : withExtra(person,
       crewIsFull() ? button('Crew member: make room first', true, manager.makeRoom) : button(`Crew member: +${fullAtk(person).toLocaleString('en-US')} ATK`, true, () => decide(person, 'Joined your crew', addMember)),
-      ...(extraFor(person) ? [] : enlistChoices(person)).map(({ label, result, add }) => button(label, true, () => decide(person, result, add))),
+      ...(extraFor(person) ? [] : recruitChoices(person)).map(({ label, result, add }) => button(label, true, () => decide(person, result, add))),
       button(`Lower tier: +${lowerTierAtk(person)} ATK`, true, () => decide(person, `Joined as a lower tier member.${weaponKept(person)}`, addDeckhand)), ...choiceButtons(person));
   function otherBox() {
     const rest = others.filter(p => !people.includes(p) && !extraFor(p) && (decided.has(p) || choicesFor(p).length));

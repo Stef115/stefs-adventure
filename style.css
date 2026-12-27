@@ -729,7 +729,7 @@ dialog.long.more #dialogButtons::before {
 .tierGuide { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 14px; }
 .tierGuide > div { display: flex; flex-direction: column; padding: 8px 10px; background: rgba(0, 0, 0, .28); border-top: 3px solid #7dff9a; border-radius: 4px; }
 .tierGuide > .tierLower { border-color: #9cc3e6; }
-.tierGuide > .full { border-color: #ff8a7a; }
+.tierGuide > .full, .tierGuide > .tierWait.full { border-color: #ff8a7a; }
 .tierGuide b { color: #fff3cf; }
 #dialogContent .tierGuide p { margin: 4px 0 0; font-size: 12px; line-height: 1.35; color: #cfe4f7; }
 #dialogContent .tierGuide .tierPlace { margin-top: auto; padding-top: 6px; color: #7dff9a; }
@@ -758,3 +758,4 @@ dialog.long.more #dialogButtons::before {
 .bagButtons { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 0 100%; }
 .bagButtons button { flex: 1 1 auto; padding: 5px 10px; font-size: 13px; }
 .newItem { margin-left: 8px; padding: 1px 6px; font-size: 11px; color: #10240f; background: #7dff9a; border-radius: 3px; }
+.tierGuide > .tierWait { grid-column: 1 / -1; border-color: #ffd766; }

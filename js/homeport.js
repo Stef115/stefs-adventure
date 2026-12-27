@@ -220,13 +220,14 @@ function randomGuest(island, level) {
 const guestPrice = guest => Math.round(tuned('guestPrice', typeof hireCost === 'function' ? hireCost(guest) : guest.price) / 1000) * 1000;
 const offerPrice = offer => Math.round(tuned('marketPrice', offer.price) / 1000) * 1000;
 const atHome = () => !!game.home && placeUnderShip() === homeIsland();
-function hireGuest(guest) {
-  if (!homeIsOpen() || !atHome() || crewIsFull() || !game.home.guests.includes(guest) || game.berry < guestPrice(guest)) return;
+// choice aus recruitChoices (js/waiting.js), wenn an Bord kein Platz ist
+function hireGuest(guest, choice) {
+  if (!homeIsOpen() || !atHome() || !choice && crewIsFull() || !game.home.guests.includes(guest) || game.berry < guestPrice(guest)) return;
   playSound('coin');
   game.berry -= guestPrice(guest);
   game.home.guests = game.home.guests.filter(g => g !== guest);
-  addMember(guest);
-  showToast(`${guest.name} joined your crew!`);
+  (choice?.add || addMember)(guest);
+  showToast(`${guest.name} ${choice?.done || 'joined your crew'}!`);
   afterDeal();
 }
 // Gibt es einzigartige Früchte im Spiel (js/powers.js), verkauft der Schwarzmarkt eine, die noch niemand hat
@@ -943,11 +944,11 @@ function tavernView() {
   const { guests } = game.home, ready = homeIsOpen() && atHome();
   return [
     homeLine('label', () => homeIsOpen() ? `Next guest: ${clockText(game.home.guestIn)}. Up to ${GUESTS_MAX} wait for you, then the first one leaves.` : 'Nobody comes in while the town is under attack.'),
-    ...sailHomeHint('hire them'), ...(crewIsFull() ? [element('p', 'warning', 'Your crew is full.')] : []),
+    ...sailHomeHint('hire them'), ...(crewIsFull() ? [element('p', 'warning', 'Your ship is full. New people can still wait here or join a Division, if there is room.')] : []),
     ...(guests.length ? [...guests].reverse().map(guest => {
       const row = element('div', 'person'), head = element('div', 'personHead'), deal = element('div', 'deal'), price = guestPrice(guest);
       head.append(posterButton(guest), personName(guest), personAtk(guest));
-      deal.append(button(`Hire: ${formatBerry(price)}`, ready && !crewIsFull() && game.berry >= price, () => hireGuest(guest)));
+      deal.append(button(`Hire: ${formatBerry(price)}`, ready && !crewIsFull() && game.berry >= price, () => hireGuest(guest)), ...(crewIsFull() ? recruitChoices(guest) : []).map(choice => button(choice.division ? `Hire for ${divisionName(choice.division)}` : 'Hire to wait here', ready && game.berry >= price, () => hireGuest(guest, choice))));
       row.append(tagsBelow(head), deal);
       return row;
     }) : [element('p', '', 'The tables are empty right now.')]),

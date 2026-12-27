@@ -42,6 +42,7 @@ function crewManager(changed, folded = false) {
   function shipRow(member) {
     const sure = confirming === member, buttons = [];
     if (postable().includes(member)) buttons.push(...game.divisions.filter(canPost).map(d => button(`To ${divisionName(d)}`, true, act(() => postMember(d, member)))));
+    if (maySendHome(member)) buttons.push(button('Send home', true, act(() => sendHome(member))));
     if (!member.legend) buttons.push(button(sure ? 'Really?' : `Demote: ${fullAtk(member).toLocaleString('en-US')} to ${lowerTierAtk(member)} ATK`, true, () => {
       confirming = sure ? null : member;
       if (sure) demote(member);
@@ -54,8 +55,9 @@ function crewManager(changed, folded = false) {
   const draw = () => {
     const box = shown = element('div', 'crewManager'), { members } = game.crew, full = crewIsFull(), mates = byStrength(members).slice(1);
     box.append(part('ship', `Your ship: ${members.length} of ${currentShip().crew} places taken`, full && !folded, mates.map(shipRow)),
-      ...game.divisions.filter(d => d.members.length).map(d => part(divisionName(d), `${divisionName(d)}: ${seatsTaken(d)} of ${SHIPS[d.ship].crew} places taken${isLocked(d) ? ', away' : ''}`, false, d.members.map(divisionRow(d)))));
-    if (full) box.prepend(element('p', 'warning', `Your ship is full. Make room here:${game.divisions.length ? ' send somebody to a Division or turn them into a lower tier member.' : ' turn somebody into a lower tier member. With a Division, you could also send them there.'}`));
+      ...game.divisions.filter(d => d.members.length).map(d => part(divisionName(d), `${divisionName(d)}: ${seatsTaken(d)} of ${SHIPS[d.ship].crew} places taken${isLocked(d) ? ', away' : ''}`, false, d.members.map(divisionRow(d)))),
+      ...(game.shore.waiting.length ? [part('home', `Waiting${game.home ? ` in ${game.home.name}: ${waitingText()} places taken` : ': ' + game.shore.waiting.length}`, false, game.shore.waiting.map(m => row(m, waitingButtons(m, act))))] : []));
+    if (full) box.prepend(element('p', 'warning', `Your ship is full. Make room here: ${[game.divisions.length && 'send somebody to a Division', game.home && `let them wait in ${game.home.name}`, 'turn somebody into a lower tier member'].filter(Boolean).join(', or ')}.${game.divisions.length || game.home ? '' : ' With a Division or a home port, you could also send them there.'}`));
     // Waffe eines Degradierten: aufgeräumt wird, sobald dieses Fenster zu ist (askToTidy in js/bag.js)
     if (bagUsed() > game.bag) box.append(element('p', 'warning', `Your inventory is too full (${bagText()}). You choose what to keep as soon as you close this window.`));
     return box;

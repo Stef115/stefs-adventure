@@ -2,6 +2,21 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.077
+-------------
+
+NEW
+- Your crew can wait on your home island. Send members there or let new people wait there
+  until you have room. They keep their ATK, role, weapon, Haki and Devil Fruit. There are
+  5 places, plus one for every building level.
+- You can choose this wherever somebody wants to join you, in the crew window and in your
+  home port under People.
+
+CHANGED
+- New building levels in your home port now only count settled captains. Your own crew and
+  legends no longer count. Everything you have already built stays.
+
+
 Version 0.076
 -------------
 

@@ -278,7 +278,7 @@ function openCastaway() {
     }
     add(person);
     playSound('win');
-    showToast(`${person.name} joined your ${how}, for free!`);
+    showToast(`${person.name} ${how}, for free!`);
     emit('rescued');
     afterDeal();
   } });
@@ -290,9 +290,9 @@ function openCastaway() {
       title: 'Somebody on a raft',
       text: `${person.name} waves at you from a tiny raft. ${look}`,
       content: view,
-      buttons: [...(crewIsFull() ? [] : [take('Take them aboard', 'crew', addMember)]),
-        ...enlistChoices(person).map(({ division, label, add }) => take(label, divisionName(division), add)),
-        take(`Lower tier: +${lowerTierAtk(person)} ATK`, 'crew as a lower tier member', addDeckhand),
+      buttons: [...(crewIsFull() ? [] : [take('Take them aboard', 'joined your crew', addMember)]),
+        ...recruitChoices(person).map(({ label, done, add }) => take(label, done, add)),
+        take(`Lower tier: +${lowerTierAtk(person)} ATK`, 'joined your crew as a lower tier member', addDeckhand),
         { label: 'Sail on', action: () => {
           if (trap) { playSound('coin'); showToast('Good eye! Behind you, the "castaway" curses and rows away.'); }
         } }],

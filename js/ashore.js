@@ -1,12 +1,13 @@
 // ---------- Who Stays Ashore: die eigene Stadt lebt von Leuten, die man kennt ----------
-// game.shore = { charter, residents, masters, auto, merchantIn, mapSold }
+// game.shore = { charter, residents, waiting, masters, auto, merchantIn, mapSold }
 //   charter: Art der Stadt, Schlüssel aus CHARTERS, oder null, solange nichts gewählt ist
-//   residents: wer dort wohnt. Besiegte Captains bleiben für immer (from = ihre alte Bande), Legenden (legend) und eigene Leute (mate) können an Bord kommen
+//   residents: wer dort wohnt. Besiegte Captains bleiben für immer (from = ihre alte Bande), Legenden (legend) können an Bord kommen
+//   waiting: eigene Leute (mate), die dort auf einen Platz warten (js/waiting.js)
 //   masters: { Gebäude: Person }, Leute aus der Crew, die ein Gebäude leiten und solange an Bord fehlen
 //   auto: besiegte Captains siedeln sich ohne Nachfrage an · merchantIn: ms Spielzeit, bis am Free Port wieder ein Händler liegt · mapSold: Schatzkarte im Black Market ist weg
 // Beim Wechsel ins nächste Meer reist die Liste ohne Stadt mit: siehe on('leaveTown'). game.oldHomes[n].folk = Gesichter derer, die dort geblieben sind.
 // Alle gehören über tune('ownPeople') zu den eigenen Leuten: Früchte, Waffen und Legenden gibt es dadurch weiter nur einmal.
-const RESIDENTS_NEEDED = [3, 6, 10];         // so viele Bewohner braucht Stufe 1, 2 und 3 eines Gebäudes. Was schon steht, bleibt immer.
+const RESIDENTS_NEEDED = [3, 6, 10];         // so viele angesiedelte Leute braucht Stufe 1, 2 und 3 eines Gebäudes, Crew und Legenden zählen nicht. Was schon steht, bleibt immer.
 const RESIDENTS_MAX = 30;                    // danach fragt niemand mehr, eigene Leute und Legenden passen trotzdem immer hinein
 const RESIDENTS_COME = 3, FACES_LEFT = 12;   // so viele Bewohner ziehen mit ins nächste Meer · so viele Gesichter behält eine alte Stadt
 const HARBOR_MERCHANT_MS = 6 * 60e3, HARBOR_MAP_PRICE = 1.5;      // Preis der Karte wie beim Händlerboot
@@ -44,13 +45,18 @@ function masterWork(type, person) {
 }
 
 // ---------- Spielstand ----------
-const newShore = () => ({ charter: null, residents: [], masters: {}, auto: false, merchantIn: 0, mapSold: false });
-const shorePeople = g => g.shore ? [...Object.values(g.shore.masters), ...g.shore.residents] : [];
+const newShore = () => ({ charter: null, residents: [], waiting: [], masters: {}, auto: false, merchantIn: 0, mapSold: false });
+const shorePeople = g => g.shore ? [...Object.values(g.shore.masters), ...g.shore.residents, ...(g.shore.waiting || [])] : [];
 const isSettler = person => !person.legend && !person.mate;      // bleibt für immer
-on('game', g => { g.shore ??= newShore(); });
+on('game', g => {
+  g.shore ??= newShore();
+  if (g.shore.waiting) return;      // bis 0.076 wohnten eigene Leute zwischen den Bewohnern
+  g.shore.waiting = g.shore.residents.filter(p => p.mate);
+  g.shore.residents = g.shore.residents.filter(p => !p.mate);
+});
 saveChecks.push((g, { num, text, list, people }) => {
   const { shore, oldHomes } = g;
-  return !!shore && (shore.charter === null || Object.hasOwn(CHARTERS, shore.charter)) && people(shore.residents) && shore.residents.filter(isSettler).length <= RESIDENTS_MAX
+  return !!shore && (shore.charter === null || Object.hasOwn(CHARTERS, shore.charter)) && people(shore.residents) && people(shore.waiting) && shore.waiting.every(p => p.mate === true) && shore.residents.filter(isSettler).length <= RESIDENTS_MAX
     && shore.residents.every(p => p.from === undefined || text(p.from)) && !!shore.masters && !list(shore.masters) && Object.keys(shore.masters).every(type => Object.hasOwn(TOWN, type)) && people(Object.values(shore.masters))
     && [shore.auto, shore.mapSold].every(b => typeof b === 'boolean') && num(shore.merchantIn) && oldHomes.every(t => t.folk === undefined || people(t.folk) && t.folk.length <= FACES_LEFT);
 });
@@ -59,7 +65,7 @@ tune('students', (people, g) => [...people, ...shorePeople(g).filter(p => !g.sho
 tune('crewPeople', people => [...people, ...Object.values(game.shore.masters)]);
 
 // ---------- Regeln ----------
-const shoreCount = () => shorePeople(game).length;
+const shoreCount = () => game.shore.residents.filter(isSettler).length;
 const settlersFull = () => game.shore.residents.filter(isSettler).length >= RESIDENTS_MAX;
 const residentsNeeded = level => RESIDENTS_NEEDED[level - 1] || 0;
 tune('townReady', (ready, level) => ready && shoreCount() >= residentsNeeded(level));
@@ -70,11 +76,12 @@ function settleDown(person, from) {
   dropWeapon(person);
   game.shore.residents.push({ name, atk, role, haki, fruit, ...(power && { power }), from });
 }
-const goAshore = person => { person.mate = true; game.shore.residents.push(person); };
+const goAshore = person => { person.mate = true; game.shore.waiting.push(person); };
 // Nimmt jemanden aus der Stadt heraus, egal wo er dort steckt
 function leaveShore(person) {
   const { shore } = game;
   shore.residents = shore.residents.filter(p => p !== person);
+  shore.waiting = shore.waiting.filter(p => p !== person);
   for (const type of Object.keys(shore.masters)) if (shore.masters[type] === person) delete shore.masters[type];
 }
 function comeAboard(person) {
@@ -86,7 +93,7 @@ function comeAboard(person) {
   afterDeal();
 }
 // Der Captain bleibt an Bord, wer im Dojo ist auch, und einer muss noch kämpfen können
-const masterCandidates = () => [...(fighters().length > 1 ? postable() : []), ...game.shore.residents.filter(p => !isSettler(p))];
+const masterCandidates = () => [...(fighters().length > 1 ? postable() : []), ...game.shore.residents.filter(p => !isSettler(p)), ...game.shore.waiting];
 function appointMaster(type, person) {
   if (!townLevel(type) || !masterCandidates().includes(person)) return;
   const { masters } = game.shore, before = masters[type];
@@ -97,7 +104,7 @@ function appointMaster(type, person) {
   if (before && mayBoard(before)) game.crew.members.push(before);
   else if (before) goAshore(before);
   playSound('magic');
-  showToast(`${person.name} now runs the ${TOWN[type].name}.${before ? ` ${before.name} is ${before.mate ? 'staying in town' : 'back aboard'}.` : ''}`);
+  showToast(`${person.name} now runs the ${TOWN[type].name}.${before ? ` ${before.name} is ${before.mate ? 'waiting in town' : 'back aboard'}.` : ''}`);
   afterDeal();
 }
 function relieveMaster(type) {
@@ -255,7 +262,7 @@ function meltWeapons() {
 tune('buildingNeeds', (lines, level) => {
   const needed = residentsNeeded(level), here = shoreCount();
   if (here >= needed) return lines;
-  const line = element('p', 'goods warning', `Residents: ${here} of ${needed} `), b = button('Who can settle?', true, () => openHome('people'));
+  const line = element('p', 'goods warning', `Settled captains: ${here} of ${needed} `), b = button('Who can settle?', true, () => openHome('people'));
   line.prepend(icon('people'));
   b.className = 'mapLink';
   line.append(b);
@@ -273,7 +280,7 @@ tune('buildingLines', (lines, type) => {
   return [...lines, line, deal];
 });
 // Alles, was sich an den Knöpfen ändern kann, ohne dass sich die Stadt selbst ändert
-tune('homeState', () => { const { merchantIn, ...shore } = game.shore; return [shore, !merchantIn, game.crew.members.map(m => [m.name, m.lesson]), plainWeapons().length, game.maps.length, game.shore.charter && game.home && game.berry >= charterPrice()]; });
+tune('homeState', () => { const { merchantIn, ...shore } = game.shore; return [shore, !merchantIn, game.crew.members.map(m => [m.name, m.lesson]), game.divisions.map(canEnlist), crewIsFull(), plainWeapons().length, game.maps.length, game.shore.charter && game.home && game.berry >= charterPrice()]; });
 
 // ---------- Hafenfenster: Leute ----------
 HOME_VIEWS.people = { show: () => true, label: () => `People (${shoreCount()})`, picture: 'people', content: peopleView };
@@ -289,9 +296,10 @@ function peopleView() {
   }));
   masters.append(...built.map(masterCard));
   return [
-    element('p', '', next < 0 ? `${shoreCount()} people live here, enough for every building level.` : `${plural(shoreCount(), 'resident')}. With ${RESIDENTS_NEEDED[next]}, you can build ${next ? `level ${next + 1}` : 'your first building'}.`),
+    element('p', '', next < 0 ? `${shoreCount()} settlers live here, enough for every building level.` : `${plural(shoreCount(), 'settler')}. With ${RESIDENTS_NEEDED[next]}, you can build ${next ? `level ${next + 1}` : 'your first building'}.`),
     element('h3', '', 'Kind of town'), ...(shore.charter ? [] : [element('p', 'fresh', `What shall ${home.name} become? The first choice is free.`)]), kinds,
     element('h3', '', 'Masters'), element('p', 'label', built.length ? 'Somebody from your crew runs a building. They are missing aboard, but need no room there.' : 'As soon as you have a building, somebody from your crew can run it.'), ...(built.length ? [masters] : []),
+    ...waitingView(),
     element('h3', '', 'Residents'), ...(settlersFull() ? [element('p', 'label', 'Your town is full.')] : []), autoSettle(() => {}), ...residentList(),
   ];
 }
@@ -308,7 +316,7 @@ function masterCard(type) {
   choose.setAttribute('aria-label', `${choose.textContent}: ${TOWN[type].name}`);
   if (!masterCandidates().length) choose.title = 'Nobody aboard is free. Your captain always stays on your ship.';
   deal.append(choose);
-  if (person) { const b = button(mayBoard(person) ? 'Back aboard' : 'Relieve', true, () => relieveMaster(type)); if (!mayBoard(person)) b.title = 'Your ship has no room, so they stay in town as a resident.'; deal.append(b); }
+  if (person) { const b = button(mayBoard(person) ? 'Back aboard' : 'Relieve', true, () => relieveMaster(type)); if (!mayBoard(person)) b.title = 'Your ship has no room, so they wait in town.'; deal.append(b); }
   card.append(deal);
   return card;
 }
@@ -318,7 +326,7 @@ function residentList() {
   // Wer an Bord kommen kann, steht oben, danach die Bekanntesten
   list.append(...[...residents].sort((a, b) => isSettler(a) - isSettler(b) || bountyOf(b) - bountyOf(a)).map(person => {
     const card = element('div', 'resident'), text = element('div', 'personName', person.name), stays = isSettler(person);
-    text.append(element('div', person.legend ? 'legendTitle' : 'label', person.legend ? LEGENDS[person.legend].title : person.mate ? 'From your crew' : person.from || 'Settler'), element('div', 'bounty', formatBerry(bountyOf(person))));
+    text.append(element('div', person.legend ? 'legendTitle' : 'label', person.legend ? LEGENDS[person.legend].title : person.from || 'Settler'), element('div', 'bounty', formatBerry(bountyOf(person))));
     const b = stays ? button('Send away', true, () => askToSendAway(person)) : button('Come aboard', mayBoard(person), () => comeAboard(person));
     b.className = 'demote';
     b.setAttribute('aria-label', `${b.textContent}: ${person.name}`);
@@ -345,17 +353,17 @@ function askForMaster(type) {
 const ashoreLine = element('p', 'label');
 $('crewRoom').after(ashoreLine);
 on('crewWindow', () => {
-  const masters = Object.entries(game.shore.masters);
-  ashoreLine.hidden = !masters.length;
-  ashoreLine.textContent = `Ashore: ${masters.map(([type, { name }]) => `${name} (${TOWN[type].name})`).join(', ')}`;
+  const names = [...Object.entries(game.shore.masters).map(([type, { name }]) => `${name} (${TOWN[type].name})`), ...game.shore.waiting.map(({ name }) => `${name} (waiting)`)];
+  ashoreLine.hidden = !names.length;
+  ashoreLine.textContent = `Ashore: ${names.join(', ')}`;
 });
 
 // ---------- Umzug ins nächste Meer ----------
 // Niemand aus der Crew geht verloren: alle Masters, eigene Leute und Legenden kommen mit, dazu die bekanntesten Bewohner.
 // Der Master des eingepackten Gebäudes leitet es dort weiter, die anderen wohnen mit in der neuen Stadt oder kommen vorher an Bord.
-function movingFolk({ masters, residents }) {
+function movingFolk({ masters, residents, waiting }) {
   const settlers = residents.filter(isSettler).sort((a, b) => atkBounty(b) - atkBounty(a));
-  return { own: [...Object.values(masters), ...residents.filter(p => !isSettler(p))], come: settlers.slice(0, RESIDENTS_COME), stay: settlers.slice(RESIDENTS_COME) };
+  return { own: [...Object.values(masters), ...waiting, ...residents.filter(p => !isSettler(p))], come: settlers.slice(0, RESIDENTS_COME), stay: settlers.slice(RESIDENTS_COME) };
 }
 on('leaveTown', (g, old) => {
   g.shore ??= newShore();
@@ -364,7 +372,7 @@ on('leaveTown', (g, old) => {
   shore.residents = [...shore.residents.filter(p => !isSettler(p)), ...come];
   for (const [type, person] of Object.entries(shore.masters)) {
     if (type === homePack?.type) masters[type] = person;
-    else shore.residents.push(Object.assign(person, { mate: true }));
+    else shore.waiting.push(Object.assign(person, { mate: true }));
   }
   Object.assign(shore, { masters, charter: null, merchantIn: 0, mapSold: false });
 });
@@ -375,12 +383,12 @@ tune('leaveView', view => {
   box.append(element('p', 'fresh', `From your town, these come with you: ${names}.`), ...(stay.length && game.home ? [element('p', '', `${plural(stay.length, 'resident')} ${stay.length === 1 ? 'stays' : 'stay'} in ${game.home.name}. Only your ${RESIDENTS_COME} best-known settlers move on with your crew and your legends.`)] : []));
   return box;
 });
-tune('homeWaiting', () => shoreCount() > 0);
+tune('homeWaiting', () => shorePeople(game).length > 0);
 tune('foundingNotes', notes => {
-  if (!shoreCount()) return notes;
+  if (!shorePeople(game).length) return notes;
   const masters = Object.entries(game.shore.masters);
   return [...notes, element('p', 'fresh', 'These people travel with you and move into your next town:'), ...(masters.length ? [element('p', '', masters.map(([type, { name }]) => `${name} still runs your ${TOWN[type].name}.`).join(' '))] : []),
-    ...masters.filter(([, person]) => mayBoard(person)).map(([, person]) => { const deal = element('div', 'deal'); deal.append(button(`Bring ${person.name} aboard`, true, () => comeAboard(person))); return deal; }), ...residentList()];
+    ...masters.filter(([, person]) => mayBoard(person)).map(([, person]) => { const deal = element('div', 'deal'); deal.append(button(`Bring ${person.name} aboard`, true, () => comeAboard(person))); return deal; }), ...waitingList(), ...(game.shore.residents.length ? residentList() : [])];
 });
 
 // ---------- Bild der Stadt: bekannte Gesichter ----------
