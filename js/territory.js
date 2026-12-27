@@ -96,7 +96,7 @@ function randomRaiders(safe) {
 function territoryContent(island) {
   return [
     element('p', '', `This island is yours. It earns ${formatBerry(islandIncome(island))} per minute.`), ...(game.divisions.length ? guardStrength() : []),
-    ...(guardAtk() ? [] : [element('p', 'warning', game.divisions.length ? 'Nobody guards your islands right now, because your Division is busy or has no commander.'
+    ...(guardAtk() ? [] : [element('p', 'warning', game.divisions.length ? `Nobody guards your islands right now, because ${yourDivisions()} ${game.divisions.length > 1 ? 'are' : 'is'} busy or ${game.divisions.length > 1 ? 'have' : 'has'} no commander.`
       : `Nobody guards your islands yet. A Division can do it. You can found one in the crew window for ${formatBerry(DIVISION_PRICES[0])}.`)]),
   ];
 }
@@ -114,7 +114,7 @@ function territoryRows() {
 // ---------- Ein Meer für immer verlassen ----------
 function territoryWarning() {
   const count = myTerritories().length;
-  const text = (count ? `You will lose your ${count === 1 ? 'island' : `${count} islands`} here for good.` : '') + tuned('leaveText', '') + (game.divisions.length ? ' Your Division comes with you.' : '');
+  const text = (count ? `You will lose your ${count === 1 ? 'island' : `${count} islands`} here for good.` : '') + tuned('leaveText', '') + (game.divisions.length ? ` ${game.divisions.length > 1 ? 'Your Divisions come' : 'Your Division comes'} with you.` : '');
   return text && '\n' + text.trim();
 }
 function abandonTerritories() {

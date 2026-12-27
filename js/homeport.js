@@ -903,7 +903,7 @@ function buildingsView(island) {
   grid.append(...Object.keys(TOWN).map(buildingCard));
   foot.append(show, ...tuned('townButtons', []));
   if (hasStatueSite()) grid.append(statueCard());
-  return [grid, element('p', '', `On ${island.name}. Building plots in use: ${plotsUsed()} of ${plots}.${size ? ` Attackers are ${townDanger(island) > 1 ? `${plainGoods(townDanger(island))} times as strong` : 'no stronger'} here${townDanger(island) > 1 ? '' : ' than elsewhere'}: ${guardAtk() >= safeTotal() ? 'your Division keeps them away.' : guardAtk() ? 'your Division needs more ATK to keep them away.' : 'you need a Division on guard.'}` : ' A big town attracts attackers.'}`), foot];
+  return [grid, element('p', '', `On ${island.name}. Building plots in use: ${plotsUsed()} of ${plots}.${size ? ` Attackers are ${townDanger(island) > 1 ? `${plainGoods(townDanger(island))} times as strong` : 'no stronger'} here${townDanger(island) > 1 ? '' : ' than elsewhere'}: ${guardAtk() >= safeTotal() ? 'your guard keeps them away.' : guardAtk() ? 'your guard needs more ATK to keep them away.' : 'you need a Division on guard.'}` : ' A big town attracts attackers.'}`), foot];
 }
 function buildingCard(type) {
   const { name, good, effect } = TOWN[type], level = townLevel(type), card = element('div', level ? 'building' : 'building empty'), head = element('div', 'personHead'), deal = element('div', 'deal'), { home } = game;

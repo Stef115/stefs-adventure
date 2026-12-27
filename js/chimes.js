@@ -134,17 +134,19 @@ tune('mood', mood => {
 });
 tune('raidSound', (sound, islands) => islands.some(isHome) ? 'townRaid' : sound);
 
-// ---------- Karte: goldene Segel für Legenden, ein blaues Banner mit Nummer für Divisions ----------
+// ---------- Karte: goldene Segel für Legenden, ein Banner mit Nummer für Divisions ----------
 const LEGEND_SHIP = { sail: ['#ffe58a', '#f2bd3c', '#bb7d1e'], flag: '#7a1f3d', trim: '#fff1a8', emblem: ['...#...', '...#...', '#######', '.#####.', '..###..', '.##.##.', '.#...#.'], mark: '#7a1f3d', hull: ['#fff1a8', '#4a1428', '#8a2a48', '#6e1f3a', '#34101e'] };
 shipArts.legends = SHIPS.map((_, level) => ({ side: drawShipSide(LEGEND_SHIP, level) }));
 tune('shipOwner', (owner, ship) => ship.legend ? 'legends' : owner);
 
 const DIVISION_NUMBERS = [['.##.', '###.', '.##.', '.##.', '.##.', '.##.', '####'], ['####', '...#', '...#', '####', '#...', '#...', '####'], ['####', '...#', '...#', '.###', '...#', '...#', '####']];
-const divisionBanners = DIVISION_NUMBERS.map(rows => [0, 1].map(wave => sprite(p => {
-  p('#0a1626', 0, 0, 3, 24); p('#d9b98a', 1, 1, 1, 22);
-  p('#0a1626', 3, 1 + wave, 16, 13); p('#2f7fd8', 3, 2 + wave, 15, 11); p('#8cc4ff', 3, 2 + wave, 15, 2); p('#1c559c', 3, 11 + wave, 15, 2);
-  stamp(p, '#ffffff', 8, 4 + wave, rows);
-}, 20, 26)));
+// Beide Bilder für Division n. Berühmte Commander haben eigene Farben (js/commanders.js).
+const drawDivisionBanner = (n, [main, light, dark, ink, tip]) => [0, 1].map(wave => sprite(p => {
+  p('#0a1626', 0, 0, 3, 24); p('#d9b98a', 1, 1, 1, 22); p(tip, 1, 1, 1, 3);
+  p('#0a1626', 3, 1 + wave, 16, 13); p(main, 3, 2 + wave, 15, 11); p(light, 3, 2 + wave, 15, 2); p(dark, 3, 11 + wave, 15, 2);
+  stamp(p, ink, 8, 4 + wave, DIVISION_NUMBERS[n]);
+}, 20, 26));
+const divisionBanners = DIVISION_NUMBERS.map((_, n) => drawDivisionBanner(n, ['#2f7fd8', '#8cc4ff', '#1c559c', '#ffffff', '#d9b98a']));
 on('divisionShip', (g, n, x, y, w, now) => {
-  g.drawImage(divisionBanners[n][Math.floor(now / 320) % 2], Math.round(x + w / 2) - 2, Math.round(y) - 46 + Math.round(Math.sin(now / 500) * 1.5));
+  g.drawImage(tuned('divisionBanner', divisionBanners[n], n)[Math.floor(now / 320) % 2], Math.round(x + w / 2) - 2, Math.round(y) - 46 + Math.round(Math.sin(now / 500) * 1.5));
 });

@@ -50,7 +50,7 @@ function askForBattle(place) {
   ask({
     title: place.crew ? `Attack the ${enemy.name}?` : place.own ? `Defend ${place.name}?` : isEmperor(place) ? `Challenge ${enemy.crew[0].name}?` : `${isMarine(place) ? 'Capture' : 'Free'} ${place.name}?`,
     text: (place.crew ? '' : place.own ? `The ${enemy.name} are attacking your island. ` : isEmperor(place) ? `${enemy.crew[0].name} is one of the four Emperors and rules this island with the ${enemy.name}. ` : `The ${enemy.name} ${isMarine(place) ? 'run a marine base on' : 'have taken'} this island. `)
-      + `Your crew has ${ours.toLocaleString('en-US')} ATK${ours > crewAtk() ? ' together with your Division' : ''}, theirs has ${atk.toLocaleString('en-US')}${place.crew || place.own ? '' : ' with their home advantage'}. ${tuned('battleText', '', place)}${chanceText(Math.round(chance * 100))}\n`
+      + `Your crew has ${ours.toLocaleString('en-US')} ATK${ours > crewAtk() ? ` together with ${yourDivisions()}` : ''}, theirs has ${atk.toLocaleString('en-US')}${place.crew || place.own ? '' : ' with their home advantage'}. ${tuned('battleText', '', place)}${chanceText(Math.round(chance * 100))}\n`
       + `${lootText(enemy)}${lossWarning(place, chance)}`,
     content: chance < 1 ? threatBox(place)[0] : undefined,
     buttons: [...fightButtons(place, 'Yes, attack'), { label: 'No, leave them' }],
@@ -313,7 +313,7 @@ function battleView(place) {
   const scene = battleScene(place);
   const sides = element('div', 'battleSides');
   const numbers = [
-    [game.crew.name, attackAtk(place), place.own && guardAtk() ? 'ATK with your Division' : 'Total ATK'],
+    [game.crew.name, attackAtk(place), place.own && guardAtk() ? `ATK with ${yourDivisions()}` : 'Total ATK'],
     [enemy.name, defenseAtk(place), place.crew ? 'Total ATK' : 'ATK at home'],
   ].map(([name, atk, label]) => {
     const side = element('div'), number = element('div', 'battleAtk', '0');
@@ -414,7 +414,7 @@ function winBattle(place, view, share = 1) {
   }
   afterDeal();
   view.prepend(element('div', 'battleResult win', 'Win'));
-  if (!marine) view.append(offerList(tuned('joiners', enemy.faction === 'emperor' ? [] : enemy.crew.filter(member => Math.random() < tuned('joinChance', joinChance(fullAtk(member)))), enemy), enemy.crew, tuned('certainOffer', '', enemy, share), enemy));
+  if (!marine) view.append(offerList(tuned('joiners', enemy.faction === 'emperor' ? [] : enemy.crew.filter(member => Math.random() < tuned('joinChance', joinChance(fullAtk(member)))), enemy), enemy.crew, tuned('certainOffer', '', enemy, share), enemy, tuned('winOffers', [], { place, enemy, strength })));
   emit('win', { place, enemy, gained, view, marine, defended, strength });
   ask({
     title: `You beat the ${enemy.name}`,
@@ -432,13 +432,14 @@ function winBattle(place, view, share = 1) {
 // prisoners: alle Besiegten, sie lassen sich an die Marine ausliefern. Marineleute kommen nie mit und haben diese Liste nicht.
 // enemy: die besiegte Bande. Andere Dateien können über tune('otherChoices') für manche davon mehr anbieten: [{ label, result, add(person) }],
 // auch für jemanden, der nicht mitkommen will. Mit atOnce passiert es sofort und ohne Klick.
-function offerList(people, prisoners, certain = '', enemy = null) {
+// extras: weitere Angebote einzelner Besiegter, { person, text, picture?, choices() => [{ label, result, take(person) }] }
+function offerList(people, prisoners, certain = '', enemy = null, extras = []) {
   const list = element('div', 'offers');
   const decided = new Map();     // Person -> Ergebnis als Text
   let confirming = null;         // Mitglied, dessen Degradierung noch bestätigt werden muss
   const choicesFor = person => enemy ? tuned('otherChoices', [], person, enemy, people.includes(person)) : [];
   for (const person of prisoners) {
-    const choice = choicesFor(person).find(({ atOnce }) => atOnce);
+    const choice = !extras.some(extra => extra.person === person) && choicesFor(person).find(({ atOnce }) => atOnce);      // wer einen Schwur anbietet, wartet auf die Antwort
     if (!choice) continue;
     decided.set(person, choice.result);
     choice.add(person);
@@ -461,13 +462,22 @@ function offerList(people, prisoners, certain = '', enemy = null) {
     return box;
   }
   const choiceButtons = person => choicesFor(person).map(({ label, result, add }) => button(label, true, () => decide(person, result, add)));
+  const extraFor = person => extras.find(extra => extra.person === person);
+  function withExtra(person, ...buttons) {
+    const extra = extraFor(person), box = row(person, ...buttons, ...(extra ? extra.choices().map(({ label, result, take }) => button(label, true, () => decide(person, result, take))) : []));
+    if (!extra) return box;
+    const text = element('p', 'label extra', extra.text);
+    if (extra.picture) text.prepend(extra.picture);
+    box.querySelector('.deal').before(text);
+    return box;
+  }
   const offerRow = person => decided.has(person)
     ? row(person, element('span', 'label', decided.get(person)))
-    : row(person,
+    : withExtra(person,
       button('Join', !crewIsFull(), () => decide(person, 'Joined your crew', addMember)),
       button(`Lower tier: ${lowerTierAtk(person)} ATK`, true, () => decide(person, `Joined as a lower tier member.${weaponKept(person)}`, addDeckhand)), ...choiceButtons(person));
   function otherBox() {
-    const rest = others.filter(p => !people.includes(p) && (decided.has(p) || choicesFor(p).length));
+    const rest = others.filter(p => !people.includes(p) && !extraFor(p) && (decided.has(p) || choicesFor(p).length));
     return tuned('otherBox', rest.map(p => row(p, ...(decided.has(p) ? [element('span', 'label', decided.get(p))] : choiceButtons(p)))), rest.filter(p => !decided.has(p)), draw);
   }
   function demoteRow(member) {
@@ -501,9 +511,10 @@ function offerList(people, prisoners, certain = '', enemy = null) {
     const rest = certain ? prisoners.filter(p => !people.includes(p) && !decided.has(p)) : [];
     return rest.length ? [element('p', 'fresh', certain), ...rest.map(p => row(p, button('Choose', true, () => { people.push(p); certain = ''; draw(); })))] : [];
   }
+  const extraRows = () => extras.filter(({ person }) => !people.includes(person)).map(({ person }) => decided.has(person) ? offerRow(person) : withExtra(person, ...choiceButtons(person)));
   function draw() {
-    if (!people.length) return list.replaceChildren(element('p', '', 'Nobody wants to join your crew.'), ...otherBox(), ...chooseBox(), ...handOverBox());
-    list.replaceChildren(element('p', '', 'They want to join your crew:'), ...people.map(offerRow), ...otherBox(), ...chooseBox(), ...handOverBox());
+    if (!people.length) return list.replaceChildren(...(extras.length ? [] : [element('p', '', 'Nobody wants to join your crew.')]), ...extraRows(), ...otherBox(), ...chooseBox(), ...handOverBox());
+    list.replaceChildren(...extraRows(), element('p', '', 'They want to join your crew:'), ...people.map(offerRow), ...otherBox(), ...chooseBox(), ...handOverBox());
     if (!crewIsFull() || people.every(p => decided.has(p))) return;
     list.append(element('p', 'warning', 'Your crew is full. Demote somebody to make room:'), ...game.crew.members.slice(1).filter(m => !m.legend).map(demoteRow));
   }

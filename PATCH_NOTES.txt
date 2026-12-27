@@ -2,6 +2,21 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.064
+-------------
+
+NEW
+- Up to three Divisions: the second from the rank of Supernova, the third as a Warlord.
+- Every commander has a calling: Raider, Field Hospital, Fortress Builder, Quartermaster
+  or Stone Reader.
+- Commanders who conquer islands become famous and get their own banner.
+- Beaten captains may offer you a cup of sake and lead a Division.
+
+CHANGED
+- You can choose a new commander at any time in the Division window, except while the
+  Division is away.
+
+
 Version 0.063
 -------------
 

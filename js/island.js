@@ -484,7 +484,7 @@ function serviceTitle(service) {
 
 function renderIslandInfo(island) {
   if (island.enemy) {
-    $('placeInfo').replaceChildren(element('p', 'warning', island.own ? `The ${island.enemy.name} are attacking your island. ${earnsUnderAttack() ? 'It still earns Berry, but you cannot use it' : 'It earns nothing'} until somebody beats them.${guardAtk() ? ` Your Division (${guardAtk().toLocaleString('en-US')} ATK) fights on your side.` : ''}` : `${isEmperor(island) ? 'Ruled by one of the four Emperors and' : isMarine(island) ? 'Marine base of' : 'Taken by'} the ${island.enemy.name}. Beat them to use this island.`), ...pirateInfo(island));
+    $('placeInfo').replaceChildren(element('p', 'warning', island.own ? `The ${island.enemy.name} are attacking your island. ${earnsUnderAttack() ? 'It still earns Berry, but you cannot use it' : 'It earns nothing'} until somebody beats them.${guardAtk() ? ` ${game.divisions.length > 1 ? 'Your Divisions fight' : 'Your Division fights'} on your side with ${guardAtk().toLocaleString('en-US')} ATK.` : ''}` : `${isEmperor(island) ? 'Ruled by one of the four Emperors and' : isMarine(island) ? 'Marine base of' : 'Taken by'} the ${island.enemy.name}. Beat them to use this island.`), ...pirateInfo(island));
     return;
   }
   settleIsland(island);

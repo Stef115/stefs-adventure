@@ -14,6 +14,10 @@ const TIPS = {
     title: 'You can found a Division', used: g => g.divisions.length > 0, when: () => !divisionHud.hidden,
     text: 'A second ship with its own crew. It guards all your islands, or it sails out and conquers new ones for you.', show: () => openDivisions(),
   },
+  commanders: {
+    title: 'You may lead another Division', used: g => g.divisions.length > 1, when: () => game.divisions.length > 0 && divisionPlaces() > game.divisions.length,
+    text: 'The role of its commander decides what a Division does best, and conquered islands make commanders famous.', show: () => openDivisions('main', game.divisions.length),
+  },
   home: {
     title: 'You can found a home port', used: g => !!g.home || !!g.homePack || g.oldHomes.length > 0, when: () => !homeButton.hidden,
     text: 'One of your islands can grow into a town that brings strong people, rare goods and better weapons. You choose it only once in each sea.', show: () => openHome(),

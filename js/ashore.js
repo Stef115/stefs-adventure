@@ -30,10 +30,10 @@ const MASTER_WORK = {
   ],
   shipyard: [
     { id: 'wright', fits: m => m.role === 'shipwright', wants: 'Shipwright', text: () => `Still makes ship upgrades and rooms ${SHIPWRIGHT_DISCOUNT * 100}% cheaper, as if aboard.` },
-    { id: 'repairs', text: () => 'Repairs of your Division take half the time.' },
+    { id: 'repairs', text: () => 'Repairs of your Divisions take half the time.' },
   ],
   forge: [
-    { id: 'blackened', fits: m => !!m.haki?.includes('armament'), wants: 'Armament Haki', text: () => 'Your weapons can hurt Logia users: a counter for your crew and your Division.' },
+    { id: 'blackened', fits: m => !!m.haki?.includes('armament'), wants: 'Armament Haki', text: () => 'Your weapons can hurt Logia users: a counter for your crew and your Divisions.' },
     { id: 'melting', text: () => 'Melts down plain weapons you do not need.' },
   ],
 };

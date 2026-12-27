@@ -3,7 +3,7 @@
 A simple 2D open-world sailing game for the browser, inspired by the world of One Piece.
 Name your crew, set sail in one of four oceans and find your way to the Grand Line.
 
-**Current version:** 0.063 ([patch notes](PATCH_NOTES.txt))
+**Current version:** 0.064 ([patch notes](PATCH_NOTES.txt))
 
 ## Features
 
@@ -69,6 +69,7 @@ Name your crew, set sail in one of four oceans and find your way to the Grand Li
 - **The four Emperors:** each red Poneglyph is guarded by an Emperor on a purple island. They have 7,500 to 22,000 ATK, more the further east they rule, and always fight with at least 56 to 65% of your ATK, less for every outpost they lose. So train and take their outposts before you challenge them. They never join you and do not come back once beaten, but from the rank of Emperor's Rival on, one of their commanders asks to join you.
 - **Your territories:** raise your flag on any free island you visit, or take one from pirates or marines. Your islands earn Berry while you play, more for bigger islands and later seas. Islands you had to fight for earn twice as much. The more islands you own, the more of them can be attacked at the same time. Only the sea you are in pays.
 - **Divisions:** found your own Division for 10,000,000 Berry and choose a commander from your crew. It has its own ship, and its members need no room on yours. On guard, it protects all your islands in your sea: the more ATK, the fewer attacks, and it sails to every island under attack. Lower tier members count 10 times on guard. Or send it out to conquer an island: you get the loot, and it learns at most half as much as your crew would. If it loses, nobody dies, but its ship needs 2 minutes of repairs. Emperors are too strong for it. If you leave a sea for good, you lose your islands there, but your Division comes with you.
+- **Commanders With a Calling:** lead up to three Divisions, the second from the rank of Supernova, the third as a Warlord. The commander's role decides what a Division does best. Islands taken from enemies make commanders famous: they get their own banner, faster orders and a vice commander. Beaten captains may swear loyalty over a cup of sake and lead a Division.
 - **The Dream Ship:** turn your Galleon into your own flagship in three stages: name her, choose a figurehead and fill up to five of seven rooms, all shown in a living cross-section.
 - **Home Port:** turn one of your islands into a harbor town with a Tavern, Black Market, Shipyard and Forge, each with three levels. Higher levels need goods that your islands deliver on their own. Big towns attract attackers, so keep a Division on guard. When you leave a sea, one building comes with you. The town has its own calm music.
 - **Who Stays Ashore:** beaten captains and legends settle in your town, your crew runs its buildings, and you decide what kind of town it is: Free Port, Fortress or Pirate Haven. Building levels need 3, 6 and 10 people in town. Whoever runs a building is missing aboard, but shapes what it offers.

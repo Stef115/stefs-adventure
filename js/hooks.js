@@ -5,7 +5,8 @@
 //   dock(island) · win({ place, enemy, gained, view, strength }) strength = ATK der Gegner / eigene · lose({ place, enemy, view, rescue, over }) · deal · hud · crewWindow
 //   close Spiel verlassen, zurück ins Hauptmenü
 //   place(place) Fenster einer Insel oder eines Schiffs neu aufgebaut · crown(island) ein Kaiser ist erschienen · miniBase(ctx) Inseln der Minikarte gemalt
-//   divisionShip(ctx, n, x, y, w, now) Schiff der Division n auf der Karte gemalt
+//   divisionShip(ctx, n, x, y, w, now) Schiff der Division n auf der Karte gemalt · divisionWon(division, island) Insel von Gegnern erobert
+//   divisionOrders(division, deal, parts) Knöpfe im Fenster einer Division auf Wache · divisionMember(division, member, row, back) Zeile eines Mitglieds · commanderChoice(member, row)
 //   legend({ person, what }) Legende getroffen, besiegt oder beigetreten: what = met, beaten, joined · retreat({ place, enemy, health }) · leftFight(name) Seite mitten im Kampf geschlossen, name = Gegner · treasure(map, extras) extras darf ergänzt werden
 //   rank(rank) Aufstieg · flagRaised(island) Flagge auf einer freien Insel gehisst · leaveSea ein Meer wird für immer verlassen, die Gebiete dort gehören einem noch
 //   leaveTown(g, old) die eigene Stadt wird aufgegeben, old = ihr Eintrag in g.oldHomes · newOffers neue Angebote im Black Market · townFolk(ctx, look, now, mood, options) und townDecor(p, fx, charter) Bild der Stadt
