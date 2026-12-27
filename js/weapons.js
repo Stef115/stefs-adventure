@@ -53,7 +53,7 @@ const canUsePotions = () => hasRole('doctor') && game.potions >= POTIONS_PER_RES
 
 function weaponTag(weapon) {
   const tag = element('span', weapon.rare ? 'weapon rare' : 'weapon');
-  tag.append(icon('weapon'), weapon.name);
+  tag.append(icon(tuned('weaponIcon', 'weapon', weapon)), weapon.name);
   tag.title = `${weapon.name}: +${weapon.atk} ATK`;
   return tuned('weaponTag', tag, weapon);
 }
@@ -85,7 +85,7 @@ function askWhoGets(n) {
   }));
   ask({
     title: `Who should carry ${weapon.name}?`,
-    text: `+${weapon.atk} ATK. Everybody can carry one weapon. You always get it back if they leave your crew.`,
+    text: `+${weapon.atk} ATK. ${tuned('weaponRule', '', weapon)}Everybody can carry one weapon. You always get it back if they leave your crew.`,
     content: list,
     buttons: [{ label: 'Keep it for now' }],
   });

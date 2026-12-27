@@ -674,8 +674,9 @@ const LEGEND_LOOKS = {
   sazan: { skin: 4, hair: ['#cdd6e8', '#ffffff', '#97a3c0'], cut: 'spikes', jaw: 'long', coat: ['#1e2438', '#3c486c', '#10141f'], shirt: ['#2f7f80', '#58b8b0', '#1c5052'], eyes: '#2a7ac8', brow: 'calm', mouth: 'grin',
     extra({ p }) { p('#f0a010', 18, 15, 2, 3); p('#140e18', 18, 16); p('#8a3fd0', 9, 18, 1, 3); p('#c48aff', 10, 19, 1, 3); p(GOLD, 9, 27, 1, 3); p(OUTLINE, 5, 28, 9, 8); p(OUTLINE, 6, 27, 7, 10); p(GOLD, 6, 28, 7, 8); p('#fff6e0', 7, 29, 5, 6); p(OUTLINE, 9, 30, 1, 3); p(OUTLINE, 7, 32, 3, 1); } },      // Uhr, die rückwärts geht
 };
-function drawLegend(id) {
-  const { skin, hair, cut, jaw, hat, scarf, coat, shirt, eyes, brow, mouth, extra } = LEGEND_LOOKS[id], { haki = [], fruit, weapon, she } = LEGENDS[id], [face, dark, light] = SKINS[skin], style = HAIR_CUTS[cut], [h, hl, hd] = hair;
+// Malt auch andere mit festem Aussehen (js/blades.js), trim ist die Farbe des Saums
+function drawLegend(id, looks = LEGEND_LOOKS[id], person = LEGENDS[id]) {
+  const { skin, hair, cut, jaw, hat, scarf, coat, shirt, eyes, brow, mouth, extra, trim = [GOLD, GOLD_LIGHT] } = looks, { haki = [], fruit, weapon, she } = person, [face, dark, light] = SKINS[skin], style = HAIR_CUTS[cut], [h, hl, hd] = hair;
   return sprite(p => {
     const b = brush(p), { both, rows } = b, hooded = hat === 'hood', senses = haki.includes('observation');
     if (haki.includes('conqueror')) drawBolts(p, seeded(5), ['#2a0410', '#d8203a', '#ffb0b8']);
@@ -686,7 +687,7 @@ function drawLegend(id) {
     // Mantel mit goldenem Saum, darunter das Hemd
     shape(b, coat[2], 26, [9, 13, 15, 15, 15, 15, 15, 15, 15, 15]); rows(coat[0], 26, [9, 13, 14, 14, 14, 14, 14, 14, 14, 14]); p(coat[1], 3, 28, 4, 8);
     p(OUTLINE, 11, 22, 10, 6); p(dark, 12, 22, 8, 6);
-    shape(b, shirt[0], 27, [5, 8, 8, 8, 8, 8, 8, 8, 8]); p(shirt[1], 9, 29, 3, 7); p(shirt[2], 15, 29, 1, 7); both(GOLD, 7, 28, 1, 8); p(GOLD_LIGHT, 7, 28, 1, 3);
+    shape(b, shirt[0], 27, [5, 8, 8, 8, 8, 8, 8, 8, 8]); p(shirt[1], 9, 29, 3, 7); p(shirt[2], 15, 29, 1, 7); both(trim[0], 7, 28, 1, 8); p(trim[1], 7, 28, 1, 3);
     if (haki.includes('armament')) drawFist(p, 0, 22);
     // Kopf
     if (!hooded) { both(OUTLINE, 6, 14, 3, 6); both(face, 7, 15, 2, 4); both(dark, 7, 17, 1, 2); }

@@ -2,6 +2,17 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.065
+-------------
+
+NEW
+- Twelve famous blades sail the seas. Look for a shining sword above a ship.
+- Each blade brings its own special move to round-by-round fights.
+- The crew window has a register of all blades, with hints where to look.
+- Bearers you miss follow you into the next sea.
+- Your heir can inherit a famous blade.
+
+
 Version 0.064
 -------------
 

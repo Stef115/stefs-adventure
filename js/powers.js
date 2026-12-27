@@ -155,8 +155,9 @@ tune('clash', (result, fight, move) => {
   return 'win';
 });
 tune('moveValues', ([deal, take], fight, move) => {
-  const { vs, wild, twice } = SPECIALS[move] || {}, roll = () => wild[0] + (wild[1] - wild[0]) * Math.random();
+  const { vs, wild, twice, style } = SPECIALS[move] || {}, roll = () => wild[0] + (wild[1] - wild[0]) * Math.random();
   if (vs?.[fight.plan] && !fight.charging) [deal, take] = vs[fight.plan];
+  if (style) [deal, take] = style(fight);      // berühmte Klingen (js/blades.js)
   if (wild) deal = twice ? Math.max(roll(), roll()) : roll();
   for (const e of fight.effects) {
     if (deal > 0) deal += (e.deal || 0) + (e.chain || 0) * (e.won || 0);
@@ -275,7 +276,7 @@ function effectTexts(fight) {
       : e.echo ? 'your next normal hit echoes' : e.store ? `${e.held} damage bottled up`
       : e.swing !== undefined ? e.swing % 2 ? `you take ${Math.round((1 - e.less) * 100)}% less` : `you hit ${Math.round((e.more - 1) * 100)}% harder`
       : e.chain ? e.won && `you hit harder thanks to ${e.won} won ${e.won === 1 ? 'clash' : 'clashes'}` : e.foeBurn ? `they lose ${e.foeBurn} health` : e.burn ? `you lose ${e.burn} health`
-      : [e.deal && 'you hit harder', e.heal && `+${e.heal} health`, e.guard && `you take ${Math.round((1 - e.guard) * 100)}% less`].filter(Boolean).join(', ');
+      : [e.deal && 'you hit harder', e.heal && `+${e.heal} health`, e.guard && `you take ${Math.round(Math.abs(1 - e.guard) * 100)}% ${e.guard > 1 ? 'more' : 'less'}`].filter(Boolean).join(', ');
     if (text) texts.push(text + rounds(e.left));
   }
   return texts;

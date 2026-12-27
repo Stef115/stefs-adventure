@@ -46,6 +46,10 @@ const TIPS = {
     title: 'You can build your own flagship', used: g => !!g.dream, when: () => !dreamButton.hidden,
     text: 'Your Galleon can become the ship of your dreams in three stages, with a name, a figurehead and space for up to five rooms.', show: () => openDream(),
   },
+  blades: {
+    title: 'A famous blade', used: g => Object.values(g.blades).some(r => r.met), when: () => game.ships.some(s => s.bearer && Math.hypot(s.x - game.ship.x, s.y - game.ship.y) < 14),
+    text: 'The ship with the shining sword above it carries one of twelve famous blades. Each has its own fighting style. Beat the bearer, and the blade is yours forever.', show: () => showGuidePart($('bladesTitle')),
+  },
 };
 
 on('game', g => { g.told ??= Object.keys(TIPS).filter(id => TIPS[id].used(g)); });
@@ -67,6 +71,7 @@ const GUIDE_SHOWS = {
   dreamship: () => !!game.dream || isTold('dreamship') || game.extraRoom || !!game.newWorldSeen || game.berry >= DREAM_STAGES[0].price / 4,
   legends: () => Object.values(game.legends).some(r => r.met || r.heard),
   lords: () => Object.values(game.lords).some(r => r.met || r.heard),
+  blades: () => Object.values(game.blades).some(r => r.met || r.heard),
 };
 tune('shows', (shown, id) => shown && (isTold(id) || GUIDE_SHOWS[id]()));
 on('crewWindow', () => {
