@@ -245,7 +245,9 @@ function fightWildlife(island) {
   if (Math.random() < winChance(atk)) {
     playSound('winSmall');
     const gained = train(wildlifeGain(atk));
-    wildlifeResult = { island, won: true, text: gained ? `You won! Your crew gains ${gained} ATK.` : 'You won! Your crew learned a little.' };
+    const stronger = wildlife.level < WILDLIFE_LEVELS[islandArea(island)].most;
+    if (stronger) wildlife.level++;
+    wildlifeResult = { island, won: true, text: `You won! Your crew ${gained ? `gains ${gained} ATK` : 'learned a little'}.${stronger ? ` Stronger animals arrive: level ${wildlife.level}.` : ''}` };
   } else {
     playSound('loseSmall');
     wildlife.lostAtk = fullCrewAtk();

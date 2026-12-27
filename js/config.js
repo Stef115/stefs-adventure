@@ -118,7 +118,7 @@ const RESPAWN_RETRY_MS = 20e3;       // gerade kein Platz außerhalb des Bildsch
 // ---------- Schiffskampf ----------
 const BATTLE_MS = 2600;              // Dauer der Kampfanimation
 const DEATH_CHANCE = .2;             // so oft stirbt nach einer Niederlage ein Mitglied (nie der Captain)
-// Wie stark ein ATK-Vorteil zählt: 1,2-mal so stark gewinnt zu 71 %, 1,5-mal zu 88 %, ab doppelt so stark immer (SAFE_WIN), außer gegen eine Bedrohung ohne Konter (js/threats.js)
+// Wie stark ein ATK-Vorteil zählt: 1,2-mal so stark gewinnt zu 71 %, 1,5-mal zu 88 %, ab doppelt so stark immer (SAFE_WIN), außer gegen eine Bedrohung ohne Konter (js/threats.js). Kaiser sind nie so viel schwächer (js/empires.js)
 const FIGHT_EXPONENT = 5;
 // Wie wenig man von Schwächeren lernt: halb so starke Gegner bringen (1/2)^2 = ein Viertel ihrer ATK
 const LEARN_EXPONENT = 3;
@@ -202,10 +202,11 @@ const deckhandAtk = atk => (atk >= 100 ? 3 : atk >= 40 ? 2 : 1);
 
 // ---------- Wildlife ----------
 // Auf jeder Insel, lässt sich beliebig oft bekämpfen. Level [von, bis] am Anfang und am Ende eines Gebiets.
+// most: mit jedem Sieg steigt das Level dort um 1, höchstens bis hier (36 = 4.000 ATK). Höher wäre reines Klicken später das beste Training.
 const WILDLIFE_LEVELS = {
   ocean: { start: [1, 10], end: [1, 10] },
   grand: { start: [11, 13], end: [18, 20] },
-  newWorld: { start: [21, 23], end: [28, 30] },
+  newWorld: { start: [21, 23], end: [28, 30], most: 36 },
 };
 // ATK auf dem niedrigsten und höchsten Level je Gebiet, dazwischen gleichmäßig ansteigend
 const WILDLIFE_ATK = { ocean: [10, 150], grand: [200, 600], newWorld: [700, 2000] };
