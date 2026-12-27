@@ -15,6 +15,9 @@ NEW
 
 CHANGED
 - New wanted posters.
+- Emperors are stronger and always put up a real fight. Take their outposts first!
+- New World wildlife grows stronger with every win.
+- Dojo training now counts every enemy with at least 15% of your ATK.
 
 FIXED
 - Much less stutter right after loading.
