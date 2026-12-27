@@ -2,6 +2,30 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.068
+-------------
+
+NEW
+- The crew window has three pages: Crew, Ship & islands, and Logbook. It remembers your
+  page and which sections you left open.
+- Tips for your first steps: sailing, finding your first crew member and the way to the
+  Grand Line.
+- Point at anything on the map to see what it is. Point at the minimap to see what its
+  colours mean.
+
+CHANGED
+- The buttons of long windows are always visible.
+- The plan for a marine fortress shows your chance at the top.
+- Flags and signs on the map are easier to see at night.
+- The game fits small windows better.
+- Stone Answer: Fair Reply now returns 80% of the damage you take (was 130%).
+- Gun deck: Full Broadside hits harder, and you take less damage while firing it.
+
+FIXED
+- Messages no longer push each other away before you can read them.
+- Large numbers are written the same way in more places.
+
+
 Version 0.067
 -------------
 
