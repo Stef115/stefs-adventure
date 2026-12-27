@@ -252,3 +252,13 @@ button.miniPoster:hover { background: linear-gradient(#fff0cb, #ecd29a); }
 
 /* Schritte vor einem neuen Spiel */
 #setupContent { margin: 0 0 6px; }
+
+/* Sichtungen und Schatzkarten */
+.seaPicture { width: 128px; height: 128px; margin: 0 auto 16px; object-fit: contain; }
+.treasureMap { display: block; width: 100%; border: 2px solid #7a5526; border-radius: 2px; box-shadow: 0 4px 12px rgba(0, 0, 0, .5); }
+.letter { padding: 18px; font: 17px/1.5 Georgia, serif; color: #3d2510; background: linear-gradient(#f5e6bf, #e6cf98); border-radius: 2px; box-shadow: 0 3px 8px rgba(0, 0, 0, .5); }
+.merchant { margin-bottom: 18px; }
+.merchant p { margin: 4px 0; }
+.merchant .deal { margin-bottom: 14px; }
+.cards { text-align: center; }
+.card { display: inline-grid; place-items: center; width: 92px; height: 128px; font: bold 26px Georgia, serif; color: #3a1016; background: linear-gradient(#fffdf4, #e4dcc2); border: 1px solid #7a5526; border-radius: 8px; box-shadow: 0 4px 10px rgba(0, 0, 0, .5); }

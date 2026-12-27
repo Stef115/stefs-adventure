@@ -88,7 +88,7 @@ function battleScene(place) {
   g.imageSmoothingEnabled = false;
   const kind = waterKind(place.x, place.y) || 'grand', water = waterTile(kind);
   const ship = shipArts.player[game.shipLevel].side;
-  const foe = place.crew ? shipArts[isMarine(place) ? 'marines' : 'pirates'][place.level].side : islandArt(place).land;
+  const foe = place.art || (place.crew ? shipArts[isMarine(place) ? 'marines' : 'pirates'][place.level].side : islandArt(place).land);
   // Kleine Inseln doppelt so groß, große gerade so, dass sie ins Bild passen
   const foeScale = place.crew ? 1 : Math.min(2, (SCENE_H - 6) / foe.height, 150 / foe.width);
   const foeW = foe.width * foeScale, foeH = foe.height * foeScale;

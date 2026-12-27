@@ -154,7 +154,7 @@ function commandBattle(place) {
     if (r.healed) float(`+${r.healed}`, 60, '#7dff9a');
     playSound(special ? 'magic' : 'battle');
     report.className = `report ${{ win: 'win', braced: 'win', lose: 'loss', charge: 'loss' }[r.result] || ''}`;
-    report.textContent = describeRound(r, captain, enemy);
+    report.textContent = describeRound(r, captain, place.plans);
     draw();
     const wait = calm ? 0 : fight.us && fight.foe ? 520 : 900;
     setTimeout(() => {
@@ -201,7 +201,7 @@ function commandBattle(place) {
     if (!busy) {
       lookout.replaceChildren(element('b', '', `Round ${fight.round}. `), fight.charging
         ? element('span', 'loss', `${fight.charger} gathers strength for a huge attack! Take cover!`)
-        : `${fight.quirk.blind ? 'Your lookout squints: maybe they will' : fight.observation ? 'Your Observation Haki senses that they will' : 'Your lookout thinks they will'} ${MOVES[fight.hint].plan} (${Math.round(fight.trust * 100)}% sure).`);
+        : `${fight.quirk.blind ? 'Your lookout squints: maybe they will' : fight.observation ? 'Your Observation Haki senses that they will' : 'Your lookout thinks they will'} ${place.plans ? place.plans[fight.hint][0] : MOVES[fight.hint].plan} (${Math.round(fight.trust * 100)}% sure).`);
     }
     moves.replaceChildren(...MOVE_LIST.map((move, n) => {
       const b = button('', playing, () => act(move));
@@ -237,8 +237,9 @@ function commandBattle(place) {
 let commandKeys = null;              // Tasten 1 bis 3, auch wenn gerade kein Knopf den Fokus hat
 addEventListener('keydown', e => commandKeys?.(e));
 
-function describeRound({ result, move, plan, taken, charging }, captain, enemy) {
-  const theirs = { cannons: 'fired their cannons', board: 'tried to board you', cover: 'took cover' }[plan];
+// plans: eigene Worte für die Züge von Gegnern, die kein Schiff haben: { zug: ['wird es tun', 'hat es getan'] }
+function describeRound({ result, move, plan, taken, charging }, captain, plans) {
+  const theirs = plans ? plans[plan][1] : { cannons: 'fired their cannons', board: 'tried to board you', cover: 'took cover' }[plan];
   if (result === 'special') return `${SPECIALS[move].text}${charging && taken ? ` ${captain.name} strikes back hard!` : ''}`;
   if (result === 'charge') return `${captain.name} lands a crushing blow!`;
   if (result === 'braced') return `You braced yourselves, and ${captain.name}'s huge attack did little harm.`;
