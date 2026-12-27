@@ -73,7 +73,7 @@ function attackTerritory() {
   }
   if (!attacked.length) return true;
   if (!guardAtk()) {                 // sonst kümmert sich eine Division darum
-    playSound('danger');
+    playSound(tuned('raidSound', 'danger', attacked));
     showToast(attacked.length > 1 ? `${listNames(attacked)} are under attack!` : `${attacked[0].name} is under attack by the ${attacked[0].enemy.name}!`, 8000);
   }
   unsaved = true;

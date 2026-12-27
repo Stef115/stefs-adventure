@@ -170,7 +170,7 @@ on('idle', () => {
   member.awake = true;
   unsaved = true;
   releaseKeys();
-  playSound('magic');
+  playSound('awaken');
   if (!$('crewPanel').hidden) showCrew(game);
   const view = fruitView(member);
   view.classList.add('awakening');

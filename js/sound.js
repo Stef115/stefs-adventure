@@ -104,6 +104,7 @@ function noise(start, { freq, to, length, volume, attack = .01, type = 'lowpass'
   filter.Q.value = q;
   filter.frequency.setValueAtTime(freq, start);
   if (to) filter.frequency.exponentialRampToValueAtTime(to, start + length);
+  gain.gain.value = 0;               // sonst rutscht je nach Rundung ein einzelner lauter Messwert durch: das knackt
   gain.gain.setValueAtTime(0, start);
   gain.gain.linearRampToValueAtTime(volume, start + attack);
   gain.gain.exponentialRampToValueAtTime(.0001, start + length);

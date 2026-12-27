@@ -803,7 +803,7 @@ function render(now) {
   for (const s of game.ships) {
     const { w, h } = SHIPS[s.level];
     if (s.x + w >= x0 && s.x <= x1 && s.y + h >= y0 && s.y <= y1 + 1)
-      drawShip(isMarine(s) ? 'marines' : 'pirates', s.level, 'side', s.x % 2 === 0, s.x * TILE - camX, s.y * TILE - camY, time);
+      drawShip(tuned('shipOwner', isMarine(s) ? 'marines' : 'pirates', s), s.level, 'side', s.x % 2 === 0, s.x * TILE - camX, s.y * TILE - camY, time);
   }
 
   emit('drawMap', ctx, camX, camY, time);
