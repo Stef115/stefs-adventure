@@ -107,7 +107,7 @@ function personName(person, isCaptain = false, marine = false) {
     if (weapon) tags.append(weaponTag(weapon));
     cell.append(tags);
   }
-  return cell;
+  return tuned('personName', cell, person);
 }
 function personAtk(person) {
   const cell = element('div', 'atk', `${fullAtk(person)} ATK`);

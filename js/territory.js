@@ -23,7 +23,8 @@ function claimOffer(island) {
 }
 const myTerritories = () => game.islands.filter(i => i.own && inMySea(i));
 const islandIncome = island => island.own.rate * (hasPoneglyph('wealth') ? 1 + WEALTH_BONUS : 1);      // Berry pro Minute
-const territoryIncome = () => myTerritories().reduce((sum, i) => sum + (i.enemy ? 0 : i.own.rate), 0) * (hasPoneglyph('wealth') ? 1 + WEALTH_BONUS : 1);
+const earnsUnderAttack = () => tuned('earnsUnderAttack', false);
+const territoryIncome = () => myTerritories().reduce((sum, i) => sum + (i.enemy && !earnsUnderAttack() ? 0 : i.own.rate), 0) * (hasPoneglyph('wealth') ? 1 + WEALTH_BONUS : 1);
 const attackedIslands = () => myTerritories().filter(i => i.enemy);
 const listNames = islands => islands[0].name + (islands.length > 1 ? ` and ${islands.length - 1} more` : '');
 
@@ -109,8 +110,9 @@ function leaveGuard(island, member) {
   island.own.guards.members.push(member);
   afterDeal();
 }
+const mayBoard = member => !crewIsFull() && tuned('mayBoard', true, member);
 function fetchGuard(island, member) {
-  if (crewIsFull()) return;
+  if (!mayBoard(member)) return;
   const { guards } = island.own;
   guards.members = guards.members.filter(m => m !== member);
   game.crew.members.push(member);
@@ -143,7 +145,7 @@ function territoryContent(island) {
   const people = (list, label, enabled, action) => {
     const name = label.toLowerCase() + 'List', ul = element('ul', `members ${name}`);
     ul.append(...list.map(member => {
-      const row = memberRow(member, false), b = button(label, enabled, () => keepPlace(island, `.${name}`, () => action(island, member)));
+      const row = memberRow(member, false), b = button(label, enabled(member), () => keepPlace(island, `.${name}`, () => action(island, member)));
       b.className = 'demote';
       b.setAttribute('aria-label', `${label}: ${member.name}`);
       row.append(b);
@@ -155,7 +157,7 @@ function territoryContent(island) {
   fill.style.width = Math.min(100, atk / safe * 100) + '%';
   bar.append(fill);
   const mates = fighters().filter(m => m !== crew.members[0]), busy = crew.members.length > fighters().length;
-  const crewList = people(mates, 'Leave', !guarded && canLeaveGuard(), leaveGuard), hasTier = crew.deckhands.count + deckhands.count > 0;
+  const crewList = people(mates, 'Leave', () => !guarded && canLeaveGuard(), leaveGuard), hasTier = crew.deckhands.count + deckhands.count > 0;
   crewList.style.minHeight = crewListHeight + 'px';
   return [
     element('p', '', `This island is yours. It earns ${formatBerry(islandIncome(island))} per minute.`),
@@ -164,7 +166,7 @@ function territoryContent(island) {
     ...(hasTier ? [element('p', '', `Lower tier members on your ship: ${crew.deckhands.count}. On guard, they count ${GUARD_DECKHAND_FACTOR} times.`), moveRow('Leave', crew.deckhands, deckhands, needed)] : []),
     ...(crew.members.length > 1 || crewListHeight ? [element('p', '', busy ? 'Your crew (nobody in training can leave):' : 'Your crew:'), crewList] : []),
     ...(hasTier ? [element('p', '', `Lower tier members on guard: ${deckhands.count} (${deckhands.atk * GUARD_DECKHAND_FACTOR} ATK)`), moveRow('Fetch', deckhands, crew.deckhands, deckhands.count)] : []),
-    ...(members.length ? [element('p', '', 'On guard:'), people(members, 'Fetch', !crewIsFull(), fetchGuard)] : []),
+    ...(members.length ? [element('p', '', 'On guard:'), people(members, 'Fetch', mayBoard, fetchGuard)] : []),
     ...(crew.members.length < 2 && !crew.deckhands.count && !members.length && !deckhands.count ? [element('p', 'label', 'You have nobody to leave here. Your captain always stays on board.')] : []),
   ];
 }
@@ -175,18 +177,18 @@ function territoryRows() {
   if (!islands.length) return [element('p', '', 'None yet. Raise your flag on a free island, or take one from pirates or marines.')];
   return [
     element('p', '', `${islands.length} ${islands.length === 1 ? 'island' : 'islands'}, ${formatBerry(territoryIncome())} per minute`),
-    ...(attacked.length ? [element('p', 'warning', `Under attack: ${attacked.map(i => i.name).join(', ')}. You earn nothing there until you defend ${attacked.length > 1 ? 'them' : 'it'}!`)] : []),
+    ...(attacked.length ? [element('p', 'warning', `Under attack: ${attacked.map(i => i.name).join(', ')}. ${earnsUnderAttack() ? 'They still earn, but defend' : 'You earn nothing there until you defend'} ${attacked.length > 1 ? 'them' : 'it'}!`)] : []),
   ];
 }
 
 // ---------- Ein Meer für immer verlassen ----------
 function territoryWarning() {
   const count = myTerritories().length;
-  return count ? ` You will lose your ${count === 1 ? 'island' : `${count} islands`} here for good. Your guards come with you, and whoever finds no room becomes a lower tier member.` : '';
+  return count ? ` You will lose your ${count === 1 ? 'island' : `${count} islands`} here for good. Your guards come with you, and whoever finds no room becomes a lower tier member.${tuned('territoryWarning', '')}` : '';
 }
 function abandonTerritories() {
   const islands = myTerritories();
-  const guards = islands.flatMap(i => i.own.guards.members).sort((a, b) => fullAtk(b) - fullAtk(a));      // die Stärksten bekommen die freien Plätze
+  const guards = tuned('leavingGuards', islands.flatMap(i => i.own.guards.members)).sort((a, b) => fullAtk(b) - fullAtk(a));      // die Stärksten bekommen die freien Plätze
   for (const { own } of islands) {
     game.crew.deckhands.count += own.guards.deckhands.count;
     game.crew.deckhands.atk += own.guards.deckhands.atk;

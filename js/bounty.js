@@ -25,7 +25,7 @@ function posterView(person, looks) {
   picture.append(portrait(person, looks));
   poster.append(element('div', 'posterWanted', 'WANTED'), picture, element('div', 'posterAlive', 'DEAD OR ALIVE'),
     element('div', 'posterName', person.name), element('div', 'posterBounty', formatBerry(bountyOf(person))), element('div', 'posterMarine', 'MARINE'));
-  return poster;
+  return tuned('poster', poster, person);
 }
 function showPoster(person, looks) {
   releaseKeys();
@@ -98,7 +98,7 @@ function askForHunt(ship) {
     text: `They want the ${formatBerry(bountyOf(game.crew.members[0]))} on your head. Your crew has ${crewAtk()} ATK, theirs has ${atk}. ${chanceText(Math.round(chance * 100))} `
       + `${lootText(ship)}${lossWarning(ship, chance)}`,
     content: threatBox(ship)[0],
-    buttons,
+    buttons: tuned('huntButtons', buttons, ship),
     mustChoose: true,
   });
 }

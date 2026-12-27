@@ -278,6 +278,7 @@ function demoteLoss(member) {
 }
 // Nur Mitglieder, nie den Captain. Haki, Teufelsfrucht, Rolle und die alte ATK sind danach weg.
 function askToDemote(member) {
+  if (tuned('askToDemote', false, member)) return;
   releaseKeys();
   const now = fullAtk(member), then = lowerTierAtk(member);
   ask({
@@ -479,7 +480,7 @@ function serviceTitle(service) {
 
 function renderIslandInfo(island) {
   if (island.enemy) {
-    $('placeInfo').replaceChildren(element('p', 'warning', island.own ? `The ${island.enemy.name} are attacking your island. It earns nothing until you beat them. Your guards (${guardAtk(island)} ATK) fight on your side.` : `${isEmperor(island) ? 'Ruled by one of the four Emperors and' : isMarine(island) ? 'Marine base of' : 'Taken by'} the ${island.enemy.name}. Beat them to use this island.`), ...pirateInfo(island));
+    $('placeInfo').replaceChildren(element('p', 'warning', island.own ? `The ${island.enemy.name} are attacking your island. ${earnsUnderAttack() ? 'It still earns Berry, but beat them to use it' : 'It earns nothing until you beat them'}. Your guards (${guardAtk(island)} ATK) fight on your side.` : `${isEmperor(island) ? 'Ruled by one of the four Emperors and' : isMarine(island) ? 'Marine base of' : 'Taken by'} the ${island.enemy.name}. Beat them to use this island.`), ...pirateInfo(island));
     return;
   }
   settleIsland(island);

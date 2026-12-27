@@ -75,7 +75,7 @@ function copyCanvas(art, className) {
 // Dieselbe Person sieht immer gleich aus
 function portrait({ name, role }, { captain = false, marine = false } = {}) {
   const id = [name, role, captain, marine].join('|');
-  if (!portraitArts.has(id)) portraitArts.set(id, drawPortrait(name, role, captain, marine));
+  if (!portraitArts.has(id)) portraitArts.set(id, tuned('portraitArt', null, name) || drawPortrait(name, role, captain, marine));
   return copyCanvas(portraitArts.get(id), 'portrait');
 }
 

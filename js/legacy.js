@@ -55,7 +55,7 @@ function legacyWeapons(saved) {
   }));
 }
 function legacyStudents(saved) {
-  return [...saved.crew.members.slice(1), ...guardsOf(saved)].sort((a, b) => !!b.role - !!a.role || fullAtk(b) - fullAtk(a)).map(({ name, role = null }) => ({
+  return [...saved.crew.members.slice(1), ...guardsOf(saved)].filter(p => !p.legend).sort((a, b) => !!b.role - !!a.role || fullAtk(b) - fullAtk(a)).map(({ name, role = null }) => ({
     name, detail: role ? ROLES[role].name : 'Fighter', picture: portrait({ name, role }),
     text: `They join you with ${STUDENT_ATK} ATK${role ? ` as your ${ROLES[role].name}` : ''}, but without Haki, Devil Fruit or weapon.`,
     give: g => g.crew.members.push({ name, atk: STUDENT_ATK, role, haki: [], fruit: null }),

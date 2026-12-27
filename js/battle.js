@@ -39,6 +39,7 @@ const isDeadly = place => world[key(place.x, place.y)] !== OCEAN;
 
 const chanceText = percent => `Your chance to win ${percent < 100 ? 'a quick battle ' : ''}is ${percent}%.`;
 function askForBattle(place) {
+  if (tuned('askForBattle', false, place)) return;       // eigene Begegnung statt der üblichen Nachfrage
   releaseKeys();
   const enemy = piratesAt(place), atk = defenseAtk(place), ours = attackAtk(place), chance = battleChance(place);
   ask({
@@ -317,7 +318,7 @@ function battleView(place) {
 
 // Nach einer Niederlage stirbt manchmal ein zufälliges Mitglied, aber nie der Captain (members[0]) und niemand mit einem Doctor in der Crew
 function loseMember() {
-  const mates = fighters().filter(member => member !== game.crew.members[0]);
+  const mates = fighters().filter(member => member !== game.crew.members[0] && !member.legend);
   if (!mates.length || nobodyDies() || Math.random() >= DEATH_CHANCE) return null;
   const dead = pick(mates);
   game.crew.members = game.crew.members.filter(member => member !== dead);
@@ -327,7 +328,7 @@ function loseMember() {
 
 // Ein Doctor rettet die Crew ein Mal vor dem Game Over und stirbt dabei. In den Ozeanen passiert ihm nichts.
 function sacrificeDoctor() {
-  const doctor = game.crew.members.find(member => member.role === 'doctor');
+  const doctors = game.crew.members.filter(member => member.role === 'doctor'), doctor = doctors.find(member => !member.legend) || doctors[0];
   game.crew.members = game.crew.members.filter(member => member !== doctor);
   dropWeapon(doctor);
   return doctor;
@@ -392,7 +393,7 @@ function winBattle(place, view, share = 1) {
   }
   afterDeal();
   view.prepend(element('div', 'battleResult win', 'Win'));
-  if (!marine) view.append(offerList(enemy.faction === 'emperor' ? [] : enemy.crew.filter(member => Math.random() < joinChance(fullAtk(member))), enemy.crew));
+  if (!marine) view.append(offerList(enemy.faction === 'emperor' ? [] : enemy.crew.filter(member => Math.random() < joinChance(fullAtk(member))), enemy.crew, tuned('certainOffer', '', enemy, share)));
   emit('win', { place, enemy, gained, view, marine, defended, strength });
   ask({
     title: `You beat the ${enemy.name}`,
@@ -406,8 +407,9 @@ function winBattle(place, view, share = 1) {
 // Besiegte Piraten, die mitkommen wollen: als richtiges Mitglied (braucht Platz) oder als Lower tier member.
 // Bei voller Crew lässt sich gleich hier jemand degradieren. Bestätigt wird mit einem zweiten Klick,
 // weil eine eigene Rückfrage das Siegfenster ersetzen würde.
+// certain: Text, wenn man sich einen der anderen Besiegten aussuchen darf, der dann sicher mitkommt
 // prisoners: alle Besiegten, sie lassen sich an die Marine ausliefern. Marineleute kommen nie mit und haben diese Liste nicht.
-function offerList(people, prisoners) {
+function offerList(people, prisoners, certain = '') {
   const list = element('div', 'offers');
   const decided = new Map();     // Person -> Ergebnis als Text
   let confirming = null;         // Mitglied, dessen Degradierung noch bestätigt werden muss
@@ -458,11 +460,15 @@ function offerList(people, prisoners) {
     deal.append(button(`Hand over ${rest.length === 1 ? '1 pirate' : `${rest.length} pirates`}: ${formatBerry(reward)}`, true, handOver));
     return [element('p', '', 'The marines pay for everybody who does not join you:'), deal];
   }
+  function chooseBox() {
+    const rest = certain ? prisoners.filter(p => !people.includes(p) && !decided.has(p)) : [];
+    return rest.length ? [element('p', 'fresh', certain), ...rest.map(p => row(p, button('Choose', true, () => { people.push(p); certain = ''; draw(); })))] : [];
+  }
   function draw() {
-    if (!people.length) return list.replaceChildren(element('p', '', 'Nobody wants to join your crew.'), ...handOverBox());
-    list.replaceChildren(element('p', '', 'They want to join your crew:'), ...people.map(offerRow), ...handOverBox());
+    if (!people.length) return list.replaceChildren(element('p', '', 'Nobody wants to join your crew.'), ...chooseBox(), ...handOverBox());
+    list.replaceChildren(element('p', '', 'They want to join your crew:'), ...people.map(offerRow), ...chooseBox(), ...handOverBox());
     if (!crewIsFull() || people.every(p => decided.has(p))) return;
-    list.append(element('p', 'warning', 'Your crew is full. Demote somebody to make room:'), ...game.crew.members.slice(1).map(demoteRow));
+    list.append(element('p', 'warning', 'Your crew is full. Demote somebody to make room:'), ...game.crew.members.slice(1).filter(m => !m.legend).map(demoteRow));
   }
   draw();
   return list;
