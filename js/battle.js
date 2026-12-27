@@ -477,8 +477,8 @@ function offerList(people, prisoners, certain = '', enemy = null, extras = []) {
   const offerRow = person => decided.has(person)
     ? row(person, element('span', 'label', decided.get(person)))
     : withExtra(person,
-      button('Join', !crewIsFull(), () => decide(person, 'Joined your crew', addMember)),
-      button(`Lower tier: ${lowerTierAtk(person)} ATK`, true, () => decide(person, `Joined as a lower tier member.${weaponKept(person)}`, addDeckhand)), ...choiceButtons(person));
+      button(crewIsFull() ? 'Crew member: no place left' : `Crew member: +${fullAtk(person).toLocaleString('en-US')} ATK`, !crewIsFull(), () => decide(person, 'Joined your crew', addMember)),
+      button(`Lower tier: +${lowerTierAtk(person)} ATK`, true, () => decide(person, `Joined as a lower tier member.${weaponKept(person)}`, addDeckhand)), ...choiceButtons(person));
   function otherBox() {
     const rest = others.filter(p => !people.includes(p) && !extraFor(p) && (decided.has(p) || choicesFor(p).length));
     return tuned('otherBox', rest.map(p => row(p, ...(decided.has(p) ? [element('span', 'label', decided.get(p))] : choiceButtons(p)))), rest.filter(p => !decided.has(p)), draw);
@@ -517,9 +517,9 @@ function offerList(people, prisoners, certain = '', enemy = null, extras = []) {
   const extraRows = () => extras.filter(({ person }) => !people.includes(person)).map(({ person }) => decided.has(person) ? offerRow(person) : withExtra(person, ...choiceButtons(person)));
   function draw() {
     if (!people.length) return list.replaceChildren(...(extras.length ? [] : [element('p', '', 'Nobody wants to join your crew.')]), ...extraRows(), ...otherBox(), ...chooseBox(), ...handOverBox());
-    list.replaceChildren(...extraRows(), element('p', '', 'They want to join your crew:'), ...people.map(offerRow), ...otherBox(), ...chooseBox(), ...handOverBox());
+    list.replaceChildren(...extraRows(), element('p', '', people.every(p => decided.has(p)) ? 'They wanted to join your crew:' : 'They want to join your crew. Choose what they become:'), ...(people.every(p => decided.has(p)) ? [] : [tierGuide()]), ...people.map(offerRow), ...otherBox(), ...chooseBox(), ...handOverBox());
     if (!crewIsFull() || people.every(p => decided.has(p))) return;
-    list.append(element('p', 'warning', 'Your crew is full. Demote somebody to make room:'), ...game.crew.members.slice(1).filter(m => !m.legend).map(demoteRow));
+    list.append(element('p', 'warning', 'Your crew is full. You can make room by turning one of your members into a lower tier member:'), ...game.crew.members.slice(1).filter(m => !m.legend).map(demoteRow));
   }
   draw();
   return list;

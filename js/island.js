@@ -39,6 +39,20 @@ function randomFruit() {
 const fullAtk = ({ atk, haki = [], fruit, weapon }) => atk * 2 ** haki.length + (fruit ? FRUITS[fruit].atk : 0) + (weapon ? weapon.atk : 0);
 // ATK als Lower tier member, die Waffe muss vorher abgegeben werden
 const lowerTierAtk = person => deckhandAtk(fullAtk({ ...person, weapon: null }));
+const LOWER_TIER_TEXT = 'Lower tier members are simple helpers. They need no place on your ship, but add only 1 to 3 ATK each and never get stronger.';
+// Erklärt überall, wo jemand mitkommen will, den Unterschied zwischen einem richtigen Mitglied und einem Lower tier member
+function tierGuide() {
+  const guide = element('div', 'tierGuide'), { members } = game.crew, places = currentShip().crew, full = crewIsFull();
+  const card = (className, title, text, place) => {
+    const box = element('div', className);
+    box.append(element('b', '', title), element('p', '', text), element('p', 'tierPlace', place));
+    return box;
+  };
+  guide.append(
+    card(full ? 'tierMember full' : 'tierMember', 'Crew member', 'A real fighter. Brings all their ATK, role and powers, and gets stronger with every win.', full ? `No place left: ${members.length} of ${places} taken` : `Needs a place: ${members.length} of ${places} taken`),
+    card('tierLower', 'Lower tier', 'A simple helper. Adds only 1 to 3 ATK, has no role or powers and stays that way for good.', 'Needs no place, take as many as you like'));
+  return guide;
+}
 function randomRole() {
   return Object.keys(ROLES)[Math.floor(Math.random() / ROLE_CHANCE)] || null;
 }
@@ -285,7 +299,7 @@ function askToDemote(member) {
   const now = fullAtk(member), then = lowerTierAtk(member);
   ask({
     title: `Demote ${member.name}?`,
-    text: `They become a lower tier member: ${then} ATK instead of ${now.toLocaleString('en-US')}. Lower tier members need no room on your ship, but they cannot be promoted again.` + demoteLoss(member),
+    text: `They become a lower tier member: ${then} ATK instead of ${now.toLocaleString('en-US')}. ${LOWER_TIER_TEXT} They cannot be promoted again.` + demoteLoss(member),
     buttons: [{ label: 'Yes, demote', action: () => demote(member) }, { label: 'No, keep them' }],
   });
 }
@@ -313,13 +327,14 @@ function fight(island, person) {
   if (Math.random() < winChance(fullAtk(person))) {
     playSound('winSmall');
     const gain = gainAtk([person]);
-    const full = crewIsFull(), reward = rewardFor(person);      // voll: nur noch als Lower tier member
+    const full = crewIsFull(), reward = rewardFor(person), view = element('div');      // voll: nur noch als Lower tier member
+    view.append(posterView(person), ...(full ? [tierGuide()] : []));
     ask({
       title: `You beat ${person.name}!`,
       text: `Your crew gains ${gain} ATK. Take them with you or hand them over to the marines for their bounty${rewardNote()}?`,
-      content: posterView(person),
+      content: view,
       buttons: [
-        { label: full ? `Lower tier: ${lowerTierAtk(person)} ATK` : 'Join your crew', action: () => {
+        { label: full ? `Lower tier: +${lowerTierAtk(person)} ATK` : 'Join your crew', action: () => {
           const kept = full ? weaponKept(person) : '';
           joinCrew(island, person);
           showToast(`${person.name} joined your crew${full ? ' as a lower tier member' : ''}!${kept}`);
@@ -403,7 +418,7 @@ const SERVICE_CONTENT = {
   people(island) {
     if (!island.people.length) return [element('p', '', 'Nobody is left to hire here.')];
     const rows = island.people.map(person => personRow(island, person));
-    if (crewIsFull()) rows.unshift(element('p', 'warning', 'Your crew is full. People you beat become lower tier members.'));
+    if (crewIsFull()) rows.unshift(element('p', 'warning', `Your crew is full. People you beat can only join as lower tier members. ${LOWER_TIER_TEXT}`));
     return [...tuned('hireNotes', []), ...rows];
   },
   shop(island) {

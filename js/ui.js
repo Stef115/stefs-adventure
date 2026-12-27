@@ -226,6 +226,7 @@ function drawCrew({ crew, berry, shipLevel }) {
   $('territories').replaceChildren(...territoryRows());
   const { count, atk } = crew.deckhands;
   $('deckhands').hidden = !count;
+  $('deckhands').title = LOWER_TIER_TEXT;
   $('deckhands').replaceChildren(element('span', '', `Lower tier members: ${count}`), element('span', '', `${atk.toLocaleString('en-US')} ATK`));
   $('rolesTitle').textContent = `Abilities (${Object.keys(ROLES).filter(hasRole).length} of ${Object.keys(ROLES).length})`;
   const active = Object.keys(ROLES).filter(hasRole);

@@ -272,7 +272,7 @@ function openCastaway() {
   row.append(memberRow(person, false));
   ask({
     title: 'Somebody on a raft',
-    text: `${person.name} waves at you from a tiny raft. ${pick(trap ? CASTAWAY_TRAP : CASTAWAY_HONEST)}${full ? ' Your crew is full, so they would become a lower tier member.' : ''}`,
+    text: `${person.name} waves at you from a tiny raft. ${pick(trap ? CASTAWAY_TRAP : CASTAWAY_HONEST)}${full ? ` Your crew is full, so they would become a lower tier member. ${LOWER_TIER_TEXT}` : ''}`,
     content: row,
     buttons: [{ label: 'Take them aboard', action: () => {
       if (trap) {

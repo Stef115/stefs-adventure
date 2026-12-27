@@ -3,7 +3,7 @@
 A simple 2D open-world sailing game for the browser, inspired by the world of One Piece.
 Name your crew, set sail in one of four oceans and find your way to the Grand Line.
 
-**Current version:** 0.071 ([patch notes](PATCH_NOTES.txt))
+**Current version:** 0.072 ([patch notes](PATCH_NOTES.txt))
 
 ## Play it
 

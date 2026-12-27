@@ -2,6 +2,16 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.072
+-------------
+
+CHANGED
+- When beaten pirates want to join you, the window now explains the choice: a crew member
+  needs a place and brings all their ATK, a lower tier member needs no place but adds
+  only 1 to 3 ATK for good. The buttons show how much ATK each choice brings.
+- Lower tier members are also explained when you demote somebody and when your crew is full.
+
+
 Version 0.071
 -------------
 
