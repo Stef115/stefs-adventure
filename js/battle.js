@@ -105,7 +105,7 @@ function battleScene(place) {
   const kind = waterKind(place.x, place.y) || 'grand', atSea = !!(place.crew || place.art);
   const ship = shipArts.player[game.shipLevel].side;
   // Himmel und Meer passen zur Tageszeit und zum Wetter. Inseln sieht man von oben, deshalb liegt der Horizont dort höher.
-  const mood = isEmperor(place) ? 'dread' : skyMood(), horizon = atSea ? 64 : 24, back = scenery(mood, kind, SCENE_W, SCENE_H, horizon);
+  const mood = isEmperor(place) || place.dread ? 'dread' : skyMood(), horizon = atSea ? 64 : 24, back = scenery(mood, kind, SCENE_W, SCENE_H, horizon);
   const rainy = mood === 'storm' && !calmMotion.matches, dim = { night: 'rgba(12, 20, 66, .3)', storm: 'rgba(24, 32, 44, .2)', dusk: 'rgba(120, 40, 70, .12)' }[mood];
   const foe = place.art || (place.crew ? shipArts[tuned('shipOwner', isMarine(place) ? 'marines' : 'pirates', place)][place.level].side : islandArt(place).land);
   // Kleine Inseln doppelt so groß, große gerade so, dass sie ins Bild passen
@@ -220,6 +220,7 @@ function battleScene(place) {
       const quake = calmMotion.matches ? 0 : shots.reduce((sum, s) => { const age = (t - s.at - SHOT_FLIGHT) / .07; return s.miss || age < 0 || age > 1 ? sum : Math.max(sum, 1 - age); }, 0);
       if (quake) { g.translate(Math.round(Math.sin(t * 900) * 2.4 * quake), Math.round(Math.cos(t * 1130) * 1.8 * quake)); drawScenery(g, back, t * BATTLE_MS, 26); }
 
+      emit('battleBack', g, place, t);
       // Treffer lassen das Ziel kurz wackeln
       const shake = ours => shots.reduce((sum, s) => {
         const age = (t - s.at - SHOT_FLIGHT) / .05;

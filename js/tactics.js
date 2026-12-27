@@ -52,10 +52,12 @@ const EMPEROR_QUIRKS = [
 // effects, news, omen und autos gehören zu den Teufelsfrüchten (js/powers.js)
 // threat: Eigenheit des Gegners aus THREATS (js/threats.js) · broken: für den ganzen Kampf aufgehoben · opened: nur für den nächsten Angriff
 // charges: eigene Runden für den großen Schlag statt CHARGE_ROUNDS
+// start: Stand, mit dem der Kampf beginnt (js/bustercall.js). Steht auch schon ein plan darin, geht es mitten in dieser Runde weiter.
 // gifts: was besondere Leute an Bord im Kampf bewirken, siehe LEGENDS (js/legends.js) und playRound · foeHealth: mit so viel fängt der Gegner an
-function newFight({ ours, theirs, love, charger = null, quirk = {}, observation = false, specials = 0, threat = null, gifts = {}, foeHealth = 100, ...extra }) {
+function newFight({ ours, theirs, love, charger = null, quirk = {}, observation = false, specials = 0, threat = null, gifts = {}, foeHealth = 100, start = null, ...extra }) {
   const fight = { ...extra, effects: [], news: [], gifts, later: null, past: null, rhythm: [], still: false, poison: 0, saved: false, fed: false, us: 100, foe: foeHealth, round: 0, spirit: SPIRIT_START + (gifts.spirit || 0) + (extra.galley || 0), next: 1, used: [], power: (ours / theirs) ** POWER_EXPONENT, love: quirk.love || love, charger, quirk, observation, threat, broken: false, opened: false, edge: FOE_EDGE * (1 + SPECIAL_EDGE * specials) * (1 + giftEdge(gifts)) };
-  planRound(fight);
+  if (start) Object.assign(fight, start);
+  if (!start?.plan) planRound(fight);
   return fight;
 }
 const specialCost = (fight, id) => SPECIALS[id].cost + (fight.threat?.dearer?.includes(id) ? 1 : 0);
@@ -118,6 +120,7 @@ function playRound(fight, move) {
   if (quirk.drain && fight.foe && result === 'lose' && !fight.effects.some(e => e.noHeal)) fight.foe = Math.min(100, fight.foe + quirk.drain);
   const report = { result, move, plan: fight.plan, charging: fight.charging, dealt, taken, healed, notes };
   if (fight.us && fight.foe) planRound(fight);
+  emit('played', fight);
   return { ...report, news: fight.news };
 }
 // Macht die letzte Runde ungeschehen: einmal pro Kampf. Den Plan des Gegners kennt man jetzt.
@@ -225,7 +228,7 @@ function commandBattle(place, picks) {
       const masterful = won && fight.us >= MASTERFUL;
       for (const box of [threat, notes, report, lookout, moves, specials, foot]) box.remove();
       if (masterful) view.append(element('p', 'win masterful', `Masterful victory! Your crew learns ${Math.round((MASTERFUL_GAIN - 1) * 100)}% more.`));
-      emit('commanded', { place, won, health: fight.us, rounds: fight.round, picks, used: fight.used, view });
+      emit('commanded', { place, won, health: fight.us, rounds: fight.round, picks: place.halfway ? [] : picks, used: fight.used, view });
       endBattle(place, won, view, masterful ? MASTERFUL_GAIN : 1);
       // Wer gerade noch einen Zug gedrückt hat, soll das Ergebnis nicht aus Versehen wegklicken
       const buttons = [...$('dialogButtons').children].filter(b => !b.disabled);
@@ -304,7 +307,7 @@ function commandBattle(place, picks) {
   draw();
   playSound('danger');
   if (!place.noRetreat) { game.fighting = enemy.name; unsaved = true; }
-  ask({ title: 'Battle!', content: view, buttons: [], mustChoose: true });
+  ask({ title: place.title || 'Battle!', content: view, buttons: [], mustChoose: true });
   moves.firstChild.focus({ preventScroll: true });
 }
 // Wer die Seite mitten im Kampf schließt, hat sich zurückgezogen. game.fighting ist der Name des Gegners.

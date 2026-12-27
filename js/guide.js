@@ -42,6 +42,10 @@ const TIPS = {
     title: 'A Lord of the Deep', used: g => Object.values(g.lords).some(r => r.met), when: () => game.sightings.some(s => isLordKind(s.kind)),
     text: 'The huge shadow near you is one of seven named Sea Kings. You choose which part of it to break. It keeps the scars, comes back, and its trophy goes onto your ship.', show: () => showGuidePart($('lordsTitle')),
   },
+  buster: {
+    title: 'Marine fortresses', used: g => g.buster.forts.some(f => f.won || f.tries), when: () => busterIsKnown() && crewAtk() >= BUSTER_FORTS[0].least,
+    text: 'Three fortresses stand in the New World. Attack one, and the marines answer with a Buster Call: ten warships at once. Bring your Divisions.', show: () => showGuidePart($('busterTitle')),
+  },
   dreamship: {
     title: 'You can build your own flagship', used: g => !!g.dream, when: () => !dreamButton.hidden,
     text: 'Your Galleon can become the ship of your dreams in three stages, with a name, a figurehead and space for up to five rooms.', show: () => openDream(),
@@ -67,6 +71,7 @@ const GUIDE_SHOWS = {
   dreamship: () => !!game.dream || isTold('dreamship') || game.extraRoom || !!game.newWorldSeen || game.berry >= DREAM_STAGES[0].price / 4,
   legends: () => Object.values(game.legends).some(r => r.met || r.heard),
   lords: () => Object.values(game.lords).some(r => r.met || r.heard),
+  buster: () => busterIsKnown(),
 };
 tune('shows', (shown, id) => shown && (isTold(id) || GUIDE_SHOWS[id]()));
 on('crewWindow', () => {
