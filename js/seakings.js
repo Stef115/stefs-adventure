@@ -297,7 +297,7 @@ const halfHealed = health => Math.max(1, Math.min(100, Math.round((health + 100)
 function trophyCard(id, label) {
   const { trophy: { name, text }, } = LORDS[id], card = element('div', 'trophyCard'), box = element('div');
   box.append(element('div', 'label', label), element('b', '', `${name} ${starText(game.lords[id].stars)}`), element('p', '', text(trophyValue(id))));
-  card.append(shipPicture(), box);
+  card.append(trophyShipPicture(), box);
   return card;
 }
 
@@ -626,7 +626,7 @@ function trophiesFront(p, { x, half, top, bottom, mast }, fromBehind) {
   if (has('last')) trophySkull(p, x, Math.max(4, mast + 5));
 }
 tune('shipLook', look => game && LORD_IDS.some(id => game.lords[id].stars) ? { ...look, extra: trophiesSide, extraFront: trophiesFront } : look);
-function shipPicture() {
+function trophyShipPicture() {
   const c = copyCanvas(shipArts.player[game.shipLevel].side, 'trophyShip');
   return c;
 }
