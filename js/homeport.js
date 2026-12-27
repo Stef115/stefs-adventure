@@ -59,7 +59,7 @@ on('newGame', (g, { legacy }) => {
 });
 saveChecks.push((g, { num, text, list, people, weapon }) => {
   const isName = t => text(t) && t.length > 0 && t.length <= HOME_NAME, { home, homePack, oldHomes, homeHint } = g;
-  const isItem = i => !!i && (i.weapon ? weapon(i.weapon) : Object.hasOwn(FRUITS, i.fruit) && (i.power === undefined || i.power === null || text(i.power)));
+  const isItem = i => !!i && (i.weapon ? weapon(i.weapon) : Object.hasOwn(FRUITS, i.fruit) && (i.power === undefined || i.power === null || (typeof POWERS === 'undefined' ? text(i.power) : Object.hasOwn(POWERS, i.power))));
   if (homeHint !== undefined && !isName(homeHint)) return false;
   if (homePack && !(Object.hasOwn(TOWN, homePack.type) && isTownLevels({ [homePack.type]: homePack.level }))) return false;
   if (!list(oldHomes) || oldHomes.length > OLD_HOMES_MAX || !oldHomes.every(t => !!t && isName(t.name) && text(t.island) && text(t.sea) && Object.hasOwn(GOOD_LANDS, t.kind) && Object.hasOwn(BIOMES, t.land) && isTownLevels(t.buildings))) return false;
@@ -185,6 +185,7 @@ tune('service', (content, service) => {
 });
 
 // ---------- Taverne und Schwarzmarkt ----------
+on('tick', () => { if (!homePanel.hidden) for (const update of homeClocks) update(); });
 on('tick', passed => {
   if (!homeIsOpen()) return;
   const { home } = game, tavern = townLevel('tavern'), market = townLevel('market');
@@ -205,7 +206,6 @@ on('tick', passed => {
     unsaved = true;
     refreshHome();
   }
-  if (!homePanel.hidden) for (const update of homeClocks) update();
 });
 function randomGuest(island, level) {
   const [min, max] = islandAtkRange(island), times = GUEST_ATK[level - 1];
@@ -830,7 +830,7 @@ function drawHome() {
   if (home) checkOffers();
   if (!home || !townLevel(homeView)) homeView = 'town';
   if (homeView === 'tavern') newGuests = false;
-  homeContent.replaceChildren(element('div', 'label', 'Home port'), ...(home ? townView() : foundingView()));
+  homeContent.replaceChildren(homeLine('label', () => `Home port · You have ${formatBerry(game.berry)}`), ...(home ? townView() : foundingView()));
   homeShown = homeState();
   paintHome(performance.now());
   updateHomeButton();
@@ -888,7 +888,7 @@ function buildingCard(type) {
   const stars = element('span', 'levels', '●'.repeat(level) + '○'.repeat(TOWN_LEVELS - level));
   stars.setAttribute('aria-label', `Level ${level} of ${TOWN_LEVELS}`);
   head.append(icon(type), element('b', 'personName', name), stars);
-  card.append(head, element('p', '', level ? effect(level) + (type === 'forge' ? ` Now: +${forgedAtk()} ATK.` : '') : effect(1)));
+  card.append(head, element('p', '', level ? effect(level) + (type === 'forge' && forgedAtk() ? ` Now: +${forgedAtk()} ATK.` : '') : effect(1)));
   if (home.carried === type) card.append(element('p', 'label', 'Brought along: needs no plot and no goods.'));
   if (level === TOWN_LEVELS) { card.append(element('p', 'win', 'Highest level')); return card; }
   const goods = nextGoods(type), stock = goodsStock(good);
