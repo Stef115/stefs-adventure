@@ -1,6 +1,6 @@
 // ---------- Legenden: 15 feste Persönlichkeiten mit eigenem Gesicht, Steckbrief und einer Fähigkeit, die sonst niemand hat ----------
 // game.legends[id] = { state, met, heard, beaten, back, person, at?, friend?, lostAtk?, seen? }
-//   state: 'away' gerade nirgends · 'here' irgendwo in diesem Meer zu treffen · 'crew' an Bord oder in einer Division · 'dead' für immer verloren
+//   state: 'away' gerade nirgends · 'here' irgendwo in diesem Meer zu treffen · 'crew' an Bord, in einer Division oder in der eigenen Stadt · 'dead' für immer verloren
 //   back: Spielzeit in ms, bis sie wieder auftauchen darf · person: solange sie nicht zur Crew gehört, trägt legend = id
 //   at: ihre Insel [x, y]. Captains stehen stattdessen als ship.legend = id in game.ships, Treibende als Sichtung 'legend_<id>' in game.sightings.
 //   friend: war schon einmal an Bord und kommt ohne Bedingung zurück · seen: in diesem Auftritt schon angesprochen
@@ -68,7 +68,7 @@ const LEGEND_SPOTS = {
 
 // ---------- Spielstand ----------
 const newLegendPerson = id => { const { name, atk, role = null, haki = [], fruit = null, weapon } = LEGENDS[id]; return { name, atk, role, haki: [...haki], fruit, ...(weapon && { weapon: { ...weapon } }), legend: id }; };
-const crewAndDivisions = g => [...g.crew.members, ...divisionPeople(g)];
+const crewAndDivisions = ownPeople;
 on('game', g => {
   g.legends ??= {};
   g.legendSea ??= null;
@@ -253,7 +253,7 @@ function meetLegend(id) {
   ask({
     title: first ? `You have met a legend!` : `${LEGENDS[id].name}, ${LEGENDS[id].title}`, content: view, mustChoose: true,
     text: { ship: 'A ship under a golden flag blocks your way.', raft: 'Somebody on a raft waves at you as if you were late.', ghost: 'A pale ship drifts out of the fog. Its captain is very much alive.', prisoner: 'You open the last cell on the marine ship.' }[r.friend || !first ? '' : place] || (ready ? `"I was hoping you would come."` : ''),
-    buttons: [...(ready && !problem ? [join] : []), ...(ready && problem && legendsAboard() < LEGENDS_ABOARD && game.crew.members.length > 1 ? [{ label: 'Make room', action: () => makeRoom(id) }] : []), ...(duel && can ? fightButtons(foe, 'Fight') : []), leave],
+    buttons: [...(ready && !problem ? [join] : []), ...(ready && problem && legendsAboard() < LEGENDS_ABOARD && game.crew.members.length > 1 ? [{ label: 'Make room', action: () => makeRoom(id) }] : []), ...(ready ? tuned('legendButtons', [], id) : []), ...(duel && can ? fightButtons(foe, 'Fight') : []), leave],
   });
 }
 function legendPoster(id) {
@@ -283,7 +283,8 @@ function makeRoom(id) {
   }));
   ask({ title: `Make room for ${LEGENDS[id].name}`, content: list, mustChoose: true, buttons: [{ label: 'Back', action: () => meetLegend(id) }] });
 }
-function takeAboard(id) {
+// welcome: wohin sie geht, normalerweise an Bord
+function takeAboard(id, welcome = person => game.crew.members.push(person)) {
   const r = game.legends[id], { person } = r, { maps, potions } = r.friend ? {} : LEGENDS[id].joins;
   if (maps) game.maps.shift();
   if (potions) game.potions -= potions;
@@ -291,7 +292,7 @@ function takeAboard(id) {
   Object.assign(r, { state: 'crew', friend: true });
   delete r.person;
   delete r.lostAtk;
-  game.crew.members.push(person);
+  welcome(person);
   emit('legend', { person, what: 'joined' });
   afterDeal();
 }
@@ -572,7 +573,10 @@ on('crewWindow', () => {
 const LEGEND_SEA_NAMES = ['The four oceans', 'Grand Line', 'New World'];
 function legendState(id) {
   const r = game.legends[id], { she } = LEGENDS[id];
-  if (r.state === 'crew') return legendAboard(id) ? 'In your crew' : `Serves in your ${divisionName(game.divisions.find(d => d.members.some(m => m.legend === id)))}`;
+  if (r.state === 'crew') {
+    const division = game.divisions.find(d => d.members.some(m => m.legend === id));
+    return legendAboard(id) ? 'In your crew' : division ? `Serves in your ${divisionName(division)}` : tuned('legendState', '', id);
+  }
   if (r.state === 'dead') return she ? 'Gave her life for you' : 'Gave his life for you';
   if (!r.met) return r.state === 'here' && r.heard ? `Seen ${legendPlace(id)}` : LEGENDS[id].hint;
   if (r.state === 'here') return `Now ${legendPlace(id)}`;

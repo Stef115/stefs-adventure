@@ -411,7 +411,7 @@ function winBattle(place, view, share = 1) {
   }
   afterDeal();
   view.prepend(element('div', 'battleResult win', 'Win'));
-  if (!marine) view.append(offerList(tuned('joiners', enemy.faction === 'emperor' ? [] : enemy.crew.filter(member => Math.random() < tuned('joinChance', joinChance(fullAtk(member)))), enemy), enemy.crew, tuned('certainOffer', '', enemy, share)));
+  if (!marine) view.append(offerList(tuned('joiners', enemy.faction === 'emperor' ? [] : enemy.crew.filter(member => Math.random() < tuned('joinChance', joinChance(fullAtk(member)))), enemy), enemy.crew, tuned('certainOffer', '', enemy, share), enemy));
   emit('win', { place, enemy, gained, view, marine, defended, strength });
   ask({
     title: `You beat the ${enemy.name}`,
@@ -427,10 +427,21 @@ function winBattle(place, view, share = 1) {
 // weil eine eigene Rückfrage das Siegfenster ersetzen würde.
 // certain: Text, wenn man sich einen der anderen Besiegten aussuchen darf, der dann sicher mitkommt
 // prisoners: alle Besiegten, sie lassen sich an die Marine ausliefern. Marineleute kommen nie mit und haben diese Liste nicht.
-function offerList(people, prisoners, certain = '') {
+// enemy: die besiegte Bande. Andere Dateien können über tune('otherChoices') für manche davon mehr anbieten: [{ label, result, add(person) }],
+// auch für jemanden, der nicht mitkommen will. Mit atOnce passiert es sofort und ohne Klick.
+function offerList(people, prisoners, certain = '', enemy = null) {
   const list = element('div', 'offers');
   const decided = new Map();     // Person -> Ergebnis als Text
   let confirming = null;         // Mitglied, dessen Degradierung noch bestätigt werden muss
+  const choicesFor = person => enemy ? tuned('otherChoices', [], person, enemy, people.includes(person)) : [];
+  for (const person of prisoners) {
+    const choice = choicesFor(person).find(({ atOnce }) => atOnce);
+    if (!choice) continue;
+    decided.set(person, choice.result);
+    choice.add(person);
+    afterDeal();
+  }
+  const others = prisoners.filter(p => !people.includes(p) && (decided.has(p) || choicesFor(p).length));
   function decide(person, result, add) {
     decided.set(person, result);
     confirming = null;
@@ -446,11 +457,16 @@ function offerList(people, prisoners, certain = '') {
     box.append(head, deal);
     return box;
   }
+  const choiceButtons = person => choicesFor(person).map(({ label, result, add }) => button(label, true, () => decide(person, result, add)));
   const offerRow = person => decided.has(person)
     ? row(person, element('span', 'label', decided.get(person)))
     : row(person,
       button('Join', !crewIsFull(), () => decide(person, 'Joined your crew', addMember)),
-      button(`Lower tier: ${lowerTierAtk(person)} ATK`, true, () => decide(person, `Joined as a lower tier member.${weaponKept(person)}`, addDeckhand)));
+      button(`Lower tier: ${lowerTierAtk(person)} ATK`, true, () => decide(person, `Joined as a lower tier member.${weaponKept(person)}`, addDeckhand)), ...choiceButtons(person));
+  function otherBox() {
+    const rest = others.filter(p => !people.includes(p) && (decided.has(p) || choicesFor(p).length));
+    return tuned('otherBox', rest.map(p => row(p, ...(decided.has(p) ? [element('span', 'label', decided.get(p))] : choiceButtons(p)))), rest.filter(p => !decided.has(p)), draw);
+  }
   function demoteRow(member) {
     const now = fullAtk(member), then = lowerTierAtk(member), sure = confirming === member;
     const box = row(member, button(sure ? 'Really?' : `Demote: ${now.toLocaleString('en-US')} to ${then} ATK`, true, () => {
@@ -483,8 +499,8 @@ function offerList(people, prisoners, certain = '') {
     return rest.length ? [element('p', 'fresh', certain), ...rest.map(p => row(p, button('Choose', true, () => { people.push(p); certain = ''; draw(); })))] : [];
   }
   function draw() {
-    if (!people.length) return list.replaceChildren(element('p', '', 'Nobody wants to join your crew.'), ...chooseBox(), ...handOverBox());
-    list.replaceChildren(element('p', '', 'They want to join your crew:'), ...people.map(offerRow), ...chooseBox(), ...handOverBox());
+    if (!people.length) return list.replaceChildren(element('p', '', 'Nobody wants to join your crew.'), ...otherBox(), ...chooseBox(), ...handOverBox());
+    list.replaceChildren(element('p', '', 'They want to join your crew:'), ...people.map(offerRow), ...otherBox(), ...chooseBox(), ...handOverBox());
     if (!crewIsFull() || people.every(p => decided.has(p))) return;
     list.append(element('p', 'warning', 'Your crew is full. Demote somebody to make room:'), ...game.crew.members.slice(1).filter(m => !m.legend).map(demoteRow));
   }

@@ -18,7 +18,7 @@ function weaponCap({ ship: { x, y } }) {
   if (sea === OCEAN || sea === PASS) return HEIR_WEAPON_CAPS.ocean;
   return sea === GRAND && seaAt(x) === 1 ? HEIR_WEAPON_CAPS.newWorld : HEIR_WEAPON_CAPS.grand;
 }
-const allWeapons = g => [...(g.inventory || []), ...g.crew.members, ...divisionPeople(g)].map(owner => owner.weapon).filter(Boolean);
+const allWeapons = g => [...(g.inventory || []), ...ownPeople(g)].map(owner => owner.weapon).filter(Boolean);
 // Passt die Erbstücke an das aktuelle Meer an und gibt die geänderten zurück
 function wakeHeirlooms(g) {
   const cap = weaponCap(g), changed = allWeapons(g).filter(w => w.full !== undefined && (w.unforged ?? w.atk) !== Math.min(w.full, cap));
@@ -54,7 +54,7 @@ function legacyWeapons(saved) {
   }));
 }
 function legacyStudents(saved) {
-  return [...saved.crew.members.slice(1), ...divisionPeople(saved)].filter(p => !p.legend).sort((a, b) => !!b.role - !!a.role || fullAtk(b) - fullAtk(a)).map(({ name, role = null }) => ({
+  return tuned('students', [...saved.crew.members.slice(1), ...divisionPeople(saved)], saved).filter(p => !p.legend).sort((a, b) => !!b.role - !!a.role || fullAtk(b) - fullAtk(a)).map(({ name, role = null }) => ({
     name, detail: role ? ROLES[role].name : 'Fighter', picture: portrait({ name, role }),
     text: `They join you with ${STUDENT_ATK} ATK${role ? ` as your ${ROLES[role].name}` : ''}, but without Haki, Devil Fruit or weapon.`,
     give: g => g.crew.members.push({ name, atk: STUDENT_ATK, role, haki: [], fruit: null }),

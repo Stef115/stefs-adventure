@@ -13,7 +13,8 @@ const MASTERY_STRENGTH = .5;         // ... gegen mindestens so starke Gegner im
 const masteryGoal = ({ power }) => MASTERY_WINS[POWERS[power].rarity - 1];
 const powerItems = g => (g.inventory || []).filter(item => item.fruit);
 // Bis 0.054 standen Wachen auf den Inseln, js/divisions.js zieht sie erst danach um
-const ownPeople = g => [...g.crew.members, ...divisionPeople(g), ...g.islands.flatMap(i => i.own?.guards?.members || [])];
+// Alle, die zu einem gehören. Wer woanders dient oder wohnt, kommt über tune('ownPeople') dazu, zum Beispiel in der eigenen Stadt (js/ashore.js)
+const ownPeople = g => tuned('ownPeople', [...g.crew.members, ...divisionPeople(g), ...g.islands.flatMap(i => i.own?.guards?.members || [])], g);
 const strangers = place => [...(place.crew || []), ...(place.enemy?.crew || []), ...(place.people || [])];
 // Die vier Ozeane liegen nebeneinander, danach geht es nur vorwärts: Grand Line, New World
 const seaLevel = ({ x, y }) => world[key(x, y)] === OCEAN ? 0 : 1 + seaAt(x);
@@ -135,7 +136,7 @@ tune('threatBox', (boxes, place) => {
 });
 on('win', ({ enemy, view }) => {
   const [captain] = enemy.crew;
-  if (captain.power) view.append(element('p', '', `${captain.name} carries the ${POWERS[captain.power].name} Fruit. Without ${captain.name} in your crew, it turns up in a shop sooner or later.`));
+  if (captain.power) view.append(element('p', '', `${captain.name} carries the ${POWERS[captain.power].name} Fruit. Without ${captain.name} in your crew${game.home ? ' or your town' : ''}, it turns up in a shop sooner or later.`));
 });
 
 // ---------- Anzeige im Kampf und bei der Auswahl ----------
@@ -185,18 +186,19 @@ on('idle', () => {
 const powerBox = element('details', 'powers');
 $('rooms').after(powerBox);
 on('crewWindow', () => {
-  const carriers = [...game.crew.members, ...divisionPeople(game)].filter(m => m.power);
+  const carriers = ownPeople(game).filter(m => m.power), whereOf = m => game.crew.members.includes(m) ? '' : divisionPeople(game).includes(m) ? ' (Division)' : ' (in your town)';
   powerBox.hidden = !carriers.length;
   powerBox.replaceChildren(element('summary', '', `Unique Devil Fruits (${carriers.length})`), ...carriers.map(member => {
     const row = element('div', 'power'), text = element('div'), bar = element('div', 'trainingBar'), fill = element('div'), done = member.mastery || 0;
-    text.append(element('b', '', fruitName(member)), ` of ${member.name}${game.crew.members.includes(member) ? '' : ' (Division)'}`, ...powerLines(member));
+    text.append(element('b', '', fruitName(member)), ` of ${member.name}${whereOf(member)}`, ...powerLines(member));
     fill.style.width = done / masteryGoal(member) * 100 + '%';
     bar.append(fill);
     text.append(...(member.awake ? [element('p', 'win', 'Awakened')] : [element('p', 'label', `Awakening ${done} of ${masteryGoal(member)}`), bar]));
     row.append(fruitIcon(member.fruit, 30, member.power), text);
     return row;
   }), ...(carriers.some(m => !m.awake) ? [element('p', 'label', `To awaken a fruit, win fights round by round in which you use its move, against at least ${MASTERY_STRENGTH * 100}% of your ATK.`)] : []),
-  ...(carriers.some(m => !game.crew.members.includes(m)) ? [element('p', 'label', 'In a Division, only the Snail Fruit works outside of fights.')] : []));
+  ...(carriers.some(m => divisionPeople(game).includes(m)) ? [element('p', 'label', 'In a Division, only the Snail Fruit works outside of fights.')] : []),
+  ...(carriers.some(m => whereOf(m) === ' (in your town)') ? [element('p', 'label', 'In your town, a fruit rests.')] : []));
 });
 
 // ---------- Wirkungen außerhalb des Kampfs ----------

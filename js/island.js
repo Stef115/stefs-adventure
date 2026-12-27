@@ -135,7 +135,7 @@ function nextShip(island) {
   return next?.notInOceans && islandArea(island) === 'ocean' ? undefined : next;
 }
 const sumAtk = members => members.reduce((sum, member) => sum + fullAtk(member), 0);
-const hasRole = role => game.crew.members.some(member => member.role === role);
+const hasRole = role => tuned('hasRole', game.crew.members.some(member => member.role === role), role);
 // Wer gerade mitkämpft: alle, außer ein Raum auf dem Schiff beschäftigt sie (js/rooms.js). Rollen wirken trotzdem weiter.
 const fighters = () => tuned('fighters', game.crew.members);
 // Der Cook stärkt alle anderen, aber nicht sich selbst
