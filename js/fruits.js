@@ -34,15 +34,21 @@ function buyFruit(island) {
   showCrew(game);
 }
 
-// Inventar im Crew-Fenster; bisher gibt es nur unbekannte Früchte
+// Inventar im Crew-Fenster: 'fruit' ist eine unbekannte Frucht, { weapon } eine Waffe (js/weapons.js)
 function inventoryRows() {
-  if (!game.inventory.length) return [element('p', '', 'Empty')];
-  return game.inventory.map((item, n) => {
-    const row = button('', true, () => askWhoEats(n));
+  const reds = redsRead() || game.newWorldSeen ? [element('p', '', `Red Poneglyphs read: ${redsRead()} of ${RED_PONEGLYPHS}`)] : [];
+  if (game.potions) reds.push(element('p', '', `Potions for your Doctor: ${game.potions} of ${POTIONS_MAX}`));
+  if (!game.inventory.length) return reds.length ? reds : [element('p', '', 'Empty')];
+  return reds.concat(game.inventory.map((item, n) => {
+    const row = button('', true, () => item.weapon ? askWhoGets(n) : askWhoEats(n));
     row.className = 'item';
+    if (item.weapon) {
+      row.append(weaponTag(item.weapon), element('span', 'atk', `+${item.weapon.atk} ATK`));
+      return row;
+    }
     row.append(fruitIcon(), element('span', '', UNKNOWN_FRUIT));
     return row;
-  });
+  }));
 }
 
 function askWhoEats(n) {

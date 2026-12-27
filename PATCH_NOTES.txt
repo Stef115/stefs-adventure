@@ -2,6 +2,72 @@ STEFS ADVENTURE - PATCH NOTES
 =============================
 
 
+Version 0.04
+------------
+
+NEW
+- A whole new look: moving water, islands with beaches, forests, snow, deserts and
+  villages, cliffs along the Red Line, better ships and new windows and menus.
+- Your ship now looks different when you sail up, down or sideways, and it leaves
+  a trail of foam behind it.
+- Everybody has their own face, and special roles wear a matching hat.
+- Battles now show both sides firing their cannons.
+- Free New World: there are no routes in the New World anymore. Sail wherever you
+  like and take the islands one by one.
+- Red Poneglyphs: four of them are hidden in the New World, and only an
+  Archaeologist can read them. Read all four to find the great treasure.
+- Roles: some people are an Archaeologist, Shipwright, Doctor or Cook, and each
+  role helps your whole crew. Click your ship to see which ones you have.
+  A Doctor can even save you from a game over once, but does not survive it.
+- Marines: some ships now belong to the marines and have light blue sails. Blue
+  islands are marine bases that you can capture. Marine ships carry no money, and
+  marines never join your crew.
+- Wildlife: every island has wild animals with a level. Fight them as often as
+  you like to train your crew. The Grand Line and the New World have much
+  stronger ones. If you lose, you have to become stronger before you try again.
+- The four Emperors: they rule the four islands with the red Poneglyphs and are by far
+  the strongest pirates in the New World. Look for the purple islands.
+- Your own territories: raise your flag on any free island, or take one from pirates
+  or marines, and it earns Berry. Islands you fought for earn twice as much. Leave
+  crew members or lower tier members there as guards. Badly guarded islands may be
+  attacked and earn nothing until you defend them.
+- Weapons: buy them in shops and give them to your crew. Some people already carry
+  one. If you demote them, you keep their weapon and can give it to somebody else.
+- Potions: with a Doctor and 10 potions, everybody survives a deadly defeat.
+- Game over: if you lose a battle against pirates or marines on the Grand Line or in
+  the New World, your adventure ends and you cannot play that save anymore. Train
+  in the oceans before you go!
+- Wanted posters: everybody has a bounty now, and strong people have a higher one.
+  Click the small poster next to a name to see it. Win a fight to become stronger,
+  and your captain gets a poster, too.
+- Bounty hunting: hand over the people you beat to the marines and get paid. You
+  decide after every fight.
+- Marine hunts: once you are wanted, marine ships may attack you while you sail.
+  Fight them, or escape and lose some of your Berry.
+- Running into an enemy now has its own sound, and marine hunts start with a screen
+  effect.
+- New arrivals: every few minutes, a new ship may appear in your sea, and new people
+  may arrive on islands you have visited. Look for the exclamation mark on the flag!
+- Finished islands: the white flag turns green once there is nothing left to do on
+  an island. The minimap shows it, too. Poneglyphs do not count yet.
+- Look around: click the minimap and drag the map to explore it without sailing
+  there. Press Escape or start sailing to go back to your ship.
+- After a won battle, you can demote somebody right away to make room for pirates
+  who want to join, or take them on as lower tier members.
+- Cleared oceans: a message tells you when you have finished every island in an
+  ocean.
+
+CHANGED
+- Sailing sounds different: a soft rush of water while your ship is moving.
+- If your crew is at least twice as strong as your opponent, you cannot lose.
+- Pirates and marines hold every island in the New World, except for those you
+  have already visited.
+- People on islands who beat you will fight you again once your crew has become
+  stronger.
+- Shipyards in the oceans no longer sell the Galleon. You can only get it on the
+  Grand Line and in the New World.
+
+
 Version 0.03
 ------------
 

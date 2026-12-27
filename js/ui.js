@@ -10,11 +10,11 @@ function showMessage(text) {
 
 // Kurzes Pop-up oben, verschwindet von selbst
 let toastTimer;
-function showToast(text) {
+function showToast(text, ms = 3500) {
   $('toast').textContent = text;
   $('toast').hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3500);
+  toastTimer = setTimeout(() => { $('toast').hidden = true; }, ms);
 }
 
 // ---------- Rückfragen ----------
@@ -42,7 +42,8 @@ function ask({ title, text = '', content, buttons, mustChoose = false }) {
   }));
   if (!$('dialog').open) $('dialog').showModal();
   const first = $('dialogButtons').querySelector('button');
-  if (first) first.focus();
+  if (first) first.focus({ preventScroll: true });
+  $('dialog').scrollTop = 0;      // langer Inhalt soll oben anfangen
 }
 $('dialog').onclose = () => {
   if (mustAnswer() && !$('dialog').open) $('dialog').showModal();
@@ -53,7 +54,8 @@ let shownPlace = null;
 // Links: Insel oder fremdes Schiff (nur Schiffe haben eine crew)
 function showPlace(place) {
   shownPlace = place;
-  $('placeLabel').textContent = place.crew ? 'Pirate ship' : place.enemy ? 'Occupied island' : 'Island';
+  $('placeLabel').textContent = place.crew ? (isMarine(place) ? 'Marine ship' : 'Pirate ship')
+    : place.own && place.enemy ? 'Your island, under attack' : place.own ? 'Your island' : isEmperor(place) ? 'Territory of an Emperor' : place.enemy ? (isMarine(place) ? 'Marine base' : 'Occupied island') : 'Island';
   $('placeName').textContent = place.name;
   if (place.crew) renderShipInfo(place);
   else renderIslandInfo(place);
@@ -64,23 +66,31 @@ function hidePlace() {
   $('placePanel').hidden = true;
 }
 
-const STICKMAN = `<svg width="22" height="30" viewBox="0 0 22 30" fill="none" stroke="#fff" stroke-width="2"
-  stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="6" r="4"/><path d="M11 10v10M4 14h14M11 20l-5 8M11 20l5 8"/></svg>`;
 const formatBerry = berry => berry.toLocaleString('en-US') + ' Berry';
 // Geld und Gesamt-ATK einer Crew, für die eigene und für fremde
-function crewStats(berry, atk) {
+function crewStats(berry, atk, bounty) {
   const row = element('div', 'stats');
   for (const [label, value, style] of [['Money', formatBerry(berry), 'berry'], ['Total ATK', atk, '']]) {
     const cell = element('div');
     cell.append(element('div', 'label', label), element('b', style, value));
     row.append(cell);
   }
-  return [row];
+  return bounty ? [row, element('p', 'bounty', `Total bounty: ${formatBerry(bounty)}`)] : [row];
 }
-// Name, darunter Teufelsfrucht und Haki; rechts die ATK mit beidem, darunter die Rechnung
-function personName({ name, haki = [], fruit }) {
+// Rolle, z. B. "Cook"; beim Captain steht seine besondere Rolle dahinter, falls er eine hat
+function roleTag(role, isCaptain) {
+  const names = [isCaptain && 'Captain', role ? ROLES[role].name : !isCaptain && 'Fighter'].filter(Boolean);
+  const tag = element('div', role ? 'role special' : 'role', names.join(', '));
+  if (role) tag.title = `${ROLES[role].name}: ${ROLES[role].ability}`;
+  return tag;
+}
+// Name, darunter Rolle, Kopfgeld, Teufelsfrucht und Haki; rechts die ATK mit beidem, darunter die Rechnung
+function personName(person, isCaptain = false, marine = false) {
+  const { name, role, haki = [], fruit, weapon } = person;
   const cell = element('div', 'personName', name);
-  if (haki.length || fruit) {
+  cell.append(roleTag(role, isCaptain));
+  if (!marine) cell.append(bountyTag(person));
+  if (haki.length || fruit || weapon) {
     const tags = element('div', 'hakis');
     tags.append(...haki.map(type => {
       const tag = element('span', 'haki ' + type, HAKI_NAMES[type]);
@@ -93,35 +103,55 @@ function personName({ name, haki = [], fruit }) {
       tag.append(fruitIcon(fruit, 20), FRUITS[fruit].name);
       tags.prepend(tag);
     }
+    if (weapon) tags.append(weaponTag(weapon));
     cell.append(tags);
   }
   return cell;
 }
 function personAtk(person) {
   const cell = element('div', 'atk', `${fullAtk(person)} ATK`);
-  const { atk, haki = [], fruit } = person;
-  const sum = atk + (haki.length ? ` × ${2 ** haki.length}` : '') + (fruit ? ` + ${FRUITS[fruit].atk}` : '');
-  if (haki.length || fruit) cell.append(element('div', 'atkSum', sum));
+  const { atk, haki = [], fruit, weapon } = person;
+  const sum = atk + (haki.length ? ` × ${2 ** haki.length}` : '') + (fruit ? ` + ${FRUITS[fruit].atk}` : '') + (weapon ? ` + ${weapon.atk}` : '');
+  if (haki.length || fruit || weapon) cell.append(element('div', 'atkSum', sum));
   return cell;
 }
-function memberRow(member, isCaptain) {
+function memberRow(member, isCaptain, marine = false) {
   const li = element('li');
-  li.innerHTML = STICKMAN;
-  li.append(personName(member));
-  if (isCaptain) li.append(element('span', 'role', 'Captain'));
+  li.append(posterButton(member, { captain: isCaptain, marine }));
+  li.append(personName(member, isCaptain, marine));
   li.append(personAtk(member));
   return li;
 }
+// Fortschritt bis zur nächsten ATK, auf dem Schiff und beim Wildlife derselbe
+function trainingBar() {
+  const progress = game.training || 0;
+  const box = element('div', 'training'), bar = element('div', 'trainingBar'), fill = element('div');
+  fill.style.width = progress * 100 + '%';
+  bar.append(fill);
+  box.append(element('span', 'label', `Next ATK: ${Math.floor(progress * 100)}%`), bar);
+  return box;
+}
 function showCrew({ crew, berry, shipLevel }) {
   $('crewTitle').textContent = crew.name;
-  $('crewStats').replaceChildren(...crewStats(berry, crewAtk()));
+  $('crewStats').replaceChildren(...crewStats(berry, crewAtk(), sumBounty(crew.members)));
   $('inventory').replaceChildren(...inventoryRows());
+  $('territories').replaceChildren(...territoryRows());
   const { count, atk } = crew.deckhands;
   $('deckhands').hidden = !count;
   $('deckhands').replaceChildren(element('span', '', `Lower tier members: ${count}`), element('span', '', `${atk} ATK`));
+  const active = Object.keys(ROLES).filter(hasRole);
+  $('crewRoles').replaceChildren(...(active.length ? active.map(role =>
+    element('p', '', `${ROLES[role].name}: ${ROLES[role].ability}${role === 'cook' ? ` (+${cookBonus()} ATK)` : ''}`))
+    : [element('p', '', 'None yet. Look for a Cook, Doctor, Shipwright or Archaeologist.')]));
   $('crewRoom').textContent = `Members: ${crew.members.length} of ${SHIPS[shipLevel].crew} (${SHIPS[shipLevel].name})`;
   $('crewMembers').replaceChildren(...crew.members.map((member, n) => {
     const row = memberRow(member, n === 0);      // members[0] ist der Main Character
+    const weapon = row.querySelector('.weapon');
+    if (weapon) {
+      const off = button('X', true, () => takeOffWeapon(member));
+      off.setAttribute('aria-label', off.title = `Put ${member.weapon.name} back into your inventory`);
+      weapon.append(off);
+    }
     if (n > 0) {
       const demoteButton = button('Demote', true, () => askToDemote(member));
       demoteButton.className = 'demote';
@@ -171,6 +201,10 @@ function renderSlots() {
       const when = new Date(saved.savedAt).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' });
       info.textContent = `${saved.crew.members[0].name} · ${regionName(saved.ship.x, saved.ship.y)} · ${when}`;
       open.onclick = () => startGame(slot, saved);
+      if (saved.over) {
+        info.textContent = `Game over: beaten by the ${saved.over}`;
+        open.disabled = true;
+      }
     } else if (status === 'empty') {
       title.textContent = `Save slot ${slot}`;
       info.textContent = 'Empty: start a new game';

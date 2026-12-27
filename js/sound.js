@@ -70,14 +70,40 @@ function pluck(start, note, length, volume) {
 }
 const thump = (start, volume) => tone(soundBus, start, { freq: 105, to: 60, length: .22, volume, type: 'sine', attack: .01 });
 
+// Gegner in Sicht: warme, gedämpfte Bläser. Jeder Lauf ist ein gebrochener Mollakkord, der nächste liegt höher,
+// am Ende steht ein kräftiger Schlussakkord mit Pauke.
+function brass(t, notes, length, volume) {
+  const filter = audio.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(1500, t);
+  filter.frequency.exponentialRampToValueAtTime(420, t + length);
+  filter.connect(soundBus);
+  for (const note of notes) {
+    tone(filter, t, { freq: noteFreq(note), length, volume, type: 'sawtooth', attack: .018 });
+    tone(soundBus, t, { freq: noteFreq(note), length, volume: volume * .7, attack: .018 });
+  }
+}
+function encounterSound(t, runs, step) {
+  runs.forEach((root, r) => {
+    const start = t + r * step * 4;
+    thump(start, .12);
+    [0, 3, 7, 12].forEach((note, n) => brass(start + n * step, [root + note], step * 1.7, .04));
+  });
+  const end = t + runs.length * step * 4, root = runs[runs.length - 1];
+  thump(end, .2);
+  thump(end + step * 1.5, .12);
+  brass(end, [root - 12, root - 5, root, root + 3], .95, .034);
+}
+
 const SOUNDS = {
   click: t => tone(soundBus, t, { freq: 620, to: 430, length: .06, volume: .05, type: 'sine' }),
-  water: t => noise(t, { freq: 380 + Math.random() * 240, length: .34, volume: .13, attack: .1 }),
   land(t) {
     noise(t, { freq: 260, length: .18, volume: .16 });
     melody(t + .05, [67, 72], .11, { length: .4, volume: .08 });
   },
   danger: t => melody(t, [50, 51], .16, { length: .45, volume: .11 }),
+  encounter: t => encounterSound(t, [50], .075),               // selbst in Gegner hineingefahren: kurz
+  hunt: t => encounterSound(t, [50, 53, 57], .062),            // die Marine greift an: steigert sich über drei Läufe
   coin: t => melody(t, [83, 88], .07, { length: .22, volume: .05, type: 'sine' }),
   battle(t) {
     for (const beat of [0, .18, .36, .45, .54]) {
@@ -112,14 +138,54 @@ function playSound(name) {
   if (audio && audio.state === 'running' && audioOn.sound) SOUNDS[name](audio.currentTime);
 }
 
-// Wasser nicht bei jedem Tile, sonst rattert es beim Fahren
-const WATER_EVERY_MS = 260;
-let waterAt = 0;
+// ---------- Segeln: leises, gleichmäßiges Rauschen am Rumpf, das beim Losfahren an- und beim Anhalten abschwillt ----------
+const SAIL_VOLUME = .075;
+let sailing = null;                  // { gain, splashAt, creakAt }, entsteht bei der ersten Fahrt
+function startSailing() {
+  // 6 Sekunden dumpfes Rauschen; das Ende wird in den Anfang geblendet, damit man die Schleife nicht hört
+  const rate = audio.sampleRate, length = rate * 6, fade = rate;
+  const buffer = audio.createBuffer(1, length, rate), data = buffer.getChannelData(0), raw = new Float32Array(length + fade);
+  let last = 0, peak = 0;
+  for (let n = 0; n < raw.length; n++) raw[n] = last = last * .985 + (Math.random() * 2 - 1) * .12;
+  for (let n = 0; n < length; n++) {
+    const mix = n < fade ? n / fade : 1;
+    data[n] = raw[n] * Math.sqrt(mix) + (n < fade ? raw[length + n] * Math.sqrt(1 - mix) : 0);
+    peak = Math.max(peak, Math.abs(data[n]));
+  }
+  for (let n = 0; n < length; n++) data[n] /= peak;
+
+  const source = audio.createBufferSource(), filter = audio.createBiquadFilter(), gain = audio.createGain();
+  const swell = audio.createOscillator(), depth = audio.createGain();
+  source.buffer = buffer;
+  source.loop = true;
+  filter.type = 'lowpass';
+  filter.frequency.value = 520;
+  swell.frequency.value = .22;         // langsame Dünung: das Wasser rauscht mal heller, mal dunkler
+  depth.gain.value = 190;
+  gain.gain.value = 0;
+  swell.connect(depth).connect(filter.frequency);
+  source.connect(filter).connect(gain).connect(soundBus);
+  source.start();
+  swell.start();
+  sailing = { gain, splashAt: audio.currentTime + 1, creakAt: audio.currentTime + 4 };
+}
+// Wird bei jedem Schritt aufgerufen und hält das Rauschen am Leben; ohne neuen Schritt klingt es von selbst aus
 function playWater() {
-  const now = performance.now();
-  if (now - waterAt < WATER_EVERY_MS) return;
-  waterAt = now;
-  playSound('water');
+  if (!audio || audio.state !== 'running' || !audioOn.sound) return;
+  if (!sailing) startSailing();
+  const now = audio.currentTime, { gain } = sailing.gain;
+  gain.cancelScheduledValues(now);
+  gain.setTargetAtTime(SAIL_VOLUME, now, .25);
+  gain.setTargetAtTime(0, now + .22, .3);
+  if (now > sailing.splashAt) {        // Welle am Bug
+    noise(now, { freq: 700 + Math.random() * 300, length: .7, volume: .03, attack: .2 });
+    sailing.splashAt = now + 1.4 + Math.random() * 2;
+  }
+  if (now > sailing.creakAt) {         // Holz knarzt
+    const freq = 150 + Math.random() * 40;
+    tone(soundBus, now, { freq, to: freq * .8, length: .35, volume: .012, attack: .09 });
+    sailing.creakAt = now + 6 + Math.random() * 7;
+  }
 }
 
 // ---------- Hintergrundmusik: ruhige Akkorde, darüber zufällige Töne, wiederholt sich dadurch nie genau ----------

@@ -1,6 +1,6 @@
 // ---------- Spielstände: 3 Slots im localStorage des Browsers ----------
 // Ein Spielstand ist ein einziges Objekt. Was hier drinsteht, wird automatisch gemerkt:
-//   { version, map, savedAt, ship: {x, y}, crew: { name, members: [{ name, atk, haki, fruit }], deckhands: { count, atk } }, islands: [...], log, berry, shipLevel, ships, occupied, newPrices, poneglyphs, haki, fruits, inventory }
+//   { version, map, savedAt, ship: {x, y}, crew: { name, members: [{ name, atk, role, haki, fruit, weapon? }], deckhands: { count, atk } }, islands: [...], log, berry, shipLevel, ships, occupied, newPrices, poneglyphs, haki, fruits, inventory, potions, income, emperors, armed, cheapWeapons, goodIncome, cleared, training, newWorldOccupied, roles, redPoneglyphs, marines, respawn, wanted, hunt, newWorldSeen?, treasure?, over? }
 // log ist der Log Pose: { sea, route, step } = nächste Insel, oder null (siehe js/game.js).
 // members[0] ist der Main Character.
 // Inseln bekommen services und people erst, wenn man sie zum ersten Mal ansieht (js/island.js).
@@ -16,6 +16,8 @@ function newGame(crewName, characterName) {
   const ship = randomStart(islands), ships = generateShips(islands, ship);
   occupyIslands(islands, ships, ship);
   hidePoneglyphs(islands);
+  hideRedPoneglyphs(islands);
+  crownEmperors(islands, ship);
   return {
     version: VERSION,
     map: MAP_FORMAT,
@@ -33,8 +35,26 @@ function newGame(crewName, characterName) {
     haki: true,
     fruits: true,
     inventory: [],
+    potions: 0,
+    income: 0,
+    emperors: true,
+    armed: true,
+    cheapWeapons: true,
+    goodIncome: true,
+    cleared: [],
+    training: 0,
+    newWorldOccupied: true,
+    roles: true,
+    redPoneglyphs: true,
+    marines: true,
+    respawn: newRespawn(),
+    wanted: false,
+    hunt: FIRST_HUNT_MS,
   };
 }
+
+// Verbleibende Spielzeit, bis das nächste Schiff und die nächste Person kommen
+const newRespawn = () => ({ ship: randInt(...RESPAWN_MS.ship), people: randInt(...RESPAWN_MS.people), attack: randInt(...RESPAWN_MS.attack) });
 
 // Bringt Spielstände aus älteren Versionen auf den aktuellen Stand
 function upgradeGame(game) {
@@ -107,6 +127,66 @@ function upgradeGame(game) {
     game.haki = game.fruits = true;
     game.inventory = [];
   }
+  if (!game.cleared) game.cleared = [];      // bis 0.03 gab es kein Pop-up für leergeräumte Ozeane
+  if (game.grandOccupied) {       // frühe 0.04: auf der Grand Line war alles eingenommen, jetzt wieder nur manche Inseln
+    for (const i of game.islands)
+      if (i.enemy && islandArea(i) === 'grand' && (i.kind || Math.random() >= OCCUPIED_CHANCE)) delete i.enemy;
+    delete game.grandOccupied;
+  }
+  if (!game.newWorldOccupied) {   // bis 0.03 waren auch in der New World nur manche Inseln eingenommen
+    occupyIslands(game.islands, game.ships, game.ship, true);
+    game.newWorldOccupied = true;
+  }
+  // frühe 0.04: noch keine Rollen, roten Poneglyphs und keine Marine, dafür Routen in der New World
+  const enemies = [...game.ships, ...game.islands.flatMap(i => i.enemy || [])];
+  if (!game.roles) {
+    const people = [game.crew.members.slice(1), ...enemies.map(e => e.crew), ...game.islands.map(i => i.people || [])].flat();
+    for (const person of people) if (person.role === undefined) person.role = randomRole();
+    game.roles = true;
+  }
+  if (!game.redPoneglyphs) {
+    hideRedPoneglyphs(game.islands);
+    game.redPoneglyphs = true;
+  }
+  if (!game.marines) {
+    const usedNames = new Set(enemies.map(e => e.name));
+    for (const enemy of enemies) {
+      if (enemy.faction || Math.random() >= MARINE_CHANCE) continue;
+      enemy.faction = 'marines';
+      enemy.name = randomCrewName('marines', usedNames);
+    }
+    game.marines = true;
+  }
+  game.respawn = { ...newRespawn(), ...game.respawn };       // frühe 0.04: nichts kam zurück
+  // frühe 0.04: Marineschiffe hatten Geld. Wer den Spieler schon besiegt hat, behält dessen Geld.
+  for (const s of game.ships) if (s.faction === 'marines' && s.lostAtk === undefined) s.berry = 0;
+  if (game.wanted === undefined) game.wanted = false;       // frühe 0.04: noch keine Steckbriefe
+  if (typeof game.hunt !== 'number') game.hunt = FIRST_HUNT_MS;      // frühe 0.04: zählte unter patrol gefahrene Tiles
+  delete game.patrol;
+  if (!game.emperors) {           // frühe 0.04: noch keine Waffen, Gebiete und Kaiser
+    game.potions = game.income = 0;
+    for (const i of game.islands) if (i.services && i.shopWeapon === undefined) stockWeapon(i);
+    crownEmperors(game.islands, game.ship);
+    // In der New World war alles besetzt: was dort frei ist, hat der Spieler erobert. Woanders lässt sich das nicht mehr erkennen.
+    for (const i of game.islands) if (islandArea(i) === 'newWorld' && i.visited && !i.enemy && i.emperorDue === undefined) claimIsland(i);
+    game.emperors = game.goodIncome = true;      // diese Gebiete haben schon das neue Einkommen
+  }
+  if (!game.armed) {              // frühe 0.04: Waffen gab es nur im Shop
+    for (const enemy of [...game.ships, ...game.islands.flatMap(i => i.enemy || [])])
+      if (!['marines', 'emperor'].includes(enemy.faction)) armSome(enemy.crew);
+    for (const i of game.islands) armSome(i.people || []);
+    game.armed = true;
+  }
+  if (!game.cheapWeapons) {       // frühe 0.04: Waffen waren viel teurer
+    for (const i of game.islands) if (i.shopWeapon) i.shopWeapon.price = weaponPrice(islandArea(i), i.shopWeapon.weapon);
+    game.cheapWeapons = true;
+  }
+  if (!game.goodIncome) {         // frühe 0.04: Gebiete brachten viel weniger ein
+    const before = { ocean: 20e3, grand: 60e3, newWorld: 150e3 };
+    for (const i of game.islands) if (i.own) i.own.rate = Math.round(i.own.rate * TERRITORY_INCOME[islandArea(i)] / before[islandArea(i)] / 1000) * 1000;
+    game.goodIncome = true;
+  }
+  if (game.log && game.log.sea === 1) game.log = null;
   return game;
 }
 

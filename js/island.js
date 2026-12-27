@@ -1,5 +1,5 @@
 // ---------- Leben auf den Inseln: Leute, Shop und Werft ----------
-const SERVICE_NAMES = { people: 'People for hire', shop: 'Shop', shipyard: 'Shipyard', poneglyph: 'Poneglyph' };
+const SERVICE_NAMES = { people: 'People for hire', shop: 'Shop', shipyard: 'Shipyard', poneglyph: 'Poneglyph', wildlife: 'Wildlife', redPoneglyph: 'Red Poneglyph', territory: 'Your territory' };
 
 // Größere Inseln haben mehr zu bieten, die drei festen Inseln der Grand Line haben immer alles
 function randomServices(island) {
@@ -36,10 +36,15 @@ function randomFruit() {
   return types.find(type => (roll -= FRUITS[type].weight) < 0) || types[0];
 }
 // atk ist die eigene ATK einer Person, im Kampf zählt sie mit Haki und Teufelsfrucht
-const fullAtk = ({ atk, haki = [], fruit }) => atk * 2 ** haki.length + (fruit ? FRUITS[fruit].atk : 0);
+const fullAtk = ({ atk, haki = [], fruit, weapon }) => atk * 2 ** haki.length + (fruit ? FRUITS[fruit].atk : 0) + (weapon ? weapon.atk : 0);
+// ATK als Lower tier member, die Waffe muss vorher abgegeben werden
+const lowerTierAtk = person => deckhandAtk(fullAtk({ ...person, weapon: null }));
+function randomRole() {
+  return Object.keys(ROLES)[Math.floor(Math.random() / ROLE_CHANCE)] || null;
+}
 function randomFighter(area, range) {
   const atk = randInt(...range);
-  return { name: randomName(), atk, haki: randomHaki(area, atk), fruit: Math.random() < FRUIT_CHANCE[area] ? randomFruit() : null };
+  return { name: randomName(), atk, role: randomRole(), haki: randomHaki(area, atk), fruit: Math.random() < FRUIT_CHANCE[area] ? randomFruit() : null };
 }
 
 // Familienname zuerst, wie in Japan
@@ -48,7 +53,7 @@ function randomName() {
 }
 
 function randomPerson(island) {
-  const fighter = randomFighter(islandArea(island), islandAtkRange(island));
+  const [fighter] = armSome([randomFighter(islandArea(island), islandAtkRange(island))]);
   return { ...fighter, price: hirePrice(fullAtk(fighter)) };
 }
 
@@ -57,26 +62,61 @@ function hidePoneglyphs(islands) {
   for (const island of islands) if (!island.kind && Math.random() < PONEGLYPH_CHANCE) island.poneglyph = true;
 }
 
+// Die vier roten Poneglyphs liegen auf vier normalen Inseln der New World. island.red ist 'unread' oder 'read'.
+function hideRedPoneglyphs(islands) {
+  const free = islands.filter(i => i.sea === 1 && i.route !== undefined);
+  for (let n = 0; n < RED_PONEGLYPHS; n++) free.splice(randInt(0, free.length - 1), 1)[0].red = 'unread';
+}
+const redsRead = () => game.islands.filter(i => i.red === 'read').length;
+
 // Ganz selten liegt im Shop eine Teufelsfrucht; welche es ist, stellt sich erst beim Essen heraus
 function stockShop(island) {
   if (island.services.includes('shop') && Math.random() < SHOP_FRUIT_CHANCE)
     island.fruitPrice = Math.round(randInt(...SHOP_FRUIT_PRICE) / 1000) * 1000;
 }
 
+const peopleRange = island => PEOPLE_BY_SIZE[island.kind ? 4 : islandShape(island).length];
+const maxPeople = island => peopleRange(island)[1];
+
 // Würfelt aus, was es auf der Insel gibt, sobald man sie zum ersten Mal ansieht
 function settleIsland(island) {
   if (island.services) return;
   island.services = randomServices(island);
-  const count = randInt(...PEOPLE_BY_SIZE[island.kind ? 4 : islandShape(island).length]);
+  const count = randInt(...peopleRange(island));
   island.people = island.services.includes('people') ? Array.from({ length: count }, () => randomPerson(island)) : [];
   stockShop(island);
+  stockWeapon(island);
   unsaved = true;
+}
+
+// Gibt es auf einer besuchten Insel nichts mehr zu tun? Normale Poneglyphs zählen nicht, sie können noch nichts,
+// und Wildlife auch nicht, weil es sich immer wieder bekämpfen lässt.
+// Wird immer neu berechnet, weil z. B. der letzte Schiffsausbau viele Inseln auf einmal erledigt.
+// Wer seit dem letzten Besuch neu angekommen ist (newPeople), zählt erst beim nächsten Besuch: bis dahin bleibt die Flagge
+// grün und bekommt ein Ausrufezeichen.
+function isFinished(island) {
+  const { services, people, fruitPrice, red, newPeople = 0, shopWeapon } = island;
+  if (!services || red === 'unread') return false;
+  return people.length <= newPeople && !fruitPrice && !shopWeapon && !(services.includes('shipyard') && nextShip(island));
 }
 
 // ---------- Crew, Kampf und Werft ----------
 const currentShip = () => SHIPS[game.shipLevel];
+// Schiff, das diese Werft als Nächstes anbietet (undefined = keins)
+function nextShip(island) {
+  const next = SHIPS[game.shipLevel + 1];
+  return next?.notInOceans && islandArea(island) === 'ocean' ? undefined : next;
+}
 const sumAtk = members => members.reduce((sum, member) => sum + fullAtk(member), 0);
-const crewAtk = () => sumAtk(game.crew.members) + game.crew.deckhands.atk;
+const hasRole = role => game.crew.members.some(member => member.role === role);
+// Der Cook stärkt alle anderen, aber nicht sich selbst
+function cookBonus() {
+  const cooks = game.crew.members.filter(member => member.role === 'cook');
+  if (!cooks.length) return 0;
+  return Math.floor((sumAtk(game.crew.members) + game.crew.deckhands.atk - Math.min(...cooks.map(fullAtk))) * COOK_BONUS);
+}
+const crewAtk = () => sumAtk(game.crew.members) + game.crew.deckhands.atk + cookBonus();
+const shipPrice = ship => ship.price * (hasRole('shipwright') ? 1 - SHIPWRIGHT_DISCOUNT : 1);
 const crewIsFull = () => game.crew.members.length >= currentShip().crew;
 
 // Nach einem Sieg: die eigene ATK der Besiegten (ohne Haki und Frucht) kommt gleichmäßig verteilt zur Crew dazu,
@@ -90,13 +130,104 @@ function gainAtk(beaten) {
   return gain;
 }
 
-function addMember({ name, atk, haki, fruit }) {
-  game.crew.members.push({ name, atk, haki, fruit });
+// Training: points sind Bruchteile einer ATK und sammeln sich in game.training. Jede volle ATK geht an das
+// Mitglied mit der wenigsten eigenen ATK, denn die Schwächsten lernen am meisten von den anderen.
+function train(points) {
+  const total = (game.training || 0) + points, whole = Math.floor(total);
+  game.training = total - whole;
+  for (let i = 0; i < whole; i++)
+    game.crew.members.reduce((weakest, member) => member.atk < weakest.atk ? member : weakest).atk++;
+  unsaved = true;
+  return whole;
+}
+
+// ---------- Rote Poneglyphs und der große Schatz ----------
+function readPoneglyph(island) {
+  if (island.red !== 'unread' || !hasRole('archaeologist')) return;
+  releaseKeys();
+  playSound('magic');
+  island.red = 'read';
+  afterDeal();
+  const read = redsRead(), reader = game.crew.members.find(member => member.role === 'archaeologist');
+  ask({
+    title: `Red Poneglyph ${read} of ${RED_PONEGLYPHS}`,
+    text: `${reader.name} reads the ancient writing. ` + (read < RED_PONEGLYPHS
+      ? `${RED_PONEGLYPHS - read} more ${RED_PONEGLYPHS - read === 1 ? 'is' : 'are'} hidden in the New World.`
+      : `Together, the four stones point to ${NAMES.final}. Your Log Pose will lead you there!`),
+    buttons: [{ label: 'Continue' }],
+  });
+}
+const treasureIsReady = () => !game.treasure && redsRead() === RED_PONEGLYPHS;
+// Ende des Abenteuers, danach darf man weiterspielen
+function findTreasure() {
+  const here = placeUnderShip();
+  if (!treasureIsReady() || !here || here.kind !== 'final' || here.enemy) return;
+  releaseKeys();
+  playSound('win');
+  game.treasure = true;
+  game.berry += TREASURE_BERRY;
+  afterDeal();
+  ask({
+    title: 'You found the great treasure!',
+    text: `${game.crew.members[0].name} and ${game.crew.name} have read all four red Poneglyphs and reached the end of the world. `
+      + `The treasure holds ${formatBerry(TREASURE_BERRY)}, and nobody will ever forget your names. You can keep sailing as long as you like.`,
+    buttons: [{ label: 'Keep sailing' }],
+  });
+}
+// Damit niemand ohne Archaeologist festsitzt, wartet auf der letzten Insel immer einer, solange man ihn braucht
+function bringArchaeologist(island) {
+  if (!island || island.kind !== 'final' || island.enemy || hasRole('archaeologist') || redsRead() === RED_PONEGLYPHS) return;
+  settleIsland(island);
+  if (island.people.some(person => person.role === 'archaeologist')) return;
+  island.people.push({ ...randomPerson(island), role: 'archaeologist' });
+  unsaved = true;
+}
+
+// ---------- Wildlife ----------
+// Wird beim ersten Ansehen ausgewürfelt: { name, level, lostAtk? }
+function wildlifeOf(island) {
+  if (!island.wildlife) {
+    const area = islandArea(island), { start, end } = WILDLIFE_LEVELS[area];
+    const progress = island.kind ? 1 : island.route === undefined ? 0 : island.step / (ROUTE_LENGTH - 1);
+    const [min, max] = [0, 1].map(n => Math.round(start[n] + (end[n] - start[n]) * progress));
+    island.wildlife = { name: pick(WILDLIFE_NAMES[area]), level: randInt(min, max) };
+    unsaved = true;
+  }
+  return island.wildlife;
+}
+function wildlifeAtk(island) {
+  const area = islandArea(island), { start, end } = WILDLIFE_LEVELS[area], [min, max] = WILDLIFE_ATK[area];
+  return Math.round(min * (max / min) ** ((wildlifeOf(island).level - start[0]) / (end[1] - start[0])));
+}
+// So viel ATK bringt ein Sieg. Viel stärkeres Wildlife zählt höchstens doppelt so stark wie die eigene Crew.
+function wildlifeGain(atk) {
+  const ours = crewAtk();
+  return WILDLIFE_GAIN * Math.min(atk, ours * 2) * Math.min(1, atk / ours) ** LEARN_EXPONENT;
+}
+let wildlifeResult = null;     // Ergebnis des letzten Kampfes: { island, text, won }
+function fightWildlife(island) {
+  const wildlife = wildlifeOf(island), atk = wildlifeAtk(island);
+  if (!canRematch(wildlife)) return;
+  if (Math.random() < winChance(atk)) {
+    playSound('winSmall');
+    const gained = train(wildlifeGain(atk));
+    wildlifeResult = { island, won: true, text: gained ? `You won! Your crew gains ${gained} ATK.` : 'You won! Your crew learned a little.' };
+  } else {
+    playSound('loseSmall');
+    wildlife.lostAtk = crewAtk();
+    wildlifeResult = { island, won: false, text: 'You lost!' };
+  }
+  afterDeal();
+}
+
+function addMember({ name, atk, role, haki, fruit, weapon }) {
+  game.crew.members.push({ name, atk, role, haki, fruit, ...(weapon && { weapon }) });
 }
 function addDeckhand(person) {
   const { deckhands } = game.crew;
   deckhands.count++;
-  deckhands.atk += deckhandAtk(fullAtk(person));
+  deckhands.atk += lowerTierAtk(person);
+  dropWeapon(person);            // die Waffe kommt ins Inventar
 }
 function joinCrew(island, person) {
   island.people = island.people.filter(p => p !== person);
@@ -104,22 +235,29 @@ function joinCrew(island, person) {
   else addMember(person);
 }
 
-// Nur Mitglieder, nie den Captain. Haki, Teufelsfrucht und die alte ATK sind danach weg.
+function demoteLoss({ role, haki, fruit, weapon }) {
+  const back = weapon ? ` You get ${weapon.name} back.` : '';
+  const lost = [haki?.length && 'Haki', fruit && 'Devil Fruit', role && `role as ${ROLES[role].name}`].filter(Boolean);
+  if (!lost.length) return back;
+  const last = lost.pop();
+  return ` Their ${lost.length ? `${lost.join(', ')} and ` : ''}${last} will be lost.` + back;
+}
+// Nur Mitglieder, nie den Captain. Haki, Teufelsfrucht, Rolle und die alte ATK sind danach weg.
 function askToDemote(member) {
   releaseKeys();
-  const now = fullAtk(member), then = deckhandAtk(now);
+  const now = fullAtk(member), then = lowerTierAtk(member);
   ask({
     title: `Demote ${member.name}?`,
-    text: `They become a lower tier member: ${then} ATK instead of ${now}. Lower tier members need no room on your ship, but they cannot be promoted again.`
-      + (member.haki?.length || member.fruit ? ' Their Haki and Devil Fruit will be lost.' : ''),
+    text: `They become a lower tier member: ${then} ATK instead of ${now}. Lower tier members need no room on your ship, but they cannot be promoted again.` + demoteLoss(member),
     buttons: [{ label: 'Yes, demote', action: () => demote(member) }, { label: 'No, keep them' }],
   });
 }
 function demote(member) {
   const { crew } = game;
   crew.members = crew.members.filter(m => m !== member);
+  const kept = weaponKept(member);
   addDeckhand(member);
-  showToast(`${member.name} is now a lower tier member.`);
+  showToast(`${member.name} is now a lower tier member.${kept}`);
   afterDeal();
 }
 
@@ -133,31 +271,48 @@ function hire(island, person) {
 }
 
 function fight(island, person) {
-  if (person.wonFight) return;
+  if (!canRematch(person)) return;
   if (Math.random() < winChance(fullAtk(person))) {
     playSound('winSmall');
     const gain = gainAtk([person]);
-    const role = crewIsFull() ? ' as a lower tier member' : '';      // kein Platz mehr auf dem Schiff
-    joinCrew(island, person);
-    showToast(`You won! Your crew gains ${gain} ATK and ${person.name} joins you${role}!`);
+    const full = crewIsFull(), reward = rewardFor(person);      // voll: nur noch als Lower tier member
+    ask({
+      title: `You beat ${person.name}!`,
+      text: `Your crew gains ${gain} ATK. Take them with you or hand them over to the marines for their bounty?`,
+      content: posterView(person),
+      buttons: [
+        { label: full ? `Lower tier: ${lowerTierAtk(person)} ATK` : 'Join your crew', action: () => {
+          const kept = full ? weaponKept(person) : '';
+          joinCrew(island, person);
+          showToast(`${person.name} joined your crew${full ? ' as a lower tier member' : ''}!${kept}`);
+          afterDeal();
+        } },
+        { label: `Hand over: ${formatBerry(reward)}`, action: () => {
+          island.people = island.people.filter(p => p !== person);
+          payReward([person]);
+          showToast(`The marines paid you ${formatBerry(reward)} for ${person.name}.`);
+        } },
+      ],
+      mustChoose: true,
+    });
   } else {
     playSound('loseSmall');
-    person.wonFight = true;        // kein zweiter Versuch, Anheuern geht weiterhin
-    showToast(`You lost the fight. ${person.name} will not fight you again.`);
+    person.lostAtk = crewAtk();    // Anheuern geht weiterhin. Das alte Feld wonFight aus 0.03 zählt nicht mehr.
+    showToast(`You lost the fight. Come back to ${person.name} when your crew is stronger.`);
   }
   afterDeal();
 }
 
-function upgradeShip() {
-  const next = SHIPS[game.shipLevel + 1];
-  if (!next || game.berry < next.price) return;
+function upgradeShip(island) {
+  const next = nextShip(island);
+  if (!next || game.berry < shipPrice(next)) return;
   // Das größere Schiff braucht Platz: notfalls ein Tile nach links oder oben rücken
   const { x, y } = game.ship, water = tileAt(game.ship);
   const spots = [[x, y], [x - 1, y], [x, y - 1], [x - 1, y - 1]];
   const spot = spots.find(([a, b]) => shipTiles(a, b, next).every(([c, d]) => inMap(c, d) && world[key(c, d)] === water));
   if (!spot) return;
   playSound('coin');
-  game.berry -= next.price;
+  game.berry -= shipPrice(next);
   game.shipLevel++;
   [game.ship.x, game.ship.y] = [anim.fromX, anim.fromY] = spot;
   showToast(`Your ship is now a ${next.name}!`);
@@ -166,6 +321,8 @@ function upgradeShip() {
 
 function afterDeal() {
   unsaved = true;
+  checkOceans = true;
+  drawMiniBase();                // Inseln können dadurch fertig geworden sein
   updateHud();
   if (shownPlace) showPlace(shownPlace);
   if (!$('crewPanel').hidden) showCrew(game);
@@ -189,19 +346,20 @@ function button(text, enabled, onclick) {
 function personRow(island, person) {
   const row = element('div', 'person');
   const head = element('div', 'personHead');
-  head.innerHTML = STICKMAN;
-  head.append(personName(person), personAtk(person));
+  head.append(posterButton(person), personName(person), personAtk(person));
   const buttons = element('div', 'deal');
   const chance = Math.round(winChance(fullAtk(person)) * 100);
   buttons.append(
     button(`Hire: ${formatBerry(person.price)}`, !crewIsFull() && game.berry >= person.price, () => hire(island, person)),
-    button(person.wonFight ? 'Fight lost' : `Fight: ${chance}%`, !person.wonFight, () => fight(island, person)),
+    button(canRematch(person) ? `Fight: ${chance}%` : 'Fight lost', canRematch(person), () => fight(island, person)),
   );
   row.append(head, buttons);
+  if (!canRematch(person)) row.append(element('p', 'warning', `They beat you. Come back when your crew has more than ${person.lostAtk} ATK.`));
   return row;
 }
 
 const SERVICE_CONTENT = {
+  territory: island => territoryContent(island),       // steht in einer später geladenen Datei
   people(island) {
     if (!island.people.length) return [element('p', '', 'Nobody is left to hire here.')];
     const rows = island.people.map(person => personRow(island, person));
@@ -209,23 +367,48 @@ const SERVICE_CONTENT = {
     return rows;
   },
   shop(island) {
-    if (!island.fruitPrice) return [element('p', '', 'Nothing for sale right now.')];
+    const fruit = element('span', 'personName', UNKNOWN_FRUIT);
+    fruit.prepend(fruitIcon(), ' ');
+    return [
+      ...(island.fruitPrice ? shopOffer(fruit, '', 'Nobody knows what it does.', island.fruitPrice, true, () => buyFruit(island)) : []),
+      ...(island.shopWeapon ? weaponOffer(island) : []),
+      ...potionOffer(),
+    ];
+  },
+  wildlife(island) {
+    const wildlife = wildlifeOf(island), atk = wildlifeAtk(island);
     const head = element('div', 'personHead'), deal = element('div', 'deal');
-    head.append(fruitIcon(), element('span', 'personName', UNKNOWN_FRUIT));
-    deal.append(button(`Buy: ${formatBerry(island.fruitPrice)}`, game.berry >= island.fruitPrice, () => buyFruit(island)));
-    return [head, element('p', '', 'Nobody knows what it does.'), deal];
+    head.append(icon('wildlife'), element('span', 'personName', `${wildlife.name} (level ${wildlife.level})`), element('div', 'atk', `${atk} ATK`));
+    const ready = canRematch(wildlife);
+    deal.append(button(ready ? `Fight: ${Math.round(winChance(atk) * 100)}%` : 'Fight lost', ready, () => fightWildlife(island)));
+    const parts = [head, deal, trainingBar()];
+    if (wildlifeResult?.island === island) parts.push(element('p', wildlifeResult.won ? '' : 'warning', wildlifeResult.text));
+    parts.push(ready
+      ? element('p', 'label', 'Fight them as often as you like to train your crew. Once you are much stronger, you learn less.')
+      : element('p', 'warning', `Come back when your crew has more than ${wildlife.lostAtk} ATK.`));
+    return parts;
   },
   poneglyph: () => [
     element('p', '', 'A huge stone block covered in ancient writing.'),
     element('p', '', 'The Poneglyph cannot be read yet.'),
   ],
-  shipyard() {
-    const ship = currentShip(), next = SHIPS[game.shipLevel + 1];
+  redPoneglyph(island) {
+    const count = element('p', 'label', `Red Poneglyphs read: ${redsRead()} of ${RED_PONEGLYPHS}`);
+    if (island.red === 'read') return [element('p', '', 'You have read this one.'), count];
+    const deal = element('div', 'deal'), expert = hasRole('archaeologist');
+    deal.append(button('Read', expert, () => readPoneglyph(island)));
+    return [
+      element('p', '', 'A blood-red stone block. It holds a part of the way to the great treasure.'),
+      deal, ...(expert ? [] : [element('p', 'warning', 'Only an Archaeologist in your crew can read it.')]), count,
+    ];
+  },
+  shipyard(island) {
+    const ship = currentShip(), next = nextShip(island);
     const info = element('p', '', `Your ship: ${ship.name}, room for ${ship.crew}`);
-    if (!next) return [info, element('p', '', 'There is no bigger ship.')];
+    if (!next) return [info, element('p', '', SHIPS[game.shipLevel + 1] ? 'Shipyards in the oceans cannot build a bigger ship. Look for one on the Grand Line.' : 'There is no bigger ship.')];
     const deal = element('div', 'deal');
-    deal.append(button(`Upgrade: ${formatBerry(next.price)}`, game.berry >= next.price, upgradeShip));
-    return [info, element('p', '', `Next: ${next.name}, room for ${next.crew}`), deal];
+    deal.append(button(`Upgrade: ${formatBerry(shipPrice(next))}`, game.berry >= shipPrice(next), () => upgradeShip(island)));
+    return [info, element('p', '', `Next: ${next.name}, room for ${next.crew}${hasRole('shipwright') ? ' (cheaper thanks to your Shipwright)' : ''}`), deal];
   },
 };
 
@@ -235,29 +418,37 @@ function serviceSection(island, service, docked) {
   const section = element('details');
   const count = service === 'people' ? ` (${island.people.length})` : '';
   const title = element('summary', '', SERVICE_NAMES[service] + count);
+  title.prepend(icon(service));
   section.name = 'service';
   section.open = openService === service;
   // merken, weil das Fenster nach jedem Handel neu aufgebaut wird
   title.onclick = () => { openService = section.open ? null : service; };
   section.append(title, ...SERVICE_CONTENT[service](island));
-  if (!docked) for (const b of section.querySelectorAll('button')) b.disabled = true;      // aus der Ferne nur ansehen
+  if (!docked) for (const b of section.querySelectorAll('button:not(.miniPoster)')) b.disabled = true;      // aus der Ferne nur ansehen
   return section;
+}
+
+function serviceTitle(service) {
+  const title = element('h3', '', SERVICE_NAMES[service]);
+  title.prepend(icon(service));
+  return title;
 }
 
 function renderIslandInfo(island) {
   if (island.enemy) {
-    $('placeInfo').replaceChildren(element('p', 'warning', `Taken by the ${island.enemy.name}. Beat them to use this island.`), ...pirateInfo(island));
+    $('placeInfo').replaceChildren(element('p', 'warning', island.own ? `The ${island.enemy.name} are attacking your island. It earns nothing until you beat them. Your guards (${guardAtk(island)} ATK) fight on your side.` : `${isEmperor(island) ? 'Ruled by one of the four Emperors and' : isMarine(island) ? 'Marine base of' : 'Taken by'} the ${island.enemy.name}. Beat them to use this island.`), ...pirateInfo(island));
     return;
   }
   settleIsland(island);
   const docked = placeUnderShip() === island;
-  const services = island.poneglyph ? [...island.services, 'poneglyph'] : island.services;
+  const services = [...(island.own ? ['territory'] : []), ...island.services, 'wildlife', ...(island.poneglyph ? ['poneglyph'] : []), ...(island.red ? ['redPoneglyph'] : [])];
   if (openServiceAt !== island) {
     openServiceAt = island;
-    openService = services.length === 1 ? services[0] : null;
+    openService = island.services.length === 1 ? island.services[0] : null;
   }
   const parts = services.map(service =>
-    docked || island.visited ? serviceSection(island, service, docked) : element('h3', '', SERVICE_NAMES[service]));
-  if (!docked) island.visited ? parts.unshift(element('p', '', 'You have been here before. Sail back to hire, fight or buy.')) : parts.push(element('p', '', 'Sail here to visit.'));
+    docked || island.visited ? serviceSection(island, service, docked) : serviceTitle(service));
+  if (docked && canClaim(island)) parts.unshift(...claimOffer(island));
+  if (!docked) island.visited ? parts.unshift(element('p', '', 'You have been here before. Sail back to hire, fight or buy.'), ...(island.newPeople ? [element('p', 'fresh', 'Somebody new has arrived here!')] : [])) : parts.push(element('p', '', 'Sail here to visit.'));
   $('placeInfo').replaceChildren(...parts);
 }

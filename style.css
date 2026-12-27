@@ -1,17 +1,24 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+:root {
+  --gold: #e0b04a; --gold-dark: #7c5a20; --line: #0a1626;
+  --panel: linear-gradient(170deg, rgba(20, 48, 80, .95), rgba(8, 24, 44, .95));
+  --frame: 0 0 0 1px var(--line), inset 0 0 0 1px var(--line), inset 0 0 0 2px var(--gold-dark), 0 6px 18px rgba(0, 0, 0, .45);
+  --bevel: inset 0 1px rgba(255, 255, 255, .28), inset 0 -2px rgba(0, 0, 0, .3), 0 1px 2px rgba(0, 0, 0, .4);
+}
 html, body { margin: 0; height: 100%; overflow: hidden; background: #0b2239; }
 body, button, input { font: 15px/1.4 Consolas, monospace; color: #fff; }
 canvas { display: block; image-rendering: pixelated; }
 h1, h2 { margin: 0; overflow-wrap: anywhere; }
 h2 { font-size: 20px; }
 
-button { background: #1d5c99; border: 0; padding: 6px 12px; cursor: pointer; }
-button:hover { background: #2874bd; }
+button { background: #1f629f; border: 0; border-radius: 3px; padding: 6px 12px; cursor: pointer; box-shadow: var(--bevel); text-shadow: 0 1px rgba(0, 0, 0, .45); }
+button:hover { background: #2b7cc6; }
+button:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 2px 3px rgba(0, 0, 0, .45); }
 button:focus-visible, input:focus-visible { outline: 2px solid #ffe14d; outline-offset: 1px; }
-input { width: 100%; padding: 10px; background: #061523; border: 1px solid #4b7ba8; font-size: 18px; }
+input { width: 100%; padding: 10px; background: #061523; border: 1px solid var(--gold-dark); border-radius: 3px; box-shadow: inset 0 2px 5px rgba(0, 0, 0, .6); font-size: 18px; }
 
-.box { position: fixed; background: rgba(8, 24, 42, .88); padding: 8px 12px; }
+.box { position: fixed; background: var(--panel); border: 1px solid var(--gold); border-radius: 5px; box-shadow: var(--frame); padding: 8px 12px; }
 #top { position: fixed; left: 12px; top: 12px; display: flex; align-items: flex-start; gap: 8px; pointer-events: none; }
 #top .box { position: static; pointer-events: auto; }
 #crewHud { max-width: 270px; overflow-wrap: anywhere; }
@@ -23,26 +30,34 @@ input { width: 100%; padding: 10px; background: #061523; border: 1px solid #4b7b
 #region { font-size: 18px; font-weight: bold; }
 #toMenu { margin-top: 6px; }
 #mini { right: 12px; top: 12px; padding: 6px; }
+#minimap { border-radius: 2px; box-shadow: 0 0 0 1px var(--line); }
 #msg { left: 50%; bottom: 40px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); text-align: center; }
 
 /* Info-Fenster: Insel links, Crew rechts, gleich groß */
+.panel, dialog, #menu { scrollbar-width: thin; scrollbar-color: #b08a3c rgba(0, 0, 0, .25); }
 .panel { color-scheme: dark; top: 190px; width: 340px; height: min(480px, calc(100vh - 232px)); padding: 16px; overflow-y: auto; }
 #placePanel { left: 12px; }
 #crewPanel { right: 12px; }
-.panel h2 { margin-bottom: 16px; }
+.panel h2 { margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--gold-dark); color: #fff3cf; text-shadow: 0 2px rgba(0, 0, 0, .5); }
 .label { color: #9cc3e6; font-size: 13px; }
 .close { float: right; padding: 2px 9px; }
 .members { list-style: none; margin: 6px 0 0; padding: 0; }
 .members li { display: flex; align-items: center; gap: 10px; padding: 4px 0; overflow-wrap: anywhere; }
-.members svg, .members button { flex: none; }
+.members button { flex: none; }
+.portrait { flex: none; width: 32px; height: 36px; }
+.icon { display: inline-block; flex: none; width: 24px; height: 24px; margin-right: 8px; vertical-align: middle; }
+.personHead .icon { margin: 0; }
 
 /* Hauptmenü */
 #menu {
-  position: fixed; inset: 0; z-index: 1; overflow-y: auto; background: #0b2239; padding: 24px 16px 48px;
+  position: fixed; inset: 0; z-index: 1; overflow-y: auto; padding: 24px 16px 48px;
+  background: radial-gradient(ellipse 620px 480px at center, rgba(6, 18, 34, .82), rgba(6, 18, 34, .3));
   display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 28px;
 }
-#menu h1 { font-size: 36px; text-align: center; }
-.screen { width: min(440px, 100%); }
+/* Hinter dem Menü nur das Meer zeigen, keine leeren Spielanzeigen */
+body:has(#menu:not([hidden])) :is(#top, #mini, #gameAudio) { visibility: hidden; }
+#menu h1 { font-size: clamp(34px, 7vw, 58px); letter-spacing: 1px; line-height: 1.1; text-align: center; color: #ffd766; text-shadow: 0 1px #fff2bd, 0 3px #8a5a14, 0 5px #3d2508, 0 9px 14px rgba(0, 0, 0, .7); }
+.screen { width: min(480px, 100%); padding: 20px; background: var(--panel); border: 1px solid var(--gold); border-radius: 6px; box-shadow: var(--frame); }
 .screen h2 { margin-bottom: 14px; }
 .slot { display: flex; gap: 8px; margin-bottom: 10px; }
 .slot .open { flex: 1; min-width: 0; text-align: left; padding: 12px 14px; overflow-wrap: anywhere; }
@@ -55,7 +70,7 @@ input { width: 100%; padding: 10px; background: #061523; border: 1px solid #4b7b
 
 #toast {
   z-index: 2; top: 142px; left: 50%; transform: translateX(-50%); max-width: 90vw;
-  padding: 12px 20px; text-align: center; border: 1px solid #ffe14d; overflow-wrap: anywhere;
+  padding: 12px 20px; text-align: center; border-color: #ffe14d; overflow-wrap: anywhere;
 }
 #version { text-shadow: 0 0 3px #000, 0 0 3px #000; position: fixed; z-index: 2; right: 12px; bottom: 8px; font-size: 12px; pointer-events: none; }
 
@@ -67,10 +82,12 @@ input { width: 100%; padding: 10px; background: #061523; border: 1px solid #4b7b
 dialog {
   max-height: calc(100vh - 32px); overflow-y: auto; color-scheme: dark;
   width: min(440px, calc(100vw - 32px)); padding: 24px; color: #fff;
-  background: #0b2239; border: 2px solid #ffe14d;
+  background: var(--panel); background-color: #0b2239; border: 2px solid var(--gold); border-radius: 6px;
+  box-shadow: inset 0 0 0 2px var(--line), inset 0 0 0 3px var(--gold-dark), 0 14px 40px rgba(0, 0, 0, .6);
 }
 dialog::backdrop { background: rgba(4, 12, 22, .6); }
 dialog p { margin: 10px 0 18px; }
+#dialogTitle { color: #fff3cf; text-shadow: 0 2px rgba(0, 0, 0, .5); }
 #dialogButtons { display: flex; flex-wrap: wrap; gap: 10px; }
 #dialogButtons button { flex: 1 1 40%; padding: 10px 12px; }
 
@@ -88,7 +105,6 @@ button:disabled { background: #33475b; color: #a9b8c6; cursor: default; }
 .warning { color: #ffb0a0; }
 .person { padding: 3px 0 5px; }
 .personHead { display: flex; align-items: center; gap: 10px; }
-.personHead svg { flex: none; }
 .personName { min-width: 0; overflow-wrap: anywhere; }
 .atk { margin-left: auto; white-space: nowrap; }
 .deal { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
@@ -99,17 +115,18 @@ button:disabled { background: #33475b; color: #a9b8c6; cursor: default; }
 .battleSides { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; overflow-wrap: anywhere; }
 .battleSides > :last-child { text-align: right; }
 .battleAtk { font-size: 34px; font-weight: bold; }
-.battleBar { height: 18px; margin-top: 12px; background: #c8433a; }
-.battleBar div { height: 100%; width: 50%; background: #2f86d6; }
+.battleScene { display: block; width: 100%; margin-bottom: 14px; image-rendering: pixelated; border: 1px solid var(--gold); border-radius: 4px; box-shadow: 0 0 0 2px var(--line), 0 0 0 3px var(--gold-dark); }
+.battleBar { height: 18px; margin-top: 12px; border-radius: 3px; overflow: hidden; background: linear-gradient(#e2645a, #a82e26); box-shadow: 0 0 0 1px var(--line), 0 0 0 2px var(--gold-dark); }
+.battleBar div { height: 100%; width: 50%; background: linear-gradient(#5aaaf0, #1f629f); }
 .battleResult { font-size: 44px; font-weight: bold; text-align: center; margin-bottom: 8px; }
 .win { color: #ffe14d; }
 .loss { color: #ff8a7a; }
-.offers { margin-top: 16px; }
+.offers { margin: 16px 0; }
 .offers button { padding: 4px 12px; }
 
 /* Aufklappbare Angebote, Rauswerfen */
-#placeInfo summary { margin-top: 8px; padding: 9px 10px; background: #143654; color: #ffe14d; font-weight: bold; cursor: pointer; }
-#placeInfo summary:hover { background: #1b456b; }
+#placeInfo summary { margin-top: 8px; padding: 6px 10px; border-radius: 3px; background: linear-gradient(#1c4a73, #143654); box-shadow: var(--bevel); color: #ffe14d; font-weight: bold; cursor: pointer; }
+#placeInfo summary:hover { background: linear-gradient(#25598a, #1b456b); }
 #placeInfo summary:focus-visible { outline: 2px solid #ffe14d; outline-offset: 1px; }
 #placeInfo details[open] { padding-bottom: 6px; }
 #placeInfo .deal + .label { margin-top: 14px; }
@@ -147,5 +164,55 @@ button:disabled { background: #33475b; color: #a9b8c6; cursor: default; }
 #slotScreen .audio button { flex: 1; padding: 10px; }
 #resumeHint { margin: 4px 0 0; }
 .death { margin: 14px 0 0; color: #ff8a7a; font-weight: bold; }
-#deckhands { display: flex; justify-content: space-between; margin-top: 12px; padding: 8px 10px; background: #143654; }
+#deckhands { display: flex; justify-content: space-between; margin-top: 12px; padding: 8px 10px; background: #143654; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(224, 176, 74, .3); }
 #deckhands[hidden] { display: none; }
+
+/* Kartenmodus */
+#minimap { cursor: pointer; touch-action: none; }
+#mapBar { left: 50%; bottom: 8px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+#mapBar[hidden] { display: none; }
+.looking #msg { bottom: 64px; }
+.looking #game { cursor: grab; touch-action: none; }
+.looking.dragging #game { cursor: grabbing !important; }
+.looking #game { filter: none !important; }
+.looking #fog { display: none; }
+
+/* Training */
+.training { display: flex; align-items: center; gap: 10px; margin: 8px 0 4px; white-space: nowrap; }
+.trainingBar { flex: 1; height: 10px; border-radius: 3px; overflow: hidden; background: #071626; box-shadow: 0 0 0 1px var(--gold-dark), inset 0 1px 3px #000; }
+.trainingBar div { height: 100%; background: linear-gradient(#fff0a0, #e0a020); }
+
+/* Rollen */
+.personName .role { font-size: 12px; font-weight: normal; color: #9cc3e6; }
+.personName .role.special { color: #ffe14d; }
+#crewRoles { margin: 4px 0 14px; font-size: 13px; }
+#crewRoles p { margin: 2px 0; }
+#rolesLabel { margin-top: 14px; }
+
+.fresh { color: #ffd84a; }
+
+/* Steckbriefe */
+.bounty { font-size: 12px; font-weight: normal; color: #e8c98a; }
+p.bounty { margin: 6px 0 10px; font-size: 14px; }
+button.miniPoster { flex: none; padding: 3px 3px 5px; line-height: 0; background: linear-gradient(#f1dfb4, #d9bd84); border: 1px solid #7a5526; border-radius: 1px; box-shadow: 0 2px 3px rgba(0, 0, 0, .5); }
+button.miniPoster:hover { background: linear-gradient(#fff0cb, #ecd29a); }
+.poster { width: 236px; margin: 4px auto 18px; padding: 12px 16px 10px; text-align: center; color: #4a2c14;
+  background: radial-gradient(ellipse at center, #f5e6bf 55%, #dcc08a 100%); border: 2px solid #8a6230; box-shadow: inset 0 0 0 4px #efdcae, inset 0 0 0 5px #b48a4e, 0 5px 12px rgba(0, 0, 0, .55); }
+.posterWanted { font: bold 38px/1.1 Rockwell, Georgia, serif; letter-spacing: 5px; margin-right: -5px; }
+.posterPicture { margin: 6px 0 8px; padding: 10px 0 0; line-height: 0; background: linear-gradient(#a9cbd8, #d7dfc4); border: 2px solid #4a2c14; }
+.posterPicture .portrait { display: block; width: 128px; height: 144px; margin: 0 auto; }
+.posterAlive { font: bold 15px/1.3 Rockwell, Georgia, serif; letter-spacing: 2px; }
+.posterName { margin: 4px 0; font: bold 20px/1.2 Rockwell, Georgia, serif; text-transform: uppercase; overflow-wrap: anywhere; }
+.posterBounty { font: bold 18px/1.3 Rockwell, Georgia, serif; }
+.posterMarine { margin-top: 2px; font: bold 11px/1.3 Rockwell, Georgia, serif; letter-spacing: 2px; text-align: right; }
+
+/* Waffen und Gebiete */
+.weapon { display: inline-flex; align-items: center; gap: 5px; padding: 1px 6px; font-size: 12px; font-weight: normal; color: #dbe8f4; background: #2b4a68; border-radius: 2px; }
+.weapon.rare { color: #2b1a00; background: linear-gradient(#ffe08a, #dfa32c); font-weight: bold; }
+.weapon button { padding: 0 5px; font-size: 11px; line-height: 15px; }
+.item .atk { margin-left: auto; }
+#hudAlert { color: #ff9a7a; font-weight: bold; }
+#territories p { margin: 4px 0; }
+#territories { margin-bottom: 12px; }
+.deal + .personHead { margin-top: 14px; }
+.claim { margin-bottom: 14px; }

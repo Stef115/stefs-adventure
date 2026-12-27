@@ -2,34 +2,51 @@
 // place ist das Schiff oder die Insel auf der Karte, enemy die Piraten dort
 const piratesAt = place => place && (place.crew ? place : place.enemy);
 // ATK der Piraten im Kampf: auf ihrer Insel mit Heimvorteil, auf dem Schiff ohne
-const defenseAtk = place => Math.round(sumAtk(piratesAt(place).crew) * (place.crew ? 1 : 1 + HOME_ADVANTAGE));
-// Nach einer Niederlage geht es erst weiter, wenn die eigene Crew stärker geworden ist
+const defenseAtk = place => Math.round(sumAtk(piratesAt(place).crew) * (place.crew || place.own ? 1 : 1 + HOME_ADVANTAGE));
+// Auf der eigenen Insel kämpft die Wache mit
+const attackAtk = place => crewAtk() + (place.own ? guardAtk(place) : 0);
+// Wer gewonnen hat (Piraten oder Leute auf Inseln), kämpft erst wieder, wenn die eigene Crew stärker ist als damals
+const canRematch = foe => foe.lostAtk === undefined || crewAtk() > foe.lostAtk;
 function canBattle(place) {
   const enemy = piratesAt(place);
-  return !!enemy && (enemy.lostAtk === undefined || crewAtk() > enemy.lostAtk);
+  return !!enemy && canRematch(enemy);
 }
 
-// Gewinnchance: ATK der ganzen Crew gegen die der Gegner, nie ganz sicher und nie ganz aussichtslos
-function winChance(theirAtk) {
+// Gewinnchance: ATK der ganzen Crew gegen die der Gegner. Nie ganz aussichtslos, ab doppelter Stärke ganz sicher.
+function winChance(theirAtk, ourAtk = crewAtk()) {
+  if (ourAtk >= theirAtk * SAFE_WIN) return 1;
   const [min, max] = WIN_CHANCE_LIMITS;
-  return Math.max(min, Math.min(max, 1 / (1 + (theirAtk / crewAtk()) ** FIGHT_EXPONENT)));
+  return Math.max(min, Math.min(max, 1 / (1 + (theirAtk / ourAtk) ** FIGHT_EXPONENT)));
 }
+
+// Marineschiffe haben kein Geld, außer sie haben es einem vorher abgenommen
+const lootText = ({ berry }) => berry ? `Win and you take their ${formatBerry(berry)}.` : 'They carry no money, but winning makes your crew stronger.';
+function lossWarning(place, chance) {
+  if (chance === 1) return ' You are so much stronger that you cannot lose.';
+  if (isDeadly(place) && canUsePotions()) return ` Lose and they take all your Berry, and your Doctor needs ${POTIONS_PER_RESCUE} potions to save you.`;
+  if (isDeadly(place)) return hasRole('doctor')
+    ? ' Lose and they take all your Berry, and your Doctor dies to save you. Without a Doctor, the game would be over!'
+    : ' This is not the four oceans anymore: lose and the game is over!';
+  return ` Lose and they take all your Berry${game.crew.members.length > 1 && !hasRole('doctor') ? ', and one of your crew may die' : ''}.`;
+}
+// Auf der Grand Line und in der New World ist nach einer Niederlage gegen Piraten oder die Marine das Spiel vorbei
+const isDeadly = place => world[key(place.x, place.y)] !== OCEAN;
 
 function askForBattle(place) {
   releaseKeys();
-  const enemy = piratesAt(place), atk = defenseAtk(place), chance = Math.round(winChance(atk) * 100);
+  const enemy = piratesAt(place), atk = defenseAtk(place), ours = attackAtk(place), chance = Math.round(winChance(atk, ours) * 100);
   ask({
-    title: place.crew ? `Attack the ${enemy.name}?` : `Free ${place.name}?`,
-    text: (place.crew ? '' : `The ${enemy.name} have taken this island. `)
-      + `Your crew has ${crewAtk()} ATK, theirs has ${atk}${place.crew ? '' : ' with their home advantage'}. Your chance to win is ${chance}%. `
-      + `Win and you take their ${formatBerry(enemy.berry)}. Lose and they take all your Berry${game.crew.members.length > 1 ? ', and one of your crew may die' : ''}.`,
+    title: place.crew ? `Attack the ${enemy.name}?` : place.own ? `Defend ${place.name}?` : isEmperor(place) ? `Challenge ${enemy.crew[0].name}?` : `${isMarine(place) ? 'Capture' : 'Free'} ${place.name}?`,
+    text: (place.crew ? '' : place.own ? `The ${enemy.name} are attacking your island. ` : isEmperor(place) ? `${enemy.crew[0].name} is one of the four Emperors and rules this island with the ${enemy.name}. ` : `The ${enemy.name} ${isMarine(place) ? 'run a marine base on' : 'have taken'} this island. `)
+      + `Your crew has ${ours} ATK${ours > crewAtk() ? ' together with your guards' : ''}, theirs has ${atk}${place.crew || place.own ? '' : ' with their home advantage'}. Your chance to win is ${chance}%. `
+      + `${lootText(enemy)}${lossWarning(place, winChance(atk, ours))}`,
     buttons: [{ label: 'Yes, attack', action: () => startBattle(place) }, { label: 'No, leave them' }],
   });
 }
 
 function startBattle(place) {
   const enemy = piratesAt(place);
-  const won = Math.random() < winChance(defenseAtk(place));
+  const won = Math.random() < winChance(defenseAtk(place), attackAtk(place));
   const { view, draw } = battleView(place);
   playSound('battle');
   ask({ title: 'Battle!', content: view, buttons: [], mustChoose: true });
@@ -40,17 +57,132 @@ function startBattle(place) {
     draw(t, won);
     if (t < 1) requestAnimationFrame(frame);
     else if (won) winBattle(place, view);
-    else loseBattle(enemy, view);
+    else if (isDeadly(place) && !hasRole('doctor')) gameOver(enemy, view);
+    else loseBattle(enemy, view, isDeadly(place));
   })();
+}
+
+// ---------- Kampfszene: beide Seiten fahren aufeinander zu, beschießen sich, der Verlierer sinkt oder brennt ----------
+const SCENE_W = 380, SCENE_H = 120;
+const SCENE_LINE = 104;                // Höhe der Wasserlinie der Schiffe
+const SHOT_FLIGHT = .055;              // Flugzeit einer Kugel als Anteil des Kampfs
+// Schüsse: at = Zeitpunkt, ours = von uns, miss = geht ins Wasser
+const SCENE_SHOTS = [
+  { at: .26, ours: true, miss: true }, { at: .32, ours: false }, { at: .39, ours: true }, { at: .45, ours: false, miss: true },
+  { at: .51, ours: true }, { at: .56, ours: false }, { at: .62, ours: true, miss: true }, { at: .67, ours: false },
+];
+function battleScene(place) {
+  const canvas = makeCanvas(SCENE_W, SCENE_H), g = canvas.getContext('2d');
+  canvas.className = 'battleScene';
+  canvas.style.maxWidth = '100%';
+  canvas.setAttribute('aria-hidden', 'true');
+  g.imageSmoothingEnabled = false;
+  const kind = waterKind(place.x, place.y) || 'grand', water = waterTile(kind);
+  const ship = shipArts.player[game.shipLevel].side;
+  const foe = place.crew ? shipArts[isMarine(place) ? 'marines' : 'pirates'][place.level].side : islandArt(place).land;
+  // Kleine Inseln doppelt so groß, große gerade so, dass sie ins Bild passen
+  const foeScale = place.crew ? 1 : Math.min(2, (SCENE_H - 6) / foe.height, 150 / foe.width);
+  const foeW = foe.width * foeScale, foeH = foe.height * foeScale;
+  const ourEnd = 164 - ship.width, foeEnd = place.crew ? 216 : 372 - foeW;
+  const muzzle = { ours: [ourEnd + ship.width - 12, SCENE_LINE - 10], theirs: place.crew ? [foeEnd + 12, SCENE_LINE - 10] : [foeEnd + foeW * .42, SCENE_H / 2 - 4] };
+
+  // Rauch oder Funken: ein Haufen Quadrate, die mit age (0 bis 1) aufsteigen und verblassen
+  function puff(x, y, age, size, color, rise = 14) {
+    if (age < 0 || age > 1) return;
+    g.fillStyle = color;
+    for (let n = 0; n < 6; n++) {
+      const angle = n * 2.4, far = size * (.3 + age), s = Math.max(1, Math.round(size * .55 * (1 - age * .6)));
+      g.globalAlpha = (1 - age) * .75;
+      g.fillRect(Math.round(x + Math.cos(angle) * far - s / 2), Math.round(y + Math.sin(angle) * far * .6 - age * rise - s / 2), s, s);
+    }
+    g.globalAlpha = 1;
+  }
+  function flames(x, y, w, time, strength) {
+    for (let n = 0; n < 7; n++) {
+      const h = Math.round((5 + 6 * Math.abs(Math.sin(time * 40 + n * 2.1))) * strength), fx = Math.round(x + (n + .5) * w / 7);
+      g.fillStyle = '#e2501c'; g.fillRect(fx - 2, y - h, 5, h);
+      g.fillStyle = '#ffb52e'; g.fillRect(fx - 1, y - Math.round(h * .65), 3, Math.round(h * .65));
+      g.fillStyle = '#fff0a8'; g.fillRect(fx, y - Math.round(h * .3), 1, Math.round(h * .3));
+    }
+  }
+  // sunk: 0 = schwimmt, 1 = fast ganz untergegangen; alles unter der Wasserlinie ist unsichtbar
+  function drawBoat(image, x, y, mirrored, sunk) {
+    g.save();
+    if (sunk > 0) { g.beginPath(); g.rect(0, 0, SCENE_W, SCENE_LINE - 2); g.clip(); }
+    g.translate(Math.round(x + image.width / 2), Math.round(y - image.height / 2 + sunk * image.height * .5));
+    if (mirrored) g.scale(-1, 1);
+    g.rotate(-sunk * .38);
+    g.drawImage(image, -Math.floor(image.width / 2), -Math.floor(image.height / 2));
+    g.restore();
+    g.fillStyle = 'rgba(255, 255, 255, .6)';         // Gischt an der Wasserlinie
+    for (let n = 3; n < image.width - 6; n += 7) g.fillRect(Math.round(x + n), SCENE_LINE - 2 + (n % 3), 4, 1);
+  }
+
+  return {
+    canvas,
+    draw(t, won) {
+      const end = Math.max(0, (t - .76) / .24), come = 1 - (1 - Math.min(1, t / .25)) ** 2, drift = Math.round(t * 46);
+      g.globalAlpha = 1;
+      for (let x = -drift; x < SCENE_W; x += WATER_SIZE) g.drawImage(water, x, 0);
+      g.globalAlpha = CREST_ALPHA[kind] || .85;
+      for (let x = -drift * 2 % WATER_SIZE; x < SCENE_W; x += WATER_SIZE) g.drawImage(crestTiles[Math.floor(t * 14) % CREST_FRAMES], x, -60);
+      g.globalAlpha = 1;
+
+      // Treffer lassen das Ziel kurz wackeln
+      const shake = ours => SCENE_SHOTS.reduce((sum, s) => {
+        const age = (t - s.at - SHOT_FLIGHT) / .05;
+        return s.ours === ours || s.miss || age < 0 || age > 1 ? sum : sum + Math.sin(age * 18) * 3 * (1 - age);
+      }, 0);
+      const bob = n => Math.round(Math.sin(t * 16 + n) * 1.2);
+      const ourX = -ship.width + (ourEnd + ship.width) * come + shake(true);
+      const foeX = place.crew ? SCENE_W + (foeEnd - SCENE_W) * come + shake(false) : foeEnd + shake(false) * .6;
+      if (place.crew) drawBoat(foe, foeX, SCENE_LINE + bob(2) * (won && end ? 0 : 1), true, won ? end : 0);
+      else g.drawImage(foe, Math.round(foeX), Math.round((SCENE_H - foeH) / 2), Math.round(foeW), Math.round(foeH));
+      drawBoat(ship, ourX, SCENE_LINE + bob(0) * (won || !end ? 1 : 0), false, won ? 0 : end);
+
+      for (const { at, ours, miss } of SCENE_SHOTS) {
+        const age = t - at, [x0, y0] = ours ? muzzle.ours : muzzle.theirs, side = ours ? 1 : -1;
+        if (age < 0) continue;
+        if (age < .018) {              // Mündungsfeuer
+          g.fillStyle = '#ffb52e'; g.fillRect(Math.round(x0 - 5), Math.round(y0 - 4), 10, 8);
+          g.fillStyle = '#fff6c8'; g.fillRect(Math.round(x0 - 2 + side * 3), Math.round(y0 - 2), 5, 4);
+        }
+        puff(x0 + side * 4, y0, age / .13, 9, '#e8edf2');
+        const [tx, ty] = ours ? muzzle.theirs : muzzle.ours, x1 = miss ? tx - side * 26 : tx + side * 14, y1 = miss ? SCENE_LINE + 4 : ty - 8;
+        const fly = age / SHOT_FLIGHT;
+        if (fly < 1) {
+          g.fillStyle = '#15151a';
+          g.fillRect(Math.round(x0 + (x1 - x0) * fly) - 2, Math.round(y0 + (y1 - y0) * fly - Math.sin(Math.PI * fly) * 20) - 2, 4, 4);
+        } else {
+          const hit = (age - SHOT_FLIGHT) / .1;
+          if (miss) puff(x1, y1, hit, 8, '#e9f8ff', 18);
+          else { puff(x1, y1, hit * 1.6, 10, '#ffb52e', 4); puff(x1, y1, hit, 9, '#4b4650'); }
+        }
+      }
+
+      if (end > 0) {
+        const x = won ? foeX : ourX, w = won ? foeW : ship.width, onLand = won && !place.crew;
+        const base = onLand ? SCENE_H / 2 + 8 : SCENE_LINE - 4, strength = Math.min(1, end * 2.5);
+        // Auf der Insel brennt nur das Fort auf dem ersten Tile
+        const [fx, fy] = onLand ? islandTiles(place)[0] : [0, 0], box = onLand ? islandBox(place) : null;
+        const fireX = onLand ? x + (ISLAND_PAD + (fx - box.x) * 32 + 6) * foeScale : x + w * .28;
+        const fireW = onLand ? 18 * foeScale : w * .4;
+        const fireY = onLand ? (SCENE_H - foeH) / 2 + (ISLAND_PAD + (fy - box.y) * 32 + 25) * foeScale : base;
+        flames(fireX, Math.round(fireY), fireW, t, strength);
+        for (let n = 0; n < 5; n++) puff(fireX + fireW * (.2 + n * .15), fireY - 8, (t * 5 + n * .2) % 1 * strength, 12, n % 2 ? '#3a3640' : '#5a5560', 44);
+      }
+    },
+  };
 }
 
 // Beide ATK zählen hoch, dann schwankt der Balken hin und her, bis eine Seite ihn ganz füllt
 function battleView(place) {
   const enemy = piratesAt(place);
   const view = element('div', 'battle');
+  const scene = battleScene(place);
   const sides = element('div', 'battleSides');
   const numbers = [
-    [game.crew.name, crewAtk(), 'Total ATK'],
+    [game.crew.name, attackAtk(place), place.own ? 'ATK with guards' : 'Total ATK'],
     [enemy.name, defenseAtk(place), place.crew ? 'Total ATK' : 'ATK at home'],
   ].map(([name, atk, label]) => {
     const side = element('div'), number = element('div', 'battleAtk', '0');
@@ -60,9 +192,10 @@ function battleView(place) {
   });
   const bar = element('div', 'battleBar'), ours = element('div');
   bar.append(ours);
-  view.append(sides, bar);
+  view.append(scene.canvas, sides, bar);
 
   function draw(t, won) {
+    scene.draw(t, won);
     const count = Math.min(1, t / .4);
     for (const { number, atk } of numbers) number.textContent = Math.round(atk * count);
     const clash = Math.max(0, Math.min(1, (t - .4) / .4)), end = Math.max(0, (t - .8) / .2);
@@ -72,25 +205,38 @@ function battleView(place) {
   return { view, draw };
 }
 
-// Nach einer Niederlage stirbt manchmal ein zufälliges Mitglied, aber nie der Captain (members[0])
+// Nach einer Niederlage stirbt manchmal ein zufälliges Mitglied, aber nie der Captain (members[0]) und niemand mit einem Doctor in der Crew
 function loseMember() {
   const mates = game.crew.members.slice(1);
-  if (!mates.length || Math.random() >= DEATH_CHANCE) return null;
+  if (!mates.length || hasRole('doctor') || Math.random() >= DEATH_CHANCE) return null;
   const dead = pick(mates);
   game.crew.members = game.crew.members.filter(member => member !== dead);
+  dropWeapon(dead);
   return dead;
 }
 
-function loseBattle(enemy, view) {
+// Ein Doctor rettet die Crew ein Mal vor dem Game Over und stirbt dabei. In den Ozeanen passiert ihm nichts.
+function sacrificeDoctor() {
+  const doctor = game.crew.members.find(member => member.role === 'doctor');
+  game.crew.members = game.crew.members.filter(member => member !== doctor);
+  dropWeapon(doctor);
+  return doctor;
+}
+
+function loseBattle(enemy, view, deadly = false) {
   playSound('lose');
-  const lost = game.berry;
+  const lost = game.berry, atkBefore = crewAtk();
   enemy.berry += lost;            // wer sie später besiegt, holt sich alles zurück
   game.berry = 0;
   enemy.lostAtk = crewAtk();
-  const dead = loseMember();
+  const healed = deadly && canUsePotions();
+  if (healed) game.potions -= POTIONS_PER_RESCUE;
+  const dead = healed ? null : deadly ? sacrificeDoctor() : loseMember();
+  const deadAtk = dead && atkBefore - crewAtk();
   afterDeal();
   view.prepend(element('div', 'battleResult loss', 'Loss'));
-  if (dead) view.append(element('p', 'death', `${dead.name} died in the battle. You lose their ${fullAtk(dead)} ATK.`));
+  if (dead) view.append(element('p', 'death', `${dead.name} ${deadly ? 'saved your life, but did not survive' : 'died in the battle'}. You lose ${deadAtk} ATK.`));
+  if (healed) view.append(element('p', '', `Your Doctor used ${POTIONS_PER_RESCUE} potions and saved everybody.`));
   ask({
     title: `The ${enemy.name} beat you`,
     text: lost ? `They took all your money: ${formatBerry(lost)}.` : 'You had no Berry left to lose.',
@@ -100,51 +246,109 @@ function loseBattle(enemy, view) {
   });
 }
 
+// Der Spielstand bleibt als "Game over" im Menü stehen, lässt sich aber nicht mehr laden
+function gameOver(enemy, view) {
+  playSound('lose');
+  game.over = enemy.name;
+  unsaved = true;
+  saveNow();
+  view.prepend(element('div', 'battleResult loss', 'Game over'));
+  const done = game.islands.filter(i => i.visited).length;
+  ask({
+    title: `The ${enemy.name} beat you`,
+    text: `Your adventure with ${game.crew.name} ends here. You reached ${crewAtk()} ATK and visited ${done} ${done === 1 ? 'island' : 'islands'}.`,
+    content: view,
+    mustChoose: true,
+    buttons: [{ label: 'Back to the menu', action: leaveGame }],
+  });
+}
+
 function winBattle(place, view) {
   playSound('win');
-  const enemy = piratesAt(place);
+  const enemy = piratesAt(place), marine = isMarine(place), defended = !!place.own;
   game.berry += enemy.berry;
   const gained = gainAtk(enemy.crew);
   if (place.crew) {              // besiegtes Schiff verschwindet von der Karte
-    game.ships = game.ships.filter(s => s !== place);
-    for (const [x, y] of shipTiles(place.x, place.y, SHIPS[place.level])) placeAt.delete(key(x, y));
-    if (shownPlace === place) hidePlace();
+    removeShip(place);
   } else {                       // befreite Insel lässt sich ab jetzt nutzen
     delete place.enemy;
+    if (!defended) claimIsland(place);
     markVisited(place);
+    bringArchaeologist(place);
     showPlace(place);
   }
   afterDeal();
   view.prepend(element('div', 'battleResult win', 'Win'));
-  view.append(offerList(enemy.crew.filter(member => Math.random() < joinChance(fullAtk(member)))));
+  if (!marine) view.append(offerList(enemy.faction === 'emperor' ? [] : enemy.crew.filter(member => Math.random() < joinChance(fullAtk(member))), enemy.crew));
   ask({
     title: `You beat the ${enemy.name}`,
-    text: `You took ${formatBerry(enemy.berry)} and your crew gained ${gained} ATK.${place.crew ? '' : ` ${place.name} is free again!`}`,
+    text: `${enemy.berry ? `You took ${formatBerry(enemy.berry)} and your` : 'Your'} crew gained ${gained} ATK.${place.crew ? '' : defended ? ` ${place.name} is safe again!` : ` ${place.name} is yours now and earns ${formatBerry(place.own.rate)} per minute!`}`,
     content: view,
     mustChoose: true,
     buttons: [{ label: 'Continue' }],
   });
 }
 
-// Besiegte Piraten, die mitkommen wollen
-function offerList(people) {
+// Besiegte Piraten, die mitkommen wollen: als richtiges Mitglied (braucht Platz) oder als Lower tier member.
+// Bei voller Crew lässt sich gleich hier jemand degradieren. Bestätigt wird mit einem zweiten Klick,
+// weil eine eigene Rückfrage das Siegfenster ersetzen würde.
+// prisoners: alle Besiegten, sie lassen sich an die Marine ausliefern. Marineleute kommen nie mit und haben diese Liste nicht.
+function offerList(people, prisoners) {
   const list = element('div', 'offers');
-  const joined = new Set();
+  const decided = new Map();     // Person -> Ergebnis als Text
+  let confirming = null;         // Mitglied, dessen Degradierung noch bestätigt werden muss
+  function decide(person, result, add) {
+    decided.set(person, result);
+    confirming = null;
+    add(person);
+    afterDeal();
+    draw();
+  }
+  function row(person, ...content) {
+    const box = element('div', 'person'), head = element('div', 'personHead'), deal = element('div', 'deal');
+    head.append(portrait(person));
+    head.append(personName(person), personAtk(person));
+    deal.append(...content);
+    box.append(head, deal);
+    return box;
+  }
+  const offerRow = person => decided.has(person)
+    ? row(person, element('span', 'label', decided.get(person)))
+    : row(person,
+      button('Join', !crewIsFull(), () => decide(person, 'Joined your crew', addMember)),
+      button(`Lower tier: ${lowerTierAtk(person)} ATK`, true, () => decide(person, `Joined as a lower tier member.${weaponKept(person)}`, addDeckhand)));
+  function demoteRow(member) {
+    const now = fullAtk(member), then = lowerTierAtk(member), sure = confirming === member;
+    const box = row(member, button(sure ? 'Really?' : `Demote: ${now} to ${then} ATK`, true, () => {
+      confirming = sure ? null : member;
+      if (sure) demote(member);
+      draw();
+    }));
+    if (sure) box.append(element('p', 'warning', 'They cannot be promoted again.' + demoteLoss(member)));
+    return box;
+  }
+  // Alle ausliefern, die nicht mitgekommen sind
+  let paid = 0;
+  function handOver() {
+    const rest = prisoners.filter(p => !decided.has(p));
+    paid = payReward(rest);
+    for (const person of rest) decided.set(person, 'Handed over to the marines');
+    confirming = null;
+    draw();
+  }
+  function handOverBox() {
+    if (paid) return [element('p', 'berry', `The marines paid you ${formatBerry(paid)}.`)];
+    const rest = prisoners.filter(p => !decided.has(p));
+    if (!rest.length) return [];
+    const deal = element('div', 'deal'), reward = rest.reduce((sum, p) => sum + rewardFor(p), 0);
+    deal.append(button(`Hand over ${rest.length === 1 ? '1 pirate' : `${rest.length} pirates`}: ${formatBerry(reward)}`, true, handOver));
+    return [element('p', '', 'The marines pay for everybody who does not join you:'), deal];
+  }
   function draw() {
-    if (!people.length) return list.replaceChildren(element('p', '', 'Nobody wants to join your crew.'));
-    const rows = people.map(person => {
-      const row = element('ul', 'members'), li = memberRow(person, false);
-      li.append(button(joined.has(person) ? 'Joined' : 'Join', !joined.has(person) && !crewIsFull(), () => {
-        joined.add(person);
-        addMember(person);
-        afterDeal();
-        draw();
-      }));
-      row.append(li);
-      return row;
-    });
-    list.replaceChildren(element('p', '', 'They want to join your crew:'), ...rows);
-    if (crewIsFull()) list.append(element('p', 'warning', 'Your crew is full.'));
+    if (!people.length) return list.replaceChildren(element('p', '', 'Nobody wants to join your crew.'), ...handOverBox());
+    list.replaceChildren(element('p', '', 'They want to join your crew:'), ...people.map(offerRow), ...handOverBox());
+    if (!crewIsFull() || people.every(p => decided.has(p))) return;
+    list.append(element('p', 'warning', 'Your crew is full. Demote somebody to make room:'), ...game.crew.members.slice(1).map(demoteRow));
   }
   draw();
   return list;
