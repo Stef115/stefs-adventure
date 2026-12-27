@@ -124,8 +124,10 @@ function battleScene(place) {
     for (let r = 0; r < high; r += 2) {
       const wide = Math.max(1, Math.round(5 * (1 - r / 34) * (1 - age * .6)));
       g.globalAlpha = (1 - age) * .9;
-      g.fillStyle = r % 6 ? '#e9f8ff' : '#a9d8f2';
+      g.fillStyle = '#e9f8ff';
       g.fillRect(Math.round(x - wide + Math.sin(r * 1.7) * age * 2), Math.round(y - r), wide * 2, 2);
+      g.fillStyle = '#a9d8f2';
+      g.fillRect(Math.round(x + wide * .4), Math.round(y - r), Math.ceil(wide * .6), 2);
     }
     g.fillStyle = '#f6fcff';
     for (let n = 0; n < 12; n++) {

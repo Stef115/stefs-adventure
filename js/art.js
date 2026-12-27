@@ -600,7 +600,7 @@ function drawIsland(island, state) {
     for (let n = 0, tries = 0; n < (city ? 9 : tiles.length - 1) && tries < 400 && !island.kind; tries++) {
       const x = Math.floor(random() * w), y = Math.floor(random() * h);
       if (at(x, y) < beach + 5 || at(x, y - 6) < beach || at(x - 6, y) < beach || at(x + 6, y) < beach || !far(x, y, city ? 6.5 : 8)) continue;
-      add(LANDMARKS[city && state === 'free' && n === 0 ? 'lighthouse' : city && state === 'free' && n < 4 ? pickWith(random, biome.marks.filter(name => !LANDMARKS[name].big && LANDMARKS[name].room < 8)) || 'village' : pickWith(random, second)], x, y);
+      add(LANDMARKS[city && state === 'free' && n === 0 ? 'lighthouse' : city && state === 'free' && n < 4 ? pickWith(random, biome.marks.filter(name => !LANDMARKS[name].big && LANDMARKS[name].room < 8 && name !== 'lighthouse')) || 'village' : pickWith(random, second)], x, y);
       n++;
     }
     const wanted = things.length + 3 + tiles.length * (city ? 3 : 4);
@@ -816,9 +816,9 @@ function drawSailSide(p, look, x, y, w, h, emblem, { wind, beat }) {
 const drawMast = (p, x, top, bottom) => { p('#4a2c17', x, top, 2, bottom - top); p('#7b522c', x, top, 1, bottom - top); };
 function drawPennant(p, look, x, y, { wind, beat }) {
   for (let n = 0; n < 9; n++) {
-    const dy = Math.max(-y, Math.round(Math.sin(n * .9 + beat * Math.PI) * (wind ? 1 : .6)) + (wind ? 0 : n >> 2)), h = n < 7 ? 4 : 2;
+    const dy = Math.max(-y, Math.round(Math.sin(n * .7 + beat * Math.PI) * (wind ? .9 : .6)) + (wind ? 0 : n >> 2)), h = n < 7 ? 4 : 2;
     p(look.flag, x + 2 + n, y + dy + (n < 7 ? 0 : 1), 1, h);
-    if (n < 7) p(n % 5 === beat * 2 ? 'rgba(255, 255, 255, .3)' : 'rgba(0, 0, 0, .25)', x + 2 + n, y + dy + (n % 5 === beat * 2 ? 0 : 3));
+    if (n < 7) p('rgba(0, 0, 0, .25)', x + 2 + n, y + dy + 3);
   }
 }
 // Taue vom Mast zum Deck

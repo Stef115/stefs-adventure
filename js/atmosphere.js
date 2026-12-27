@@ -33,8 +33,8 @@ function weatherNow() {
 const smoothStep = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 function updateSky() {
   const day = sky.day = game.skyTime / DAY_MS % 1, n = DAYLIGHT.findIndex(k => k[0] >= day) || 1, from = DAYLIGHT[Math.max(0, n - 1)], to = DAYLIGHT[Math.max(1, n)];
-  const t = (day - from[0]) / (to[0] - from[0]), dull = 1 - sky.rain * .16 - sky.storm * .2 - sky.fog * .06;
-  sky.night = smoothStep(.575, .655, day) * (1 - smoothStep(.89, .96, day));
+  const t = (day - from[0]) / (to[0] - from[0]), night = sky.night = smoothStep(.575, .655, day) * (1 - smoothStep(.89, .96, day));
+  const dull = 1 - (sky.rain * .16 + sky.storm * .2 + sky.fog * .06) * (1 - night * .75);      // nachts macht schlechtes Wetter kaum noch dunkler
   for (const [c, at] of [['r', 1], ['g', 2], ['b', 3]]) sky[c] = Math.round((from[at] + (to[at] - from[at]) * t) * Math.min(1, dull + (c === 'b' ? sky.rain * .05 : 0)));
 }
 // Fester Zufall für ein Feld (x, y), damit Funken und Sterne ihren Platz behalten
@@ -84,7 +84,7 @@ on('drawWater', (g, camX, camY, now) => {
       if (!wet(mx, my + r)) continue;
       g.globalAlpha = clear * .95;
       g.fillStyle = r % 6 === 1 ? '#dfe6ff' : '#fffdf0';
-      g.fillRect(Math.round(mx - half + wobble), my + r, Math.round(half * 2), r > 7 ? 1 : 2);
+      g.fillRect(Math.round(mx - half + wobble), my + r, Math.round(half * 2), r > 12 ? 1 : 2);
     }
     g.fillStyle = '#fffbe6';
     for (let n = 0; n < 46; n++) {
@@ -206,6 +206,7 @@ on('drawMap', (g, camX, camY, now) => {
 });
 
 // ---------- Über allem: Nebel, Licht der Tageszeit mit Laternen, Regen und Wetterleuchten ----------
+const VEIL_TONE = 125;               // bei dieser Helligkeit stimmt der Schleier genau mit DAYLIGHT überein
 const LIGHT_SCALE = 4;               // die Lichtkarte ist viermal gröber als das Bild
 const GLOWS = Object.fromEntries(Object.entries({ warm: [255, 188, 104], fire: [255, 124, 52], magic: [120, 200, 255], moon: [150, 150, 120], flash: [210, 220, 255] }).map(([name, [r, g, b]]) =>
   [name, pixelArt(64, 64, (x, y) => {
@@ -218,6 +219,19 @@ function glow(name, x, y, r, strength) {      // in Pixeln des Bildschirms
   if (x < -r || y < -r || x > canvas.width + r || y > canvas.height + r) return;
   lightCtx.globalAlpha = strength;
   lightCtx.drawImage(GLOWS[name], (x - r) / LIGHT_SCALE, (y - r) / LIGHT_SCALE, r * 2 / LIGHT_SCALE, r * 2 / LIGHT_SCALE);
+}
+// Lichter einer Insel, einmal vorgezeichnet: glow für die Lichtkarte (LIGHT_SCALE-mal kleiner), windows in voller Größe
+const LAMP_COLORS = { warm: '#ffdc86', fire: '#ff9a48', magic: '#b8f0ff' }, GLOW_PAD = 80;
+function islandShine({ land, fx }) {
+  const glow = makeCanvas(Math.ceil((land.width + GLOW_PAD * 2) / LIGHT_SCALE), Math.ceil((land.height + GLOW_PAD * 2) / LIGHT_SCALE)), g = glow.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  const spot = (color, x, y, r, strength) => {
+    g.globalAlpha = strength;
+    g.drawImage(GLOWS[color], (x + GLOW_PAD - r) / LIGHT_SCALE, (y + GLOW_PAD - r) / LIGHT_SCALE, r * 2 / LIGHT_SCALE, r * 2 / LIGHT_SCALE);
+  };
+  for (const l of fx.lights) spot(l.color, l.x, l.y, l.r, .8);
+  for (const l of fx.windows) spot(l.color, l.x + l.w / 2, l.y + l.h / 2, 24 + l.w * 3, .55);
+  return { glow, windows: sprite(p => { for (const l of fx.windows) p(LAMP_COLORS[l.color], l.x, l.y, l.w, l.h); }, land.width, land.height) };
 }
 // Laterne eines Schiffs: am Heck, von vorne und hinten in der Mitte
 function lanternSpot(level, view, flip, x, y) {
@@ -249,17 +263,22 @@ on('drawOver', (g, camX, camY, now) => {
     if (lightMap.width !== w || lightMap.height !== h) { lightMap.width = w; lightMap.height = h; }
     lightCtx.imageSmoothingEnabled = false;
     lightCtx.globalAlpha = 1;
-    lightCtx.globalCompositeOperation = 'source-over';
-    lightCtx.fillStyle = `rgb(${sky.r}, ${sky.g}, ${sky.b})`;
+    // Ein farbiger Schleier über dem Bild, in den die Lichter Löcher brennen. Echtes Multiplizieren sähe fast gleich aus, kostet aber viel mehr Zeit.
+    const veil = [sky.r, sky.g, sky.b].map(v => Math.round(VEIL_TONE * (v / 255 - 1 + dark) / dark));
+    lightCtx.globalCompositeOperation = 'copy';
+    lightCtx.fillStyle = `rgba(${veil.join(', ')}, ${dark.toFixed(3)})`;
     lightCtx.fillRect(0, 0, w, h);
-    lightCtx.globalCompositeOperation = 'lighter';
+    lightCtx.globalCompositeOperation = 'destination-out';
     if (sky.night > .05) { const { x, y } = moonSpot(); glow('moon', x, y, 170, sky.night * (1 - sky.rain) * (1 - sky.fog * .6)); }
     const lamps = [], halos = [];
     if (lamp > 0) {
       for (const i of islandsInView) {
-        const { fx } = islandArt(i), { x: bx, y: by } = boxOf(i), px = bx * TILE - camX - ISLAND_PAD, py = by * TILE - camY - ISLAND_PAD, dull = isOffRoute(i) ? .45 : 1;
-        for (const l of fx.lights) glow(l.color, px + l.x, py + l.y, l.r, lamp * .8 * dull);
-        for (const l of fx.windows) { glow(l.color, px + l.x + l.w / 2, py + l.y + l.h / 2, 24 + l.w * 3, lamp * .55 * dull); lamps.push([px + l.x, py + l.y, l.w, l.h, l.color, dull]); }
+        const art = islandArt(i), { fx } = art, { x: bx, y: by } = boxOf(i), px = bx * TILE - camX - ISLAND_PAD, py = by * TILE - camY - ISLAND_PAD, dull = isOffRoute(i) ? .45 : 1;
+        if (!fx.windows.length && !fx.lights.length) continue;
+        art.shine ||= islandShine(art);
+        lightCtx.globalAlpha = lamp * dull;
+        lightCtx.drawImage(art.shine.glow, (px - GLOW_PAD) / LIGHT_SCALE, (py - GLOW_PAD) / LIGHT_SCALE);
+        lamps.push([px, py, 0, 0, art.shine.windows, dull]);
         for (const b of fx.beams) halos.push([px + b.x, py + b.y, 30]), drawBeam(px + b.x, py + b.y, now / 2400 + i.x, lamp * dull);
       }
       const ships = game.ships.filter(s => s.x * TILE - camX > -99 && s.y * TILE - camY > -99 && s.x * TILE - camX < width + 99 && s.y * TILE - camY < height + 99)
@@ -268,7 +287,6 @@ on('drawOver', (g, camX, camY, now) => {
       ships.forEach(([x, y, r], n) => { const swing = still ? 0 : Math.sin(now / 320 + n * 2) * .05; glow('warm', x, y, r, lamp * (n === ships.length - 1 ? .85 : .6) + swing * lamp); lamps.push([x - 1, y - 1, 3, 3, 'warm', 1]); halos.push([x, y, 34]); });
       for (const s of game.sightings) glow('warm', s.x * TILE - camX + 16, s.y * TILE - camY + 16, 46, lamp * .6);      // Treibgut bleibt auch nachts zu finden
     }
-    g.globalCompositeOperation = 'multiply';
     g.drawImage(lightMap, 0, 0, w * LIGHT_SCALE, h * LIGHT_SCALE);
     // warmer Schein, denn auf blauem Wasser allein sähe das Licht kalt aus
     g.globalCompositeOperation = 'lighter';
@@ -276,7 +294,8 @@ on('drawOver', (g, camX, camY, now) => {
     g.globalCompositeOperation = 'source-over';
     for (const [x, y, w, h, color, dull] of lamps) {
       g.globalAlpha = lamp * dull;
-      g.fillStyle = { warm: '#ffdc86', fire: '#ff9a48', magic: '#b8f0ff' }[color];
+      if (!w) { g.drawImage(color, x, y); continue; }        // alle Fenster einer Insel auf einmal
+      g.fillStyle = LAMP_COLORS.warm;
       g.fillRect(Math.round(x), Math.round(y), w, h);
     }
     g.globalAlpha = 1;
@@ -321,12 +340,12 @@ function drawBeam(x, y, angle, strength) {
 const MOODS = {
   day: { sky: ['#2f7fd0', '#5aa6e6', '#93cdf3', '#d4eefb'], clouds: ['#ffffff', '#e4f1fa', '#b9d3e8'], tint: ['#2f7fd0', 0], sun: [.8, .3, 8, '#fff8d8'] },
   dawn: { sky: ['#4a6fb8', '#9aa6da', '#f3b8b8', '#ffe0b8'], clouds: ['#fff1e4', '#f6c6c4', '#b79bc8'], tint: ['#8a6a9a', .22], sun: [.76, .82, 10, '#fff3cc'] },
-  dusk: { sky: ['#2c2a63', '#74428a', '#d9647a', '#ffa466', '#ffe3a0'], clouds: ['#ffcf9e', '#df8486', '#84508a'], tint: ['#7a3a78', .46], sun: [.72, .84, 13, '#fff2b8'] },
+  dusk: { sky: ['#2c2a63', '#74428a', '#d9647a', '#ffa466', '#ffe3a0'], clouds: ['#ffcf9e', '#df8486', '#84508a'], tint: ['#7a3a78', .46], sun: [.87, .8, 13, '#fff2b8'] },
   night: { sky: ['#070d2a', '#0e1a44', '#1d3163', '#38568f'], clouds: ['#4a628f', '#31477a', '#1d2f5c'], tint: ['#081030', .55], sun: [.76, .34, 9, '#fdf8e2'], stars: true },
   storm: { sky: ['#1c232f', '#323d4c', '#4d5a68', '#7a8790'], clouds: ['#6c7885', '#4a5562', '#2b333f'], tint: ['#1a2430', .42] },
   dread: { sky: ['#14061f', '#3c0f3c', '#8a2440', '#e0603a', '#ffb45a'], clouds: ['#c4465a', '#74264c', '#3a1238'], tint: ['#240a2e', .42], sun: [.7, .8, 14, '#ffd88a'] },
 };
-const currentMood = () => (sky.storm > .5 || sky.rain > .5 ? 'storm' : sky.night > .5 ? 'night' : sky.day > .52 && sky.day < .65 ? 'dusk' : sky.day > .9 || sky.day < .02 ? 'dawn' : 'day');
+const currentMood = () => (updateSky(), sky.storm > .5 || sky.rain > .5 ? 'storm' : sky.night > .5 ? 'night' : sky.day > .52 && sky.day < .65 ? 'dusk' : sky.day > .9 || sky.day < .02 ? 'dawn' : 'day');
 const sceneries = new Map();
 const SCENE_TILE = 512;              // Wolken und Meer wiederholen sich nach so vielen Pixeln
 function scenery(mood, kind, w, h, horizon) {

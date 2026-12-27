@@ -367,7 +367,7 @@ function hitTest(e) {
     place: inMap(tx, ty) ? placeAt.get(key(tx, ty)) : undefined,
   };
 }
-const canvas = $('game'), ctx = canvas.getContext('2d');
+const canvas = $('game'), ctx = canvas.getContext('2d', { alpha: false });      // deckend malt sich schneller
 function clickMap(e) {
   const hit = hitTest(e);
   if (hit.ship || hit.place) playSound('click');
@@ -500,54 +500,65 @@ const followShip = (shipPos, view, tiles) => clampCamera((shipPos + .5) * TILE -
 
 // ---------- Meer, Fels und Kielwasser ----------
 const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
-// Füllt alle Rechtecke eines Pfads mit einem Muster, das mit der Karte mitläuft
-function fillPattern(path, tile, offsetX, offsetY, alpha = 1) {
-  const pattern = ctx.createPattern(tile, 'repeat');
-  pattern.setTransform(new DOMMatrix([1, 0, 0, 1, Math.round(offsetX), Math.round(offsetY)]));
-  ctx.globalAlpha = alpha;
-  ctx.fillStyle = pattern;
-  ctx.fill(path);
-  ctx.globalAlpha = 1;
+// Grundmuster und Wellenkämme eines Meers in einer Kachel. Sie wird nur neu gemischt, wenn sich etwas verschoben hat,
+// so bleibt je Bild nur ein einziges, deckendes Bild zu malen.
+const seaTiles = {};
+function seaTile(kind, now) {
+  const still = kind === 'calm', flow = kind === 'pass' ? now / 14 : 0, wrap = v => ((Math.round(v) % WATER_SIZE) + WATER_SIZE) % WATER_SIZE;
+  const wx = wrap((still ? 0 : now / 160) + flow), wy = wrap(still ? 0 : now / 260), cx = wrap((still ? 0 : -now / 110) + flow * 2);
+  const frame = Math.floor(now / (still ? 420 : kind === 'pass' ? 90 : 190)) % CREST_FRAMES, id = `${wx}|${wy}|${cx}|${frame}`;
+  const tile = seaTiles[kind] ||= { canvas: makeCanvas(WATER_SIZE, WATER_SIZE), id: '' };
+  if (tile.id === id) return tile.canvas;
+  tile.id = id;
+  const t = tile.canvas.getContext('2d', { alpha: false });
+  for (const x of [wx - WATER_SIZE, wx]) for (const y of [wy - WATER_SIZE, wy]) t.drawImage(waterTile(kind), x, y);
+  t.globalAlpha = CREST_ALPHA[kind] || .85;
+  for (const x of [cx - WATER_SIZE, cx]) t.drawImage(crestTiles[frame], x, 0);
+  t.globalAlpha = 1;
+  return tile.canvas;
 }
-function paintSea(path, kind, camX, camY, now) {
-  const still = kind === 'calm', flow = kind === 'pass' ? now / 14 : 0;
-  fillPattern(path, waterTile(kind), -camX + (still ? 0 : now / 160) + flow, -camY + (still ? 0 : now / 260));
-  const frame = Math.floor(now / (still ? 420 : kind === 'pass' ? 90 : 190)) % CREST_FRAMES;
-  fillPattern(path, crestTiles[frame], -camX - (still ? 0 : now / 110) + flow * 2, -camY, CREST_ALPHA[kind] || .85);
+// Füllt ein Rechteck (in Pixeln der Karte) mit einer Kachel, die an der Karte festklebt
+function fillTiled(tile, x, y, w, h, camX, camY) {
+  const size = tile.width;
+  for (let ty = Math.floor(y / size) * size; ty < y + h; ty += size)
+    for (let tx = Math.floor(x / size) * size; tx < x + w; tx += size) {
+      const x0 = Math.max(x, tx), y0 = Math.max(y, ty), pw = Math.min(x + w, tx + size) - x0, ph = Math.min(y + h, ty + size) - y0;
+      ctx.drawImage(tile, x0 - tx, y0 - ty, pw, ph, x0 - camX, y0 - camY, pw, ph);
+    }
 }
 const isRock = (x, y) => inMap(x, y) && world[key(x, y)] === RED;
 const isWater = (x, y) => inMap(x, y) && world[key(x, y)] !== RED;
 
 function drawTerrain(camX, camY, now, x0, x1, y0, y1) {
-  const seas = {}, rock = new Path2D(), edges = [], borders = new Path2D();
-  const add = (kind, x, y, w) => (seas[kind] ||= new Path2D()).rect(x * TILE - camX, y * TILE - camY, w * TILE, TILE);
-  for (let y = y0; y <= y1; y++)
+  const areas = [], edges = [], borders = [];
+  let above = [];                                       // Streifen der Reihe darüber, gleiche wachsen nach unten
+  for (let y = y0; y <= y1; y++) {
+    const row = [];
     for (let x = x0, start = x0; x <= x1; x++) {        // gleiche Tiles nebeneinander zusammenfassen
       const kind = waterKind(x, y);
       if (x === x1 || waterKind(x + 1, y) !== kind) {
-        if (kind) add(kind, start, y, x - start + 1);
-        else rock.rect(start * TILE - camX, y * TILE - camY, (x - start + 1) * TILE, TILE);
+        const same = above.find(a => a.kind === kind && a.x === start && a.w === x - start + 1);
+        if (same) same.h++;
+        else areas.push({ kind, x: start, y, w: x - start + 1, h: 1 });
+        row.push(same || areas[areas.length - 1]);
         start = x + 1;
       }
       if (!kind) {
         const open = [isWater(x, y - 1), isWater(x + 1, y), isWater(x, y + 1), isWater(x - 1, y)];
         if (open.some(Boolean)) edges.push([x, y, open]);
-      } else if (y < MAP_H - 1 && !isRock(x, y + 1) && waterKind(x, y + 1) !== kind) {
-        for (let n = 0; n < TILE; n += 4) {             // schäumende Grenze zwischen zwei Meeren
-          const wave = Math.round(Math.sin((x * TILE + n) / 13 + now / 700) * 3 + Math.sin((x * TILE + n) / 5) * 1.5);
-          borders.rect(x * TILE - camX + n, (y + 1) * TILE - camY + wave, 4, 2);
-        }
-      }
-      if (kind && x < MAP_W - 1 && !isRock(x + 1, y) && waterKind(x + 1, y) !== kind)
-        for (let n = 0; n < TILE; n += 4) {
-          const wave = Math.round(Math.sin((y * TILE + n) / 13 + now / 700) * 3 + Math.sin((y * TILE + n) / 5) * 1.5);
-          borders.rect((x + 1) * TILE - camX + wave, y * TILE - camY + n, 2, 4);
-        }
+      } else if (y < MAP_H - 1 && !isRock(x, y + 1) && waterKind(x, y + 1) !== kind) borders.push([x, y, true]);
+      if (kind && x < MAP_W - 1 && !isRock(x + 1, y) && waterKind(x + 1, y) !== kind) borders.push([x, y, false]);
     }
-  for (const kind in seas) paintSea(seas[kind], kind, camX, camY, now);
-  ctx.fillStyle = 'rgba(255, 255, 255, .55)';
-  ctx.fill(borders);
-  fillPattern(rock, rockTile, -camX, -camY);
+    above = row;
+  }
+  for (const { kind, x, y, w, h } of areas) fillTiled(kind ? seaTile(kind, now) : rockTile, x * TILE, y * TILE, w * TILE, h * TILE, camX, camY);
+  ctx.fillStyle = 'rgba(255, 255, 255, .55)';           // schäumende Grenze zwischen zwei Meeren
+  for (const [x, y, flat] of borders)
+    for (let n = 0; n < TILE; n += 4) {
+      const at = (flat ? x : y) * TILE + n, wave = Math.round(Math.sin(at / 13 + now / 700) * 3 + Math.sin(at / 5) * 1.5);
+      if (flat) ctx.fillRect(x * TILE - camX + n, (y + 1) * TILE - camY + wave, 4, 2);
+      else ctx.fillRect((x + 1) * TILE - camX + wave, y * TILE - camY + n, 2, 4);
+    }
   for (const [x, y, open] of edges) ctx.drawImage(rockEdge(...open), x * TILE - camX, y * TILE - camY);
 }
 
